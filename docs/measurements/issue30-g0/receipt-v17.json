@@ -103,7 +103,7 @@
     "tests/test_issue203.py": "6ca92b5830c1df77d6ef9e173e5a209fb9bff24f8e78d0859f0e5f0b5c6e53c3",
     "tests/test_issue30.py": "4bd05ed5064826f0fb5783c49d43fa90e258f0d3f9e899fda705ca30d7395692",
     "tests/test_issue30_admission.py": "3c4b45c967cb089aa5115a5d10e1ac6a52cceb96bbd8d24e49be3d36039fea8c",
-    "tests/test_issue30_capture.py": "3d9d9af48f4b689f5198722ab81d03299ae7ff84300fcf8d7af65f3744cf5f08",
+    "tests/test_issue30_capture.py": "9f7dacbbbf52502d7aef55c876ad1bfb41ada0338feebbb6084aac23c394fa3d",
     "tests/test_issue30_dram.py": "e0451c6dfc2b524e5766f7f66af9bdc7ae09fbcbf4bbd92298336a47e4a7bb19",
     "tests/test_issue30_evidence.py": "c5ed0fc25d0b4c882bb864e2e513d754a570412509280c517f478cd67d24307c",
     "tests/test_issue30_final_binding.py": "6375d5aaaa5351387f692b966f36c5fbe21bbeda74baedc58e324b00cf257e49",
@@ -119,7 +119,7 @@
   },
   "host_input_qualification": {
     "path": "docs/measurements/issue30-g0/host-input-qualification-v17.json",
-    "sha256": "4eb8397e1567125b8ae102128b7a663d391a557069f852123e6fdaa691361abe"
+    "sha256": "f02d068c43b98e5bb049ca7cc3b634bbfedbb6cbc162ae787d772e2feea52aee"
   },
   "host_snapshot_sha256": "e2ae91f24dc3bfa4a12c9055a4036e27ad9c78e73ea3365b4ec4f85c5ccd6712",
   "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -154,7 +154,7 @@
     "uid": "non-root"
   },
   "schema": "issue30-g0-v1",
-  "scope": "Successor host-only qualification for Issue203; immutable native build/list/absence checks below are reused, not rerun",
+  "scope": "Successor host-only qualification for Issue203 and operator-authorized collision-test correction; production and immutable native qualifications unchanged",
   "source_commit": "d9a68815f5fcf08a5bfbffb6f1f811823fba8edd",
   "supersedes": "receipt-v15.json",
   "wrapper_probe_binding": "V16 strict format/type/time, loop1/loop2 regression and mocked lifecycle/publication/sysfs qualification. Intentional transport changes are enumerated, not claimed AST-identical. Renewed historical DRAM raw proof is unavailable, not passed."

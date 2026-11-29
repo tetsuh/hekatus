@@ -3,21 +3,10 @@
     "evidence": "607 focused controls and complete scoped original-data audit rerun; new clean-checkout full suite recorded separately",
     "scope": "S3776 helper extraction for replay binding, and three S5778 preparation moves in tests. Behavior and mutation bytes/refusal reasons unchanged; not new behavioral RED, no acceptance/muting/exclusion."
   },
-  "clean_checkout_tests": {
-    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
-    "full_log_sha256": "033aadeeff4e000fd2c0dcf319edb21c3affc01c02296f3be0e62aff13306787",
-    "module_root_verified": true,
-    "out_files_or_links_after": [],
-    "out_present_before": false,
-    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 235.26s (0:03:55)",
-    "ruff": "All checks passed!",
-    "source_revision": "321caed0bd97b8cb40bb58e65b6495dbb98ddaa9",
-    "sources_verified_identical_before_after": true
-  },
   "cpu_tests": {
     "command": "uv run --no-sync pytest -q tests/test_issue203.py tests/test_issue30*.py tests/test_issue200*.py tests/test_issue201_sweep.py tests/test_issue202_final_fix.py tests/test_issue196.py",
-    "log_sha256": "2318bb7616b893fb31bea409bf2749a1d4c0866d6770de7867e07d17b6222084",
-    "outcome": "607 passed in 2.51s"
+    "log_sha256": "ca161be183e39ab8c72d18ce9098c8ce967d38e646bfc5fd81db4c0113dd0220",
+    "outcome": "607 passed in 2.97s"
   },
   "decode_red": {
     "log_sha256": "797e19d130fd41fbd5b7787ed1e081be79d0ffec3338b2c66f11ba0b8fb3709b",
@@ -68,6 +57,39 @@
     "sha256": "79059efffe4abd92202896a236206632dade163f512833cec94ffb2494966757",
     "validation_complete": false
   },
+  "operator_collision_followup": {
+    "authorized_against": "00e2f31610c48af213c0ae55eb322e71bf027eb2",
+    "boundary": "tests/test_issue30_capture.py only; successor qualification/receipt fingerprints updated; no production code change",
+    "file_survey": {
+      "command": "uv run --no-sync python collision-survey.py (private observation-only wrapper)",
+      "log_sha256": "abb3cde296b21f53ccb18adf6219cf79df5d989a3548ce200752024428c72636",
+      "observation_sha256": "88a551e7053db2c3d4789cd154abc77427bc1c72105e218651f3e0df56fbe2d6",
+      "outcome": "10 passed; four capture returns observed; no TypeError or other mock-argument-mismatch refusal. Other negative assertions require named ValueError, FileExistsError or SystemExit, or lifecycle values that would fail on an early TypeError.",
+      "scope": "All mock signatures and negative assertions in tests/test_issue30_capture.py; no file-external expansion"
+    },
+    "green": {
+      "log_sha256": "4e8b6c5a89da44bf05d17100903172be04033067c113a6831bdfafbd42b7da52",
+      "outcome": "1 passed; positive exit0/identified/clean, single create-collision mutation CalledProcessError/unknown/no start/no deletion"
+    },
+    "invariant": "The identical successful create control changes only its create response to CalledProcessError for a name collision. The refusal is not TypeError, does not start a client or delete an unidentified container, and records unknown create status.",
+    "production_code_unchanged": true,
+    "red": {
+      "command": "uv run --no-sync pytest -q tests/test_issue30_capture.py::test_collision_does_not_delete_existing_container",
+      "log_sha256": "4dc78844fe92db0449869a8a7fe811c94707f01a2a2da4f2ef3dbf896dba35a0",
+      "outcome": "1 failed before mock-signature correction: positive capture exit was None, exposing the incompatible mock"
+    }
+  },
+  "previous_clean_checkout_tests": {
+    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
+    "full_log_sha256": "033aadeeff4e000fd2c0dcf319edb21c3affc01c02296f3be0e62aff13306787",
+    "module_root_verified": true,
+    "out_files_or_links_after": [],
+    "out_present_before": false,
+    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 235.26s (0:03:55)",
+    "ruff": "All checks passed!",
+    "source_revision": "321caed0bd97b8cb40bb58e65b6495dbb98ddaa9",
+    "sources_verified_identical_before_after": true
+  },
   "prior_receipt": {
     "path": "docs/measurements/issue30-g0/receipt-v16.json",
     "sha256": "a11a31a5fa5c699b55ba5994bb89bd9c94aeb130a3ab291eb6a557940fe5997f",
@@ -79,7 +101,7 @@
     "outcome": "42 failed / 29 passed: 39 behavioral/test-isolation failures; two insufficient recursion stimuli and one mistaken historical-count assumption are not production RED"
   },
   "schema": "issue203-host-qualification-v1",
-  "scope": "Nine Issue203 items only; board-free; no new physical authorization",
+  "scope": "Nine Issue203 items plus operator-authorized CR-204-COLLISION-MOCK test-only follow-up; no production changes or physical authority",
   "source_count": 48,
   "sources": {
     "docs/adr/0021-discovery-observability-gate.md": "8810f4f8b6aa73f9d291fb509b43c71ce9d6bd84e21d322c2021831d457fd43f",
@@ -117,7 +139,7 @@
     "tests/test_issue203.py": "6ca92b5830c1df77d6ef9e173e5a209fb9bff24f8e78d0859f0e5f0b5c6e53c3",
     "tests/test_issue30.py": "4bd05ed5064826f0fb5783c49d43fa90e258f0d3f9e899fda705ca30d7395692",
     "tests/test_issue30_admission.py": "3c4b45c967cb089aa5115a5d10e1ac6a52cceb96bbd8d24e49be3d36039fea8c",
-    "tests/test_issue30_capture.py": "3d9d9af48f4b689f5198722ab81d03299ae7ff84300fcf8d7af65f3744cf5f08",
+    "tests/test_issue30_capture.py": "9f7dacbbbf52502d7aef55c876ad1bfb41ada0338feebbb6084aac23c394fa3d",
     "tests/test_issue30_dram.py": "e0451c6dfc2b524e5766f7f66af9bdc7ae09fbcbf4bbd92298336a47e4a7bb19",
     "tests/test_issue30_evidence.py": "c5ed0fc25d0b4c882bb864e2e513d754a570412509280c517f478cd67d24307c",
     "tests/test_issue30_final_binding.py": "6375d5aaaa5351387f692b966f36c5fbe21bbeda74baedc58e324b00cf257e49",
