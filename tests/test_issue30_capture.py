@@ -45,14 +45,16 @@ def test_cli_defaults_to_the_receipted_assets(tmp_path, monkeypatch, capsys):
     assert m.main() == 0
     assert json.loads(capsys.readouterr().out)["Image"] == m.IMAGE
     assert observed == [m.ASSETS.as_posix()]
-    assert m.CURRENT_RECEIPT.name == "receipt-v16.json"
+    assert m.CURRENT_RECEIPT.name == "receipt-v17.json"
     assert m.CURRENT_RECEIPT.parent == m.ROOT / "docs/measurements/issue30-g0"
 
 
 def test_capture_preserves_bytes_and_direct_exit(tmp_path, monkeypatch):
     calls = []
 
-    def api(method, path, body=None, timeout=5):
+    def api(method, path, body=None, timeout=5, *, before_request=None):
+        if before_request is not None:
+            before_request()
         calls.append((method, path, timeout))
         if path == "containers/json?all=1":
             return []
@@ -103,7 +105,9 @@ def test_timeout_kills_named_container_then_client_before_cleanup(tmp_path, monk
     process.wait.side_effect = wait
     monkeypatch.setattr(m.subprocess, "Popen", popen)
 
-    def api(method, path, body=None, timeout=5):
+    def api(method, path, body=None, timeout=5, *, before_request=None):
+        if before_request is not None:
+            before_request()
         actions.append((method, path, timeout))
         if path.startswith("containers/create"):
             return {"Id": "a" * 64}

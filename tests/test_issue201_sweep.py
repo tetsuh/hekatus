@@ -120,7 +120,10 @@ def test_fresh_result_rejects_type_equal_canonical_copy():
 def test_other_watcher_timestamps_are_not_unchecked(line):
     raw = WATCHER_DUMP
     assert d.watcher_observation(raw)['scan_passed']
-    assert not d.watcher_observation(line + raw)['scan_passed']
+    changed = raw + line if b'90000.000s' in line else line + raw
+    assert not d.watcher_observation(changed)['scan_passed']
+    with pytest.raises(ValueError, match='^watcher_time$'):
+        d._watcher_dumps(changed.decode(), 40)
 
 
 @pytest.mark.parametrize('raw', [b'{"v": 1e400}', b'{"v": Infinity}', b'{"v": 1, "v": 2}',

@@ -103,11 +103,27 @@ def _device_row(line):
     header = r'Device [01] (?:worker|acteth|idleth|dram) core' + coord
     header += r' virtual' + coord + r'(?: phys' + coord + r')?: [ -~]*'
     head, separator, launch = line.partition('rmsg:')
-    if (not separator or not re.fullmatch(header, head, re.ASCII)
-            or not re.fullmatch(r'[DH][01][IGDRHTLWS]\|[A-Za-z]+ h_id: *\d+ (?:smsg:[IGDRHTLWS]+ )?',
-                                launch, re.ASCII)):
+    if not separator or not re.fullmatch(header, head, re.ASCII):
         raise ValueError('watcher_dump')
+    _launch_row(head.split()[2], launch)
     return True
+
+
+def _launch_row(core, launch):
+    # Blackhole HAL + debug_helpers.hpp at SOURCE_COMMIT: B/N/T, E per ERISC,
+    # DR for the single DRISC. Active Ethernet supports one or two processors.
+    states = r'[IGDRHTLWS]'
+    variants = {'worker': (r'[Bb][Nn][Tt]', 4), 'idleth': (r'[Ee]{2}', 1),
+                'dram': (r'(?:DR|dr)', 0)}
+    enables, count = variants.get(core, (r'[Ee]{1,2}', None))
+    match = re.fullmatch(r'[DH][01]' + states + r'\|(' + enables + r') h_id:( {0,2}[0-9]{1,10}) '
+                         r'(?:smsg:(' + states + r'+) )?', launch, re.ASCII)
+    if match is None:
+        raise ValueError('watcher_dump')
+    expected = len(match[1]) - 1 if count is None else count
+    if (match[2] != f'{int(match[2]):3d}'
+            or (len(match[3]) if match[3] is not None else 0) != expected):
+        raise ValueError('watcher_dump')
 
 
 def _watcher_dumps(text, bound):

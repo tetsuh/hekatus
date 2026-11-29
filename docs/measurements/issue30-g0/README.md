@@ -19,12 +19,16 @@ probes exited 1 at `No chips detected in the cluster` (T tt_cluster.cpp:122),
 with empty local chip/PCIe enumeration. The wrapper returned 2, not acceptance.
 The original [build receipt](build-receipt.json) / [historical G0 receipt](receipt.json)
 remain immutable evidence for their original head. **Current host admission selects
-[G0 receipt v16](receipt-v16.json)** and its source-bound CPU qualification.
+[G0 receipt v17](receipt-v17.json)** and its source-bound CPU qualification.
+V17 binds 48 sources; the final historical v16 binds 47, including the last
+PR #202 test addition (not the earlier 45/46-source intermediate inventories).
+[Issue203 validation](../../issue203-validation.md) records the nine bounded
+board-free corrections; no native/container rerun or new hardware authority.
 Issues 200/201 tighten types/formats/time, ID/endpoint lifecycle, publication
 cleanup and mocked node/PCI binding; tests also run with UID 0 in a user namespace
 without changing production UID-0 refusal. There is no native/container rerun.
 
-The [current incomplete offline audit](evidence-replay-v16.json) checks restored
+The [current incomplete offline audit](evidence-replay-v17.json) checks restored
 original captures. Renewed A/B's twenty raw telemetry snapshots were omitted from
 the retained archive and lost with private temporary storage on reboot; raw proof
 is **unavailable, not passed**. Four conclusions match only with that explicit
@@ -156,7 +160,7 @@ There are **no arbitrary path CLI flags**. Assets are fixed at
 hardware outputs at `out/issue30/runs/<attempt>`. Owner inputs have fixed slots
 under `out/issue30/observations/<attempt>`: `before.json`, `after.json`,
 `approval.json`, `review.json`, and B's `discovery.json`. The selected G0 receipt is fixed
-at this document's current `receipt-v16.json`; historical receipts are never overwritten. Paths must remain canonical, beneath their
+at this document's current `receipt-v17.json`; historical receipts are never overwritten. Paths must remain canonical, beneath their
 program-owned roots; identity is validated before any file/process operation.
 
 `capture` defaults to device-free; **`--approved-board`** additionally requires

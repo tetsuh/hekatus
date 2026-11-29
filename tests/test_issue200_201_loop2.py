@@ -304,6 +304,8 @@ class RequestClockHarness:
         monkeypatch.setattr(m, '_load', lambda *args: self.old_env)
         monkeypatch.setattr(m, '_docker_ps', lambda path, timeout: path.write_bytes(b''))
         monkeypatch.setattr(e, 'launch_freshness', self.freshness)
+        self.original_dumps = m.json.dumps
+        monkeypatch.setattr(m.json, 'dumps', self.serialized)
         monkeypatch.setattr(m.Path, 'open', lambda path, *args, **kw: self.opened(path, *args, **kw))
         monkeypatch.setattr(m.subprocess, 'run', self.run)
         monkeypatch.setattr(m.subprocess, 'Popen', self.popen)
@@ -314,8 +316,13 @@ class RequestClockHarness:
         except ValueError as exc:
             self.errors.append(str(exc))
             raise
-        if self.attack and self.boundary == 'create_after_check':
+
+    def serialized(self, value, *args, **kwargs):
+        encoded = self.original_dumps(value, *args, **kwargs)
+        if (self.attack and self.boundary == 'create_after_check'
+                and type(value) is dict and 'HostConfig' in value):
             self.age = 60.001
+        return encoded
 
     def opened(self, path, *args, **kwargs):
         stream = self.original_open(path, *args, **kwargs)

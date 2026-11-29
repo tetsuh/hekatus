@@ -156,6 +156,8 @@ def _coherent_capture(path, output, inputs):
     entry.update({'bytes': path.stat().st_size, 'sha256': m.digest(path.read_bytes())})
     execution_path.write_text(json.dumps(execution))
     review['execution_sha256'] = m.digest(execution_path.read_bytes())
+    if name == 'logs/generated/watcher/watcher.log':
+        review['watcher_sha256'] = m.digest(path.read_bytes())
     review_path.write_text(json.dumps(review))
     return saved
 
@@ -212,7 +214,10 @@ def _finding_negative(label, expected):
                 'down_diagnostic': 'diagnostic',
                 'canonical_json_types': 'captured before observation mismatch'}[label]
     if label == 'watcher_completion':
-        changed = b'Dump #1 at 0.919s\n'
+        changed, count = re.subn(rb'^Dump #1 completed at \d+\.\d{3}s\n', b'', raw,
+                                 count=1, flags=re.MULTILINE)
+        if count != 1:
+            raise ValueError('missing positive Watcher completion')
     elif label in ('native_xml_cdata_A', 'native_xml_cdata_B'):
         changed = raw.replace(b'</testsuites>', b'<![CDATA[ \t\n]]></testsuites>', 1)
     elif label == 'native_xml_exactness':

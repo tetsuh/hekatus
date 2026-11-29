@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / "out/issue30"
 ASSETS = WORK / "g0/assets"
 SOURCE_ROOT = WORK / "tt-metal"
-CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v16.json"
+CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v17.json"
 DOCKER_SOCKET = "/var/run/docker.sock"
 DOCKER_CLI = ("docker", "--host", "unix://" + DOCKER_SOCKET)
 OWNER_ACCEPTANCE = "docs/measurements/2026-11-24-issue30-a-owner-acceptance/accepted-a.json"
@@ -77,7 +77,7 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "tests/test_issue30_replay_paths.py", "tests/test_issue30_final_binding.py",
                  "enodia/tt/bench/issue30_formats.py", "tests/test_issue200_201.py",
                  "tests/test_issue200_201_loop1.py", "tests/test_issue200_201_loop2.py",
-                 "tests/test_issue202_final_fix.py",
+                 "tests/test_issue202_final_fix.py", "tests/test_issue203.py",
                  "tests/test_issue200_lifecycle.py", "tests/test_issue201_sweep.py",
                  "docs/adr/0022-issue30-incomplete-offline-audit.md")
 
@@ -431,7 +431,28 @@ def _diagnostic_lines(raw):
         text = re.sub(r"\x1b\[[0-9;]*m", "", raw.decode("utf-8"))
     except UnicodeError as exc:
         raise ValueError("diagnostic") from exc
-    return text.splitlines()
+    # Only LF/CRLF delimit native rows. splitlines() also hides VT and other
+    # non-native separators from the strict topology candidate parser.
+    return [line.removesuffix('\r') for line in text.split('\n')]
+
+
+def _topology_candidate(line, body):
+    stripped = body.lstrip()
+    candidates = ((r'Chip\b', 'chip_identity', _chip),
+                  (r'eth\s+channel\b', 'peer_links', _link),
+                  (r'Retrain\s+count\b', 'retrain', None))
+    for prefix, reason, parser in candidates:
+        if not re.match(prefix, stripped, re.IGNORECASE):
+            continue
+        # Topology rows are direct output, not arbitrary logger payloads.
+        direct = line.lstrip('\t') if reason == 'retrain' else line.lstrip(' ')
+        if direct != stripped or formats.logger(line) is not None:
+            raise ValueError(reason)
+        if parser is not None:
+            parser(direct)
+        elif direct != 'Retrain count: 0':
+            raise ValueError(reason)
+        return
 
 
 def _down_envelope(body, level, transfer):
@@ -462,6 +483,8 @@ def _messages(env, raw, warnings=None, accepted=None, uids=None, *, transfer=Fal
         elif diagnostics.ALARM.search(line):
             raise ValueError("diagnostic")
         else:
+            if not transfer:
+                _topology_candidate(line, body)
             messages.append(body)
     return messages
 
@@ -738,14 +761,15 @@ def evaluate(phase, identity, before, after, xml, stdout, stderr, execution, dis
 def _api(method, path, body=None, timeout=5, *, before_request=None):
     if timeout <= 0:
         raise subprocess.TimeoutExpired("docker API budget", timeout)
-    command = ["curl", "-fsS", "--noproxy", "*", "--max-time", str(timeout), "--unix-socket",
+    command = ["curl", "--disable", "-fsS", "--noproxy", "*", "--max-time", str(timeout), "--unix-socket",
                DOCKER_SOCKET, "-X", method, "-H", "Content-Type: application/json"]
     if body is not None:
         command += ["--data-binary", "@-"]
     command += ["http://localhost/v1.52/" + path]
     encoded = json.dumps(body).encode() if body is not None else None
     if before_request is not None:
-        before_request()
+        timeout = before_request()
+        command[command.index('--max-time') + 1] = str(timeout)
     done = subprocess.run(command, input=encoded,
                           capture_output=True, timeout=timeout + 0.1, check=True)
     return formats.load(done.stdout) if done.stdout else {}
@@ -836,16 +860,18 @@ def _device_free_request_clock(event, clocks, state=None):
 
 def _create_container(name, payload, start, state, samples, clocks, observed):
     def boundary():
+        wall, mono = time.time(), time.monotonic()
+        budget = remaining(start, 15, mono)
+        if budget <= 0:
+            raise subprocess.TimeoutExpired('docker API budget', budget)
         if observed:
-            _request_clock(samples, 'create', clocks, state)
-        else:
-            _device_free_request_clock('create', clocks, state)
-    timeout = remaining(start, 15, time.monotonic())
-    if observed:
-        return _api('POST', CONTAINERS + 'create?name=' + name, payload,
-                    timeout=timeout, before_request=boundary)
-    boundary()
-    return _api('POST', CONTAINERS + 'create?name=' + name, payload, timeout=timeout)
+            if samples is None:
+                raise ValueError('dram_live_series_required')
+            evidence.launch_freshness(samples, wall, mono)
+        _save_request_clock('create', clocks, wall, mono, state)
+        return budget
+    return _api('POST', CONTAINERS + 'create?name=' + name, payload,
+                timeout=remaining(start, 15, time.monotonic()), before_request=boundary)
 
 
 def _require_capture_observations(state, observations):
@@ -996,6 +1022,8 @@ def _capture_clock(output, execution):
     name = 'capture-clock.json'
     if (output / name).exists() or any(e['path'] == name for e in execution['artifacts']):
         return formats.load(_captured(output, execution, name))
+    if 'create_status' in execution:
+        raise ValueError('dram_capture_clock')
     return evidence.ABSENT_CLOCK
 
 

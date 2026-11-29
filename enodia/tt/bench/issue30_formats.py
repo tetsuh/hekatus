@@ -69,7 +69,7 @@ def load(raw):
     try:
         text = raw.decode('utf-8') if type(raw) is bytes else raw
         return json.loads(text, object_pairs_hook=unique, parse_constant=_constant, parse_float=_float)
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError('evidence_json') from exc
 
 
