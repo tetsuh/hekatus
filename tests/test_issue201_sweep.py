@@ -122,8 +122,9 @@ def test_other_watcher_timestamps_are_not_unchecked(line):
     assert d.watcher_observation(raw)['scan_passed']
     changed = raw + line if b'90000.000s' in line else line + raw
     assert not d.watcher_observation(changed)['scan_passed']
+    decoded = changed.decode()
     with pytest.raises(ValueError, match='^watcher_time$'):
-        d._watcher_dumps(changed.decode(), 40)
+        d._watcher_dumps(decoded, 40)
 
 
 @pytest.mark.parametrize('raw', [b'{"v": 1e400}', b'{"v": Infinity}', b'{"v": 1, "v": 2}',

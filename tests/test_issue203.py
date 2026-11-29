@@ -139,8 +139,9 @@ def test_modern_capture_requires_clock_and_request_pairs(tmp_path, monkeypatch, 
         for key in keys:
             del clock[key]
         rebind(output, inputs, 'capture-clock.json', json.dumps(clock).encode())
+    identity = unit()[phase]
     with pytest.raises(ValueError, match='^dram_capture_clock$'):
-        replay._audit_capture(phase, unit()[phase])
+        replay._audit_capture(phase, identity)
 
 
 @pytest.mark.parametrize('method', ['GET', 'POST', 'DELETE'])
@@ -215,8 +216,9 @@ def test_upper_bound_control_does_not_fail_on_decreasing_time(monkeypatch):
     monkeypatch.setattr(d, 'watcher_observation', scan)
     test_other_watcher_timestamps_are_not_unchecked(b'At 90000.000s attach device 0\n')
     assert seen[-1] == WATCHER_DUMP + b'At 90000.000s attach device 0\n'
+    changed = seen[-1].decode()
     with pytest.raises(ValueError, match='^watcher_time$'):
-        d._watcher_dumps(seen[-1].decode(), 40)
+        d._watcher_dumps(changed, 40)
 
 
 def test_historical_receipt_source_count_is_47():

@@ -198,6 +198,16 @@ def _identity_negative(label, expected):
             'derived_fingerprints_updated': label == 'warning_bus'}
 
 
+def _negative_watcher_binding(label, inputs, changed):
+    if label != 'watcher_completion':
+        return {}
+    review = formats.load((inputs / 'review.json').read_bytes())
+    matches = review['watcher_sha256'] == m.digest(changed)
+    if not matches:
+        raise ValueError('replay Watcher review binding')
+    return {'watcher_review_digest_matches': matches, 'removed_completion_lines': 1}
+
+
 def _finding_negative(label, expected):
     phase, identity = CASES[2] if label in ('down_diagnostic', 'native_xml_cdata_A') else CASES[3]
     output, inputs = m._slots(identity, True)
@@ -234,13 +244,7 @@ def _finding_negative(label, expected):
         raise ValueError('missing positive mutation target')
     path.write_bytes(changed)
     saved.update(_coherent_capture(path, output, inputs))
-    binding = {}
-    if label == 'watcher_completion':
-        review = formats.load((inputs / 'review.json').read_bytes())
-        binding = {'watcher_review_digest_matches': review['watcher_sha256'] == m.digest(changed),
-                   'removed_completion_lines': 1}
-        if not binding['watcher_review_digest_matches']:
-            raise ValueError('replay Watcher review binding')
+    binding = _negative_watcher_binding(label, inputs, changed)
     try:
         try:
             reason = _judge(phase, identity)['reason']

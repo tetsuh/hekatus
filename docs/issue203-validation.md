@@ -80,6 +80,14 @@ Issue203 test file to the source inventory.
   November 25 telemetry files remain unavailable, not validated or replaced by
   public derivatives. No audit result is admission-eligible.
 
+Before formal review, public Sonar reported one S3776 replay-helper complexity
+finding and three S5778 exception-test preparation findings. The binding check
+is extracted without changing its order or conditions; test identity/decode
+preparation moves outside the exception context, retaining the same inputs and
+specific refusals. This is analyzer-driven behavior-preserving cleanup, not a
+new behavioral RED. Focused tests, original-data audit and clean-checkout full
+suite are rerun; no issue is accepted, muted or excluded.
+
 The new receipt/qualification/audit files record final verification separately
 from immutable v16 evidence. Full-suite clean-checkout and exact-head CI/Sonar
 results belong to the PR/operator report; no acceptance, muting, merge-readiness
