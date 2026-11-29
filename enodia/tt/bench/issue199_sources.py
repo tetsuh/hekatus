@@ -6,6 +6,7 @@ The complete inventory is anchored by SHA-256 and an immutable revision.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -23,6 +24,10 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
                   "docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz")
 SOURCE_BYTES_REASON = "rtt_source_bytes"
 COMPILE_SOURCES_REASON = "rtt_compile_sources"
+HOST_COMMANDS = {
+    "host_configure": ("cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host",
+                       "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"),
+    "host_build": ("cmake", "--build", "/capture/host", "--target", "issue199_rtt", "--parallel", "2")}
 PINS = {
     "metal": ("d9a68815f5fcf08a5bfbffb6f1f811823fba8edd",
               "ebfbe2a183d8d70c9e698279c70118db216bd4c8113642a6d5aa05e1b004b010"),
@@ -51,10 +56,30 @@ def compiler_control(positive, negative):
             or before.count("fabric_set_unicast_route<false>") != 1
             or after != before.replace("fabric_set_unicast_route<false>", "issue199_missing_api<false>")):
         raise ValueError("rtt_compile_control")
-    if any(positive[key] != negative[key] for key in positive if key != "source"):
+    try:
+        left = json.dumps({key: value for key, value in positive.items() if key != "source"},
+                          sort_keys=True, allow_nan=False)
+        right = json.dumps({key: value for key, value in negative.items() if key != "source"},
+                           sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("rtt_compile_control") from exc
+    if left != right:
         raise ValueError("rtt_compile_control")
     return {"positive_request": positive, "negative_request": negative,
             "differences": ["/source"], "single_factor": "one missing API token"}
+
+
+def normalized_compile_argv(argv, identity):
+    """The producer's sole argv normalization: its own case directory."""
+    if (type(identity) is not str or not re.fullmatch(r"echo-(?:role-[01]|missing-api)", identity)
+            or type(argv) is not list or any(type(arg) is not str for arg in argv)):
+        raise ValueError("rtt_compile_argv_binding")
+    directory = "/capture/offline-inputs/" + identity
+    for flag, name in (("-o", "kernel.o"), ("-MF", "kernel.d")):
+        if (argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv)
+                or argv[argv.index(flag) + 1] != directory + "/brisc/" + name):
+            raise ValueError("rtt_compile_argv_binding")
+    return [arg.replace(directory, "{case}") for arg in argv]
 
 
 def validate_attempt(value):
@@ -188,11 +213,15 @@ def _snapshot_directory(path, root, allowed, parents, graft):
     return False
 
 
+def _snapshot_walk_error(error):
+    raise ValueError("rtt_source_walk") from error
+
+
 def _closed_snapshot(root, rows, *, graft=None):
     allowed = {os.fsdecode(row.split(b"\t", 1)[1]) for row in rows
                if not row.startswith(b"160000 ")}
     parents = _snapshot_parents(root, allowed, graft)
-    for parent, directories, files in os.walk(root, followlinks=False):
+    for parent, directories, files in os.walk(root, followlinks=False, onerror=_snapshot_walk_error):
         directory = type(root)(parent)
         directories[:] = [name for name in directories
                           if not _snapshot_directory(directory / name, root, allowed, parents, graft)]

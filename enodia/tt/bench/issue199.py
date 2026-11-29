@@ -32,7 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v8.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v9.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -230,11 +230,14 @@ def compile_inventory(proof):
         raise ValueError("rtt_compile_inventory")
     for row in rows + echo:
         _compile_case_evidence(row)
+    for row in echo:
+        _compile_echo_identity(row, int(row["id"][-1]))
     negative = proof.get("single_mutation", {})
-    if (type(negative) is not dict or type(negative.get("exit")) is not int
-            or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+    if (type(negative) is not dict or negative.get("id") != "echo-missing-api"
+            or type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
         raise ValueError("rtt_compile_control")
     _compile_case_evidence(negative, success=False)
+    _compile_echo_identity(negative, 0)
     positive = next(row for row in echo if row["id"] == "echo-role-0")
     control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
     if not formats.equal(negative.get("comparison"), control):
@@ -244,6 +247,18 @@ def compile_inventory(proof):
         if type(row) is not dict or not formats.equal(row.get("exit"), 0):
             raise ValueError("rtt_host_compile")
         _compile_streams(row)
+        if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
+            raise ValueError("rtt_host_compile_role")
+
+
+def _compile_echo_identity(row, role):
+    arguments = [arg for arg in row["argv"] if arg.startswith("-DKERNEL_COMPILE_TIME_ARGS=")]
+    if arguments != ["-DKERNEL_COMPILE_TIME_ARGS=" + str(role)]:
+        raise ValueError("rtt_compile_role")
+    request = row.get("normalized_request")
+    expected = build_sources.normalized_compile_argv(row["argv"], row["id"])
+    if type(request) is not dict or not formats.equal(request.get("argv"), expected):
+        raise ValueError("rtt_compile_argv_binding")
 
 
 def _sha(value):

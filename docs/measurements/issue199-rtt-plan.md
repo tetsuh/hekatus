@@ -244,6 +244,47 @@ bootstrap import blocking precedes module execution and includes fromlist.
 Overhead output retains raw arrays plus per-card min/median/max, without RTT
 subtraction. Clean-checkout full tests must not depend on retained `out/`.
 
+## Cross-root CSV source audit (final operator pass)
+
+The CSV reader remains unchanged and deliberately refuses an echo row whose
+root differs from its CSV. This is a **single-build-root scope**, not general
+heterogeneous-device support. T is the pinned revision named above.
+
+- `jit_build/kernel_args.cpp:20-22,31-69`: a process-wide map is keyed by the
+  complete output directory; each dump writes the WHOLE map into its requested
+  root. Multiple roots in one process would indeed expose cross-root rows.
+- `tests/tt_metal/tt_fabric/common/fabric_fixture.hpp:108-120,190-194`: this
+  strict1D fixture creates two unit MeshDevices using one process/context,
+  common dispatch config and one hardware CQ. `issue199/host.cpp:18-27,50-52`
+  uses the two established p150a devices; role/worker coordinates differ.
+- `jit_build/jit_device_config.cpp:33-65` obtains per-device bank/PCIe inputs;
+  `jit_build/build_env_manager.cpp:136-183,246-251` hashes common dispatch
+  type/axis, CQ count, compile options, and (only without virtualization) the
+  harvest mask, then supplies bank counts and PCIe coordinates as defines.
+  Blackhole virtualization is enabled at
+  `hw/inc/internal/tt-1xx/blackhole/noc/noc_parameters.h:10` and consumed at
+  `llrt/hal/tt-1xx/blackhole/bh_hal.cpp:454`.
+- `jit_build/build.cpp:103-113,163-170,323-353` adds architecture, common
+  flags/defines/compiler version and makes the parent root from that key.
+  It does NOT hash chip ID, worker coordinate, echo role, current AICLK or
+  FABRIC_1D route into separate parent roots. Role-dependent kernel hashes
+  select CHILD directories (`impl/program/program.cpp:2215-2219`), not roots.
+
+For the fixed, unchanged two-p150a configuration, the retained #205 initialization
+CSV has one parent key7394061245831188638, bank defines DRAM8/L1110 and PCIe19,24
+throughout both-device initialization. It is corroboration, not a new board
+observation. The source chain gives equal parent keys for these equal device
+inputs and common configuration; adding echo role0/1 changes child hashes only.
+No second root is introduced by this target's two-device strict1D/role split.
+The final pass therefore leaves CSV handling unchanged and keeps its review
+thread unresolved, as instructed. This conclusion is conditional on the fixed
+recorded device/configuration inputs, not a universal statement that two devices
+always share a root. Different bank counts, dispatch/compile options, hardware
+or contexts can produce multiple roots and are outside this candidate; such a
+change stops qualification/proposal rather than silently broadening admission.
+Fresh runtime artifacts must still satisfy the unchanged reader. No echo run or
+new hardware observation is claimed by this board-free audit.
+
 ## Approval ordering
 
 The historical #205 proposal and attempts remain in their immutable record.

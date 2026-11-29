@@ -165,27 +165,33 @@ def test_checker_refuses_source_before_build(monkeypatch):
 def compile_report(identity):
     from enodia.tt.bench import issue196_compile as old
     def row(key):
+        role = 1 if key == "echo-role-1" else 0
+        directory = "/capture/offline-inputs/" + key
+        argv = [old.COMPILER, "-O2", "-DKERNEL_COMPILE_TIME_ARGS=" + str(role), "-c", "driver.cc",
+                "-o", directory + "/brisc/kernel.o", "-MF", directory + "/brisc/kernel.d"]
+        normalized = sources.normalized_compile_argv(argv, key) if key.startswith("echo-") else argv.copy()
         return {"id": key, "exit": 0,
-                "argv": [old.COMPILER, "-c", "driver.cc", "-o", "kernel.o", "-MF", "kernel.d"],
+                "argv": argv,
                 "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b""),
                 "object_sha256": rtt.base.digest(b"object"),
                 "dependency_sha256": rtt.base.digest(b"kernel.o: driver.cc"),
                 "input_dependencies": [{"path": "driver.cc", "sha256": rtt.base.digest(b"driver")}],
-                "normalized_request": {"argv": [old.COMPILER, "-c", "driver.cc", "-o", "kernel.o", "-MF", "kernel.d"],
+                "normalized_request": {"argv": normalized,
                     "cwd": "{case}/brisc", "environment": {}, "source": "fabric_set_unicast_route<false>(header, 1);",
                     "generated_include": '#include "{kernel}"\n',
                     "clock_header_sha256": rtt.base.digest(b"clock"), "descriptor_sha256": rtt.base.digest(b"descriptor")}}
     negative = row("echo-missing-api") | {"exit": 1, "missing_api_control": True}
     negative["normalized_request"]["source"] = "issue199_missing_api<false>(header, 1);"
     negative["comparison"] = sources.compiler_control(row("echo-role-0")["normalized_request"], negative["normalized_request"])
-    stream = {"argv": ["cmake", "--build", "host"], "exit": 0,
-              "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b"")}
+    def step(role):
+        return {"argv": list(sources.HOST_COMMANDS[role]), "exit": 0,
+                "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b"")}
     return {"schema": "issue199-board-free-compile-v1", "attempt": identity, "all_passed": True,
             "device_free": True, "inputs_unchanged": True, "binary_sha256": rtt.base.digest(b"binary"),
             "official_cases": [row(key) for key in old.EXPECTED_IDS],
             "echo_cases": [row("echo-role-" + str(i)) for i in (0, 1)],
             "single_mutation": negative,
-            "host_configure": stream.copy(), "host_build": stream.copy(),
+            "host_configure": step("host_configure"), "host_build": step("host_build"),
             "inputs": sources.input_digests(rtt.base.ROOT), "include_roots_closed": True,
             "source_verification": {role: {"commit": pin, "tree_sha256": tree, "verified_files": 1}
                                     for role, (pin, tree) in sources.PINS.items()},

@@ -56,7 +56,7 @@ def new_compile(value, case, root, inputs, *, negative=False):
                str(root / old.driver(case)), "-MF", str(working / KERNEL_DEPENDENCY)]
     result = run_step("compile", command, working, timeout=40)
     result |= {"id": case["id"], "kernel_sha256": old.sha(kernel.read_bytes()), "input_dependencies": [],
-               "normalized_request": {"argv": [arg.replace(str(directory), "{case}") for arg in command],
+               "normalized_request": {"argv": sources.normalized_compile_argv(command, case["id"]),
                    "cwd": "{case}/brisc", "environment": dict(os.environ),
                    "source": kernel.read_text(), "generated_include": '#include "{kernel}"\n',
                    "clock_header_sha256": old.sha((HARNESS / "enodia/tt/bench/issue199/clock.hpp").read_bytes()),
@@ -126,8 +126,8 @@ def main():
     # Check closed readonly snapshot roots again at the host-build boundary.
     sources.verify_snapshot(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / UMD_RELATIVE, inventory)
     sources.verify_dependencies(DEPENDENCIES, inventory, snapshot=True)
-    configure = run_step("configure", ["cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host", "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"], runtime.CAPTURE)
-    build = run_step("build", ["cmake", "--build", "/capture/host", "--target", "issue199_rtt", "--parallel", "2"], runtime.CAPTURE)
+    configure = run_step("configure", list(sources.HOST_COMMANDS["host_configure"]), runtime.CAPTURE)
+    build = run_step("build", list(sources.HOST_COMMANDS["host_build"]), runtime.CAPTURE)
     passed = (all(r["exit"] == 0 for r in results + new) and negative["exit"] != 0
               and negative.get("missing_api_control") is True and configure["exit"] == build["exit"] == 0)
     report = {"schema": "issue199-board-free-compile-v1", "attempt": identity,

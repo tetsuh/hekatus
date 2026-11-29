@@ -216,6 +216,112 @@ def test_clock_legacy_and_ambiguity_refuse():
         rtt.validate_result(ambiguous, "issue199-test")
 
 
+@pytest.mark.parametrize("first,second", [(True, 1), (1, 1.0)])
+def test_final_control_metadata_is_type_sensitive(first, second):
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    positive = deepcopy(proof["echo_cases"][0]["normalized_request"])
+    negative = deepcopy(proof["single_mutation"]["normalized_request"])
+    positive["environment"]["PROBE"] = first
+    negative["environment"]["PROBE"] = first
+    sources.compiler_control(positive, negative)
+    negative["environment"]["PROBE"] = second
+    with pytest.raises(ValueError, match="^rtt_compile_control$"):
+        sources.compiler_control(positive, negative)
+
+
+def test_final_snapshot_walk_error_refuses(tmp_path, monkeypatch):
+    _, metal, umd, inventory = source_fixture(tmp_path, monkeypatch)
+    actual = sources.os.walk
+    denied = False
+    def walk(root, **kwargs):
+        if denied and root == metal:
+            if kwargs.get("onerror"):
+                kwargs["onerror"](PermissionError("synthetic traversal denial"))
+            return iter(())
+        return actual(root, **kwargs)
+    monkeypatch.setattr(sources.os, "walk", walk)
+    sources.verify_snapshot(metal, umd, inventory)
+    denied = True
+    with pytest.raises(ValueError, match="^rtt_source_walk$"):
+        sources.verify_snapshot(metal, umd, inventory)
+
+
+def test_final_snapshot_unlistable_directory_refuses(tmp_path, monkeypatch):
+    import os
+    if os.geteuid() == 0:
+        pytest.skip("permission denial requires non-root; injected walk-error case remains mandatory")
+    _, metal, umd, inventory = source_fixture(tmp_path, monkeypatch)
+    directory = metal / "lookup-only"
+    directory.mkdir()
+    (directory / "known.h").write_bytes(b"known")
+    raw = (inventory / "metal.tree").read_bytes() + tree_bytes("lookup-only/known.h", b"known")
+    (inventory / "metal.tree").write_bytes(raw)
+    monkeypatch.setitem(sources.PINS, "metal", ("1" * 40, hashlib.sha256(raw).hexdigest()))
+    sources.verify_snapshot(metal, umd, inventory)
+    directory.chmod(0o111)
+    try:
+        assert (directory / "known.h").read_bytes() == b"known"
+        with pytest.raises(ValueError, match="^rtt_source_walk$"):
+            sources.verify_snapshot(metal, umd, inventory)
+    finally:
+        directory.chmod(0o700)
+
+
+@pytest.mark.parametrize("group", ["echo_cases", "single_mutation"])
+def test_final_recorded_and_normalized_argv_are_bound(group):
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    rtt.compile_inventory(proof)
+    row = proof[group][0] if group == "echo_cases" else proof[group]
+    row["argv"][row["argv"].index("-O2")] = "-O0"
+    with pytest.raises(ValueError, match="^rtt_compile_argv_binding$"):
+        rtt.compile_inventory(proof)
+
+
+def test_final_echo_role_matches_recorded_compile_argument():
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    rtt.compile_inventory(proof)
+    row = next(row for row in proof["echo_cases"] if row["id"] == "echo-role-1")
+    for argv in (row["argv"], row["normalized_request"]["argv"]):
+        argv[argv.index("-DKERNEL_COMPILE_TIME_ARGS=1")] = "-DKERNEL_COMPILE_TIME_ARGS=0"
+    with pytest.raises(ValueError, match="^rtt_compile_role$"):
+        rtt.compile_inventory(proof)
+
+
+@pytest.mark.parametrize("role,other", [("host_configure", "host_build"), ("host_build", "host_configure")])
+def test_final_host_step_matches_its_role(role, other):
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    rtt.compile_inventory(proof)
+    proof[role]["argv"] = proof[other]["argv"].copy()
+    with pytest.raises(ValueError, match="^rtt_host_compile_role$"):
+        rtt.compile_inventory(proof)
+
+
+@pytest.mark.parametrize("identity", ["1", "scratch", "safe-compile-identity"])
+def test_final_attempt_replacement_is_exact_marker_only(tmp_path, identity):
+    output = tmp_path / identity
+    original = rtt.base.request("B", identity, tmp_path / "assets", output, uid=1000, gid=1000)
+    original["Env"].append("ISSUE199_COMPILE_ATTEMPT=" + identity)
+    positive, _ = controls._build_control_request(original, identity, identity, output,
+                                                 "source", rtt.base.SOURCE_ROOT)
+    assert positive == original
+    negative_output = tmp_path / "negative"
+    negative, factor = controls._build_control_request(original, identity, "negative", negative_output,
+                                                      "source", tmp_path / "mutated-source")
+    left = controls.normalize_request(original, identity, output)
+    right = controls.normalize_request(negative, "negative", negative_output)
+    assert controls.comparison(left, right, factor)["differences"] == ["/HostConfig/Binds/3"]
+    expected = ["ISSUE199_COMPILE_ATTEMPT=negative" if entry == "ISSUE199_COMPILE_ATTEMPT=" + identity
+                else entry for entry in original["Env"]]
+    assert negative["Env"] == expected
+
+
+def test_final_cross_root_csv_policy_is_unchanged():
+    line = '/capture/cache/root1/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0'
+    assert rtt._echo_csv_identity(line, "cache/root1/kernels/kernel_args.csv") == (0, "cache/root1/kernels/echo/123/brisc")
+    with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
+        rtt._echo_csv_identity(line, "cache/root2/kernels/kernel_args.csv")
+
+
 def test_git_helpers_ignore_inherited_location(tmp_path, monkeypatch):
     root = tmp_path / "intended"; root.mkdir()
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "foreign"))

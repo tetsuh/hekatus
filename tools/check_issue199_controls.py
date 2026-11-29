@@ -157,7 +157,9 @@ def _mutated_snapshot(snapshot, storage, mode, root_role, relative):
 
 def _build_control_request(original, compile_attempt, identity, output, root_role, changed):
     payload = deepcopy(original)
-    payload["Env"] = [entry.replace(compile_attempt, identity) for entry in payload["Env"]]
+    marker = "ISSUE199_COMPILE_ATTEMPT="
+    payload["Env"] = [marker + identity if entry == marker + compile_attempt else entry
+                      for entry in payload["Env"]]
     binds = payload["HostConfig"]["Binds"]
     changed_index = None
     for index, binding in enumerate(binds):
