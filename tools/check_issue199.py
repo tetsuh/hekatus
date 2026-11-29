@@ -12,15 +12,17 @@ HARNESS = Path("/harness")
 sys.path.insert(0, str(HARNESS))
 from enodia.tt.bench import issue30_runtime as runtime
 from enodia.tt.bench import issue196_compile as old
+from enodia.tt.bench import issue199_sources as sources
 
 
-def run_step(name, command, cwd):
-    done = subprocess.run(command, cwd=cwd, capture_output=True, timeout=240, check=False)
-    for role, raw in (("stdout", done.stdout), ("stderr", done.stderr)):
-        with (cwd / (name + "." + role)).open("xb") as stream:
-            stream.write(raw)
+def run_step(name, command, cwd, *, timeout=240):
+    stdout_path, stderr_path = (cwd / (name + "." + role) for role in ("stdout", "stderr"))
+    with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
+        done = subprocess.run(command, cwd=cwd, stdout=stdout, stderr=stderr,
+                              timeout=timeout, check=False)
     return {"argv": command, "exit": done.returncode,
-            "stdout_sha256": old.sha(done.stdout), "stderr_sha256": old.sha(done.stderr)}
+            "stdout_sha256": old.sha(stdout_path.read_bytes()),
+            "stderr_sha256": old.sha(stderr_path.read_bytes())}
 
 
 def role_case(value, role):
@@ -47,7 +49,7 @@ def new_compile(value, case, root, inputs, *, negative=False):
     working.mkdir()
     command = [old.COMPILER, *old.options(value, case, root), "-c", "-o", str(working / "kernel.o"),
                str(root / old.driver(case)), "-MF", str(working / "kernel.d")]
-    result = run_step("compile", command, working)
+    result = run_step("compile", command, working, timeout=40)
     result |= {"id": case["id"], "kernel_sha256": old.sha(kernel.read_bytes()), "dependencies": []}
     if result["exit"] == 0:
         text = (working / "kernel.d").read_text().replace("\\\n", " ").partition(":")[2]
@@ -63,19 +65,34 @@ def new_compile(value, case, root, inputs, *, negative=False):
 
 
 def compile_inputs():
-    names = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199/host.cpp",
-             "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
-             "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
-             "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
-             "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp")
-    return [{"path": name, "sha256": old.sha((HARNESS / name).read_bytes())} for name in names]
+    return [{"path": name, "sha256": old.sha((HARNESS / name).read_bytes())} for name in sources.COMPILE_INPUTS]
+
+
+def compile_official(value, case, root, inputs):
+    working = inputs / case["id"] / case["processor"]
+    working.mkdir()
+    obj, dep = working / "kernel.o", working / "kernel.d"
+    command = [old.COMPILER, *old.options(value, case, root), "-c", "-o", str(obj),
+               str(root / old.driver(case)), "-MF", str(dep)]
+    result = run_step("compile", command, working, timeout=40)
+    result |= {"id": case["id"], "kernel": case["kernel"], "processor": case["processor"],
+               "origin": case["origin"], "input_dependencies": []}
+    if result["exit"] == 0:
+        result["object_sha256"] = old.sha(obj.read_bytes())
+        result["dependency_sha256"] = old.sha(dep.read_bytes())
+        result["input_dependencies"] = old.dependency_hashes(dep)
+    return result
 
 
 def main():
-    inputs_before = compile_inputs()
     old.isolated()
     if os.getuid() == 0:
         raise ValueError("non-root sandbox required")
+    inventory = runtime.CAPTURE / "source-inventory"
+    verified = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / "tt_metal/third_party/umd", inventory)
+    identity = os.environ.get("ISSUE199_COMPILE_ATTEMPT", "")
+    sources.validate_attempt(identity)
+    inputs_before = compile_inputs()
     root = runtime.prepare()
     inputs = runtime.CAPTURE / "offline-inputs"
     inputs.mkdir()
@@ -86,7 +103,7 @@ def main():
     for case in value["cases"]:
         if old.sha((runtime.SOURCE_ROOT / case["kernel"]).read_bytes()) != value["kernel_source_sha256"][case["kernel"]]:
             raise ValueError("pinned source changed")
-        row = old.compile_case(value, case, root, inputs)
+        row = compile_official(value, case, root, inputs)
         results.append(row)
         print(case["id"], row["exit"], flush=True)
     new = [new_compile(value, role_case(value, role), root, inputs) for role in (0, 1)]
@@ -96,14 +113,16 @@ def main():
     build = run_step("build", ["cmake", "--build", "/capture/host", "--target", "issue199_rtt", "--parallel", "2"], runtime.CAPTURE)
     passed = (all(r["exit"] == 0 for r in results + new) and negative["exit"] != 0
               and negative.get("missing_api_control") is True and configure["exit"] == build["exit"] == 0)
-    report = {"schema": "issue199-board-free-compile-v1", "device_free": True, "all_passed": passed,
+    report = {"schema": "issue199-board-free-compile-v1", "attempt": identity,
+              "device_free": True, "all_passed": passed, "source_verification": verified,
               "inputs": inputs_before, "inputs_unchanged": inputs_before == compile_inputs(),
               "official_cases": results, "echo_cases": new, "single_mutation": negative,
               "host_configure": configure, "host_build": build,
               "compiler_sha256": old.sha(Path(old.COMPILER).read_bytes()),
               "binary_sha256": old.sha(Path("/capture/host/issue199_rtt").read_bytes()) if build["exit"] == 0 else None,
               "scope": "object compilation and host link only; no dispatch, ELF firmware link or timing claim"}
-    report["all_passed"] = passed and report["inputs_unchanged"]
+    source_after = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / "tt_metal/third_party/umd", inventory)
+    report["all_passed"] = passed and report["inputs_unchanged"] and verified == source_after
     with (runtime.CAPTURE / "compile-report.json").open("x") as output:
         json.dump(report, output, indent=2); output.write("\n")
     return 0 if report["all_passed"] else 2

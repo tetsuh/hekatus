@@ -20,7 +20,7 @@ with empty local chip/PCIe enumeration. The wrapper returned 2, not acceptance.
 The original [build receipt](build-receipt.json) / [historical G0 receipt](receipt.json)
 remain immutable evidence for their original head. **Current host admission selects
 [G0 receipt v18](receipt-v18.json)** for the separately approved Issue199 phase
-and57 source hashes. Its new echo objects/host link were checked in a no-device
+and60 source hashes. Its new echo objects/host link were checked in a no-device
 compiler container, not on a board; see [RTT records](../issue199-records.md).
 The official native qualification is reused unchanged. The following correction
 and audit history describes [v17](receipt-v17.json), not a new native rerun.

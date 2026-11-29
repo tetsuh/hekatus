@@ -243,6 +243,18 @@ def phase_chain(tmp_path, monkeypatch):
                   "argv": payload["Cmd"], "binary_sha256": receipt[m.RECEIPT_FIELD]["binary_sha256"]}
     execution["environment"] = payload["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in m.base.CARDS)]
     (output / "execution.json").write_text(json.dumps(execution))
+    generated = {
+        "cache/build/kernels/kernel_args.csv": b"echo, ARGS=0\necho, ARGS=1\n",
+        "cache/build/kernels/echo/key/kernel_includes.hpp": b'#include "echo.cpp"\n',
+        "cache/build/kernels/echo/key/brisc/brisck.o": b"\x7fELF synthetic object",
+        "cache/build/kernels/echo/key/brisc/brisck.o.dephash": b"synthetic dependency hashes\n",
+        "runtime/generated/fabric/physical_chip_mesh_coordinate_mapping_1_of_1.yaml": b"mesh: synthetic\n",
+        "runtime/generated/fabric/asic_to_fabric_node_mapping_rank_1_of_1.yaml": b"nodes: synthetic\n",
+        "runtime-layout.json": b'{"schema":"issue196-attempt-runtime-v1"}\n'}
+    for name, content in generated.items():
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
     rebind_phase(output, inputs)
     return identity, output, inputs, result_path
 

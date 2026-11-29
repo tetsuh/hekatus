@@ -78,7 +78,22 @@ Official generated credit/buffer configuration is retained, never hardcoded.
 Credit polling stays inside the measured initiating boundary. Retain generated
 kernel arguments, router policies, Watcher names and runtime layout; unknown
 credit occupancy is not reported as empty. Fresh attempt JIT/cache only; no
-prewarm or copying caches. JIT and dispatch are outside the card RTT boundary.
+prewarm or copying caches. Before starting either worker, compile BOTH programs
+for their actual unit MeshDevices using `tt_metal::detail::CompileProgram`.
+The callback sequence is compile0,compile1,launch1,launch0,wait0,wait1; any
+compile failure prevents both launches. Compilation remains inside this one
+fresh approved attempt and the40/50/60s caps, not a separate warmup invocation.
+
+Pinned source basis: `fabric_fixture.hpp:135-160` moves each program into a
+MeshWorkload on nonblocking launch; `distributed/distributed.cpp:117-127`
+compiles synchronously before enqueue. Nonblocking does not mean JIT-free.
+`api/tt-metalium/tt_metal.hpp:175-198` and
+`impl/host_api/tt_metal.cpp:1198-1201` expose the official compile-only API.
+`impl/program/program.cpp:2161-2169` returns immediately for an already compiled
+build key. Compiling with the same MeshDevice before the move therefore removes
+both JITs from the responder's receive deadline and RTT. Later enqueue still
+performs its normal allocations/loading/dispatch. Scheduling or setup can still
+cause a bounded stop; no deterministic launch-latency guarantee is asserted.
 
 ### Exact boundaries
 
@@ -133,12 +148,26 @@ processor/defines/Watcher options; compile both role specializations and all 24
 unchanged official dispatch/router/smoke cases. Retain argv, generated headers,
 object/dependency hashes and raw compiler streams. Object compilation
 is not device dispatch, full firmware linking or physical correctness.
-Host build uses the official fixture and pinned library. CPU tests use only
+Host build uses the official fixture and pinned library. Before any compilation,
+require clean pinned TT-Metal/UMD on the host and verify every tracked source
+blob against SHA256-anchored Git tree inventories inside the readonly sandbox.
+Both trees are checked again after the build. Edited fixture/UMD headers refuse
+before runtime preparation or compiler launch, not just at later board admission.
+Compiler streams open before spawn and remain on timeout. The launcher requires
+confirmed exited state, successful attach, an attempt-bound passing report and
+matching binary bytes; created/nonrunning/exit0 alone refuses. CPU tests use only
 synthetic/committed inputs, including a coherent positive followed by one
 mutation and a named refusal, then restoration. Required mutations: payload,
 sequence, missing row, clock type/wrap/limit, route, status/count, atomic envelope,
 phase/approval/head/receipt, Watcher and inherited environment/lifecycle gates.
-Clean-checkout full tests must not depend on retained `out/`.
+Live acceptance also requires nonempty invocation kernel_args.csv, generated
+kernel_includes.hpp, kernel objects with their paired .o.dephash files, both
+pinned single-rank mapping YAML exports and runtime-layout.json, all manifest-
+bound. Pinned `jit_build/build.cpp:588-596,800-810` hashes and removes temporary
+.d files, so retained dependency evidence is .dephash, not a fictitious live .d.
+Coherent role deletion refuses even after all enclosing hashes are rebound.
+Overhead output retains raw arrays plus per-card min/median/max, without RTT
+subtraction. Clean-checkout full tests must not depend on retained `out/`.
 
 ## Proposed approval unit (one screen; DO NOT EXECUTE)
 
@@ -150,7 +179,8 @@ at >=5 s spacing, <=60 s old at admission/create/start; ARC advancing, 800 MHz,
 zero uncorrectables, quiet host, daemon AND CLI container count zero. Fresh named
 non-root sandbox, process40s/container50s/cleanup60s. Before/after five-read series
 adds at least40s outside the <=60s native capture unit; preparation/validation
-adds time, with no guarantee that cold JIT fits. Prediction: complete18 valid
+adds time. Both JITs complete before either worker starts, within the same fresh
+attempt; cold compilation can still exhaust the external cap. Prediction: complete18 valid
 exchanges or a retained bounded stop, not a promised latency. Stop on any
 identity/health/freshness/diagnostic/Watcher/content/sequence/timeout/cleanup
 failure. If either card is unresponsive, stop without reset or further telemetry.

@@ -1,0 +1,89 @@
+{
+  "all_passed": true,
+  "negative": {
+    "attempt": "issue199-g0-source-bytes-negative-v1",
+    "before_any_compile": true,
+    "execution": {
+      "argv": [
+        "timeout",
+        "--signal=KILL",
+        "40s",
+        "python3",
+        "/harness/tools/check_issue199.py"
+      ],
+      "artifacts": [
+        {
+          "bytes": 390,
+          "path": "capture-clock.json",
+          "sha256": "d5925c32cfca45f898f0f2ca55172930391ea8f1e6cdd179bc14851762baf675"
+        },
+        {
+          "bytes": 23,
+          "path": "docker-after.json",
+          "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+        },
+        {
+          "bytes": 0,
+          "path": "docker-after.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 23,
+          "path": "docker-before.json",
+          "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+        },
+        {
+          "bytes": 0,
+          "path": "docker-before.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 1000,
+          "path": "stderr.bin",
+          "sha256": "07996a578ef4d3347500edf58d446af2617ba168483a849cef153a1878bb50b6"
+        },
+        {
+          "bytes": 0,
+          "path": "stdout.bin",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "attempt": "issue199-g0-source-bytes-negative-v1",
+      "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+      "client_exit": 1,
+      "containers_clean": true,
+      "create_status": "identified",
+      "device_free": true,
+      "elapsed_seconds": 0.7782452789979288,
+      "environment": [
+        "TT_METAL_WATCHER=1",
+        "HOME=/scratch",
+        "LD_BIND_NOW=1",
+        "TMPDIR=/scratch",
+        "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+        "TT_METAL_KERNEL_PATH=/source",
+        "TT_METAL_CACHE=/capture/cache",
+        "TT_METAL_LOGS_PATH=/capture/logs",
+        "ISSUE199_COMPILE_ATTEMPT=issue199-g0-source-bytes-negative-v1"
+      ],
+      "exit": 1,
+      "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+      "inner_deadline_status": "not_indicated",
+      "schema": "issue30-execution-v1",
+      "started": true,
+      "terminated": true,
+      "timed_out": false,
+      "watcher_clean": null
+    },
+    "refusal": "rtt_source_bytes",
+    "stderr_sha256": "07996a578ef4d3347500edf58d446af2617ba168483a849cef153a1878bb50b6"
+  },
+  "positive": {
+    "all_passed": true,
+    "compile_attempt": "compile-v5",
+    "proof_sha256": "7c8c35dd105fce0f8006c8518a7639221afb40e8681d8358e10d8f2a7a921a2c"
+  },
+  "schema": "issue199-source-byte-control-v1",
+  "scope": "device-free build refusal only; no worker or board execution",
+  "single_mutation": "append one comment to readonly fixture overlay only"
+}

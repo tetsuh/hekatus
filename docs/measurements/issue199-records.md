@@ -52,7 +52,8 @@ limits and execution_authorized=false. There is no approval-generation CLI.
 `out/issue30/runs/ATTEMPT/native-ATTEMPT/result/result.json` slot, bounded to64KiB.
 It has no input-path override; traversal identities, symlinks and escaped roots
 refuse before reading. It reports16 RTTs, min/median/nearest-rank p95/max, two
-warmups and both overhead arrays. It always reports
+warmups and both overhead arrays plus a min/median/max object per card under
+`overhead_summary_ticks`. No summary is subtracted from RTT. It always reports
 eligible_for_admission=false, one_way=null and frequency_calibrated=false.
 No bare-wire, calibrated nanosecond, host visibility or p99.9 claim is emitted.
 
@@ -62,7 +63,12 @@ by this preparation. Capture always returns a non-success interpretation status:
 only the separate `judge` can publish a validated RTT result. Judgment checks
 manifest/review fingerprints, both raw observation roles, canonical discovery,
 source/binary provenance, native XML/markers, diagnostics, Watcher, container
-cleanup and modern request clocks before consuming the raw result. It never
+cleanup and modern request clocks before consuming the raw result. Nonempty
+invocation kernel_args.csv, kernel_includes.hpp, kernel .o files with paired
+.o.dephash dependencies, both single-rank mapping YAML exports and runtime layout
+are mandatory, not just optional manifest entries. Pinned JIT removes temporary
+.d files after producing .dephash. Coherently deleting a role produces a named
+rtt_generated_* refusal even when outer fingerprints have been rebound. It never
 turns a raw interpretation or incomplete offline audit into run authority.
 
 ## Wrapper seams and storage
@@ -92,6 +98,23 @@ XML, native envelope, execution, capture/create/start clocks, manual review,
 raw telemetry and matching hashes must survive under out/. The compile sandbox
 and its raw inputs/outputs live separately in `out/issue199/COMPILE_ATTEMPT`.
 Never clean a failed capture or replace raw bytes with public derivatives.
+
+The seven-finding operator correction compiles both programs for their same
+unit MeshDevices before either launch. A CPU callback sequence verifies that
+compile failure starts neither worker; the real host is independently linked
+against the pinned API. Compilation stays inside the one approved attempt, not
+a previous invocation's cache prewarm, and outside RTT/worker receive deadlines.
+
+Build qualification verifies clean pinned T/UMD Git state on the host and their
+actual tracked bytes against SHA256-anchored frozen Git tree inventories inside
+the readonly sandbox, before any compilation and again after the host build.
+Git blob SHA-1 is used solely for Git object-format compatibility, with
+usedforsecurity=false, not as a newly selected security primitive. Inventories
+and verification counts remain in the attempt-owned capture/proof. The launcher
+requires confirmed exited status, successful attach and this attempt's passing
+report/binary. It saves the validated ID before publication inside cleanup's
+try/finally. All compiler/CMake raw streams open exclusively before spawning,
+including the reused official cases; timeout bytes remain evidence, not success.
 
 No reset/retry/fallback or unresponsive-card telemetry is authorized. A missing
 asset, new generated configuration, stale link evidence or missing fresh raw

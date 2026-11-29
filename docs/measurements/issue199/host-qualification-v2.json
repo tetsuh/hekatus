@@ -1,0 +1,57 @@
+{
+  "schema": "issue199-host-qualification-v2",
+  "scope": "One operator-authorized board-free pass for seven findings; no hardware or formal review authority",
+  "starting_revision": "df24672a9939f548b50aaa02b5c7f0e1e79f960f",
+  "red": {
+    "command": "uv run --locked pytest -q tests/test_issue199_fix.py",
+    "failed": 18,
+    "classification": "13 existing-output/lifecycle failures; 5 new-helper/bootstrap failures, not all claimed behavioral counterexamples"
+  },
+  "cpu": {
+    "command": "uv run --locked pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue30*.py tests/test_issue196.py tests/test_issue20*.py",
+    "passed": 750,
+    "issue199_tests": 60
+  },
+  "covered_findings": [
+    "Both same-MeshDevice compilations complete before either worker starts",
+    "Mandatory invocation arguments, generated input, objects, paired dependency hashes, configuration and layout",
+    "Clean pinned host trees and SHA256-anchored tracked-byte verification before build",
+    "Confirmed exited status, successful attach and attempt-bound passing report/binary",
+    "Exclusive raw streams opened before all compiler/CMake steps, retained on timeout",
+    "Known container ID saved before response publication inside cleanup scope",
+    "Per-card overhead min/median/max, preserving raw arrays and unadjusted RTT"
+  ],
+  "compile": {
+    "path": "docs/measurements/issue199/compile-proof-v5.json",
+    "all_passed": true,
+    "official_cases": 24,
+    "echo_roles": 2,
+    "single_symbol_negative": "issue199_missing_api",
+    "metal_verified_files": 19021,
+    "umd_verified_files": 515,
+    "sha256": "7c8c35dd105fce0f8006c8518a7639221afb40e8681d8358e10d8f2a7a921a2c"
+  },
+  "earlier_stop": {
+    "attempt": "compile-v4",
+    "reason": "New checker coupling imported unavailable defusedxml before build; removed by standard-library-only verification helper",
+    "retained_under": "out/issue199/compile-v4"
+  },
+  "residual": {
+    "issue": "https://github.com/tetsuh/hekatus/issues/206",
+    "reason": "Existing production runtime bootstrap has the same unavailable wrapper/XML import; outside the seven approved corrections and left unchanged",
+    "ready_for_hardware": false
+  },
+  "limits": [
+    "Object compilation and host link, not device dispatch, actual cold-JIT timing or RTT",
+    "No one-way result, host visibility guarantee or B5/B6 calibration",
+    "Only the seven approved review threads are correction targets; no formal review or merge"
+  ],
+  "source_byte_negative": {
+    "path": "docs/measurements/issue199/source-byte-control-v1.json",
+    "sha256": "ba7336e35bfca9d6d1d2de621dc89eaa654fb4c00dff89264267f802a84f2fc4",
+    "all_passed": true,
+    "refusal": "rtt_source_bytes",
+    "before_any_compile": true
+  },
+  "additional_controls": "Four same-class pin/boolean-exit/failed-report/binary mutations were added as co-developed regression controls, not extra preimplementation RED."
+}

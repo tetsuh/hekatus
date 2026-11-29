@@ -5,6 +5,7 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include "fabric_fixture.hpp"
+#include "jit_sequence.hpp"
 #include "tt_metal/fabric/fabric_context.hpp"
 #include "tt_metal/fabric/erisc_datamover_builder.hpp"
 #include "/harness/enodia/tt/bench/issue120/native_result_io.hpp"
@@ -58,10 +59,10 @@ TEST_F(Issue199Fabric, TestEchoRTT) {
         raw["nodes"].push_back({*nodes[role].mesh_id, nodes[role].chip_id});
         raw["workers"].push_back({cores[role].x, cores[role].y, own.x, own.y});
     }
-    RunProgramNonblocking(devices[1], programs[1]);
-    RunProgramNonblocking(devices[0], programs[0]);
-    WaitForSingleProgramDone(devices[0], programs[0]);
-    WaitForSingleProgramDone(devices[1], programs[1]);
+    issue199::compile_then_launch(
+        [&](unsigned role) { tt_metal::detail::CompileProgram(devices[role].get(), programs[role]); },
+        [&](unsigned role) { RunProgramNonblocking(devices[role], programs[role]); },
+        [&](unsigned role) { WaitForSingleProgramDone(devices[role], programs[role]); });
     for (uint32_t role = 0; role < 2; ++role) {
         std::vector<uint32_t> data;
         ASSERT_TRUE(tt_metal::detail::ReadFromDeviceL1(devices[role]->get_devices()[0], cores[role], result, 314 * 4, data));

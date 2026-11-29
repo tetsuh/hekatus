@@ -85,7 +85,9 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199/runtime.py",
                  "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
                  "tools/prepare_issue199.py",
-                 "tests/test_issue199.py", "docs/adr/0023-defined-boundary-rtt-phase.md")
+                 "tests/test_issue199.py", "docs/adr/0023-defined-boundary-rtt-phase.md",
+                 "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
+                 "tests/test_issue199_fix.py")
 
 
 def digest(data: bytes) -> str:

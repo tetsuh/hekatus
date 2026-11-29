@@ -14,6 +14,7 @@ import statistics
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue30_formats as formats
+from enodia.tt.bench.issue199_sources import COMPILE_INPUTS
 
 MAGIC = 0x199EC001
 TICK_LIMIT = 80_000_000
@@ -31,12 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v3.json"
-COMPILE_INPUTS = (KERNEL, "enodia/tt/bench/issue199/host.cpp",
-                  "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
-                  "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
-                  "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
-                  "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp")
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v5.json"
 
 
 def payload_word(seq, index):
@@ -112,9 +108,14 @@ def validate_result(value, identity):
             "p95_ticks": sorted(measured)[math.ceil(0.95 * len(measured)) - 1],
             "max_ticks": max(measured), "sample_count": len(measured),
             "overhead_ticks": [first_overhead, second_overhead],
+            "overhead_summary_ticks": [overhead_summary(values) for values in (first_overhead, second_overhead)],
             "one_way": None, "frequency_calibrated": False,
             "eligible_for_admission": False,
             "scope": "raw-table interpretation only; live provenance, Watcher and health required"}
+
+
+def overhead_summary(values):
+    return {"min": min(values), "median": statistics.median(values), "max": max(values)}
 
 
 def _matrix(value, columns, limit):
@@ -198,21 +199,31 @@ def _compile_qualification(receipt):
     if base.digest(raw) != expected["compile_proof_sha256"]:
         raise ValueError("rtt_compile_binding")
     proof = formats.load(raw)
-    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
     if (proof.get("schema") != "issue199-board-free-compile-v1"
             or proof.get("all_passed") is not True or proof.get("device_free") is not True
             or proof.get("inputs_unchanged") is not True
             or proof.get("binary_sha256") != expected["binary_sha256"]):
         raise ValueError("rtt_compile_binding")
+    compile_inventory(proof)
+    bound = [{"path": name, "sha256": base.digest((base.ROOT / name).read_bytes())} for name in COMPILE_INPUTS]
+    if not formats.equal(proof.get("inputs"), bound):
+        raise ValueError("rtt_compile_sources")
+    from enodia.tt.bench.issue199_sources import PINS
+    for role, (pin, tree_digest) in PINS.items():
+        verified = proof.get("source_verification", {}).get(role, {})
+        if (verified.get("commit") != pin or verified.get("tree_sha256") != tree_digest
+                or type(verified.get("verified_files")) is not int or verified["verified_files"] <= 0):
+            raise ValueError("rtt_compile_sources")
+
+
+def compile_inventory(proof):
+    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
     rows = proof.get("official_cases", [])
     echo = proof.get("echo_cases", [])
     if (type(rows) is not list or len(rows) != 24 or {r["id"] for r in rows} != EXPECTED_IDS
             or type(echo) is not list or len(echo) != 2 or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
             or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
         raise ValueError("rtt_compile_inventory")
-    bound = [{"path": name, "sha256": base.digest((base.ROOT / name).read_bytes())} for name in COMPILE_INPUTS]
-    if not formats.equal(proof.get("inputs"), bound):
-        raise ValueError("rtt_compile_sources")
     negative = proof.get("single_mutation", {})
     if type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True:
         raise ValueError("rtt_compile_control")
@@ -226,6 +237,24 @@ def native_inventory(execution, identity):
     names = [entry["path"] for entry in execution["artifacts"] if entry["path"].startswith("native-")]
     if names != [prefix + "result.json"]:
         raise ValueError("rtt_native_inventory")
+
+
+def generated_inventory(execution):
+    present = {entry["path"] for entry in execution["artifacts"] if entry["bytes"] > 0}
+    kernels = {name for name in present if name.startswith("cache/") and "/kernels/" in name}
+    objects = {name for name in kernels if name.endswith(".o")}
+    config = {"runtime/generated/fabric/physical_chip_mesh_coordinate_mapping_1_of_1.yaml",
+              "runtime/generated/fabric/asic_to_fabric_node_mapping_rank_1_of_1.yaml"}
+    roles = {
+        "arguments": any(name.endswith("/kernel_args.csv") for name in kernels),
+        "generated_input": any(name.endswith("/kernel_includes.hpp") for name in kernels),
+        "object": bool(objects),
+        "dependency": bool(objects) and all(name + ".dephash" in present for name in objects),
+        "configuration": config <= present,
+        "layout": "runtime-layout.json" in present}
+    for role, complete in roles.items():
+        if not complete:
+            raise ValueError("rtt_generated_" + role)
 
 
 def capture_phase(identity):
@@ -275,6 +304,7 @@ def judge_phase(identity):
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
+    generated_inventory(execution)
     first, after = base._observations(inputs, review)
     if not formats.equal(first, before) or not formats.equal(formats.load(base._captured(output, execution, "observations-before.json")), before):
         raise ValueError("rtt_observation_binding")
