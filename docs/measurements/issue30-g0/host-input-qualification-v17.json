@@ -3,6 +3,17 @@
     "evidence": "607 focused controls and complete scoped original-data audit rerun; new clean-checkout full suite recorded separately",
     "scope": "S3776 helper extraction for replay binding, and three S5778 preparation moves in tests. Behavior and mutation bytes/refusal reasons unchanged; not new behavioral RED, no acceptance/muting/exclusion."
   },
+  "clean_checkout_tests": {
+    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
+    "full_log_sha256": "033aadeeff4e000fd2c0dcf319edb21c3affc01c02296f3be0e62aff13306787",
+    "module_root_verified": true,
+    "out_files_or_links_after": [],
+    "out_present_before": false,
+    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 235.26s (0:03:55)",
+    "ruff": "All checks passed!",
+    "source_revision": "321caed0bd97b8cb40bb58e65b6495dbb98ddaa9",
+    "sources_verified_identical_before_after": true
+  },
   "cpu_tests": {
     "command": "uv run --no-sync pytest -q tests/test_issue203.py tests/test_issue30*.py tests/test_issue200*.py tests/test_issue201_sweep.py tests/test_issue202_final_fix.py tests/test_issue196.py",
     "log_sha256": "2318bb7616b893fb31bea409bf2749a1d4c0866d6770de7867e07d17b6222084",

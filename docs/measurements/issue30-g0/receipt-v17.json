@@ -119,7 +119,7 @@
   },
   "host_input_qualification": {
     "path": "docs/measurements/issue30-g0/host-input-qualification-v17.json",
-    "sha256": "766fbdc7916f3550443f473ad9e9e53f42c975022a5d6eed1b1579f7781534f0"
+    "sha256": "4eb8397e1567125b8ae102128b7a663d391a557069f852123e6fdaa691361abe"
   },
   "host_snapshot_sha256": "e2ae91f24dc3bfa4a12c9055a4036e27ad9c78e73ea3365b4ec4f85c5ccd6712",
   "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
