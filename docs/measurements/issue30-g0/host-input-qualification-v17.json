@@ -1,4 +1,15 @@
 {
+  "clean_checkout_tests": {
+    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
+    "full_log_sha256": "630b8696ad161f9974bf319dde2dbb5873291cbaa455eb85f2441e9e84aaf872",
+    "module_root_verified": true,
+    "out_files_or_links_after": [],
+    "out_present_before": false,
+    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 235.97s (0:03:55)",
+    "ruff": "All checks passed!",
+    "source_revision": "3238afbc957b3e4ff16addeb347341673e34fd46",
+    "sources_verified_identical_before_after": true
+  },
   "cpu_tests": {
     "command": "uv run --no-sync pytest -q tests/test_issue203.py tests/test_issue30*.py tests/test_issue200*.py tests/test_issue201_sweep.py tests/test_issue202_final_fix.py tests/test_issue196.py",
     "log_sha256": "759af4a1443290a62830e4a0650d263b0e481ce51b9c86845518ce60b5916b90",
