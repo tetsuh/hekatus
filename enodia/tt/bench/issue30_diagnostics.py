@@ -121,7 +121,10 @@ def _launch_row(core, launch):
     if match is None:
         raise ValueError('watcher_dump')
     expected = len(match[1]) - 1 if count is None else count
-    if (match[2] != f'{int(match[2]):3d}'
+    # The field is uint32, emitted as signed %3d on the pinned int32 ABI.
+    # Retain the existing nonnegative grammar, within both representable domains.
+    host_id = int(match[2])
+    if (host_id > 0x7fffffff or match[2] != f'{host_id:3d}'
             or (len(match[3]) if match[3] is not None else 0) != expected):
         raise ValueError('watcher_dump')
 

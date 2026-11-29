@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -447,13 +448,14 @@ def _topology_candidate(line, body):
                       'retrain': ('retrain', None)}[candidate.lastgroup]
     # The first marker identifies the row: an UP row may itself name a peer UID.
     # Topology rows are direct output, not arbitrary logger payloads.
-    direct = line.lstrip('\t') if reason == 'retrain' else line.lstrip(' ')
+    if reason == 'retrain':
+        if line != '\tRetrain count: 0':
+            raise ValueError(reason)
+        return
+    direct = line.lstrip(' ')
     if direct != stripped or formats.logger(line) is not None:
         raise ValueError(reason)
-    if parser is not None:
-        parser(direct)
-    elif direct != 'Retrain count: 0':
-        raise ValueError(reason)
+    parser(direct)
 
 
 def _down_envelope(body, level, transfer):
@@ -536,6 +538,12 @@ def _legacy_links(env, observed):
         raise ValueError("peer_links")
 
 
+def _paired_retrain(lines, index):
+    if (index == 0 or not lines[index - 1].startswith('eth channel ')
+            or _link(lines[index - 1])['state'] != 'UP'):
+        raise ValueError('retrain')
+
+
 def _health_records(env, lines, observed, warnings):
     headers, chip = [], None
     for index, body in enumerate(lines):
@@ -544,6 +552,8 @@ def _health_records(env, lines, observed, warnings):
             headers.append((chip, pcie, uid))
         elif body.startswith("eth channel "):
             observed.append(_observed_link(lines, index, chip))
+        elif body.startswith('Retrain count:'):
+            _paired_retrain(lines, index)
     _checked_uids(env, headers, warnings)
     if "topology" in env:
         topology.check_warnings(observed, warnings)
@@ -859,6 +869,14 @@ def _device_free_request_clock(event, clocks, state=None):
     return _save_request_clock(event, clocks, time.time(), time.monotonic(), state)
 
 
+def _create_spawn_failed(error):
+    # Executable/argv/pipe setup failures cannot have dispatched curl. Ambiguous
+    # IO errors and subprocess timeouts/responses must retain unknown status.
+    return (isinstance(error, (FileNotFoundError, PermissionError, NotADirectoryError))
+            or error.errno in (errno.ENOEXEC, errno.E2BIG, errno.EMFILE, errno.ENFILE,
+                               errno.ENOMEM, errno.EAGAIN))
+
+
 def _create_container(name, payload, start, state, samples, clocks, observed):
     def boundary():
         wall, mono = time.time(), time.monotonic()
@@ -871,8 +889,15 @@ def _create_container(name, payload, start, state, samples, clocks, observed):
             evidence.launch_freshness(samples, wall, mono)
         _save_request_clock('create', clocks, wall, mono, state)
         return budget
-    return _api('POST', CONTAINERS + 'create?name=' + name, payload,
-                timeout=remaining(start, 15, time.monotonic()), before_request=boundary)
+    try:
+        return _api('POST', CONTAINERS + 'create?name=' + name, payload,
+                    timeout=remaining(start, 15, time.monotonic()), before_request=boundary)
+    except OSError as exc:
+        if _create_spawn_failed(exc):
+            state['create_status'] = 'not_requested'
+            clocks.pop('create_wall', None)
+            clocks.pop('create_monotonic', None)
+        raise
 
 
 def _require_capture_observations(state, observations):

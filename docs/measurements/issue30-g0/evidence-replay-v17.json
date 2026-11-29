@@ -1,5 +1,38 @@
 {
   "archive_sha256": "546ee991ad3a880325c54365466e654c8359de8f4ff12bfab5a987dece07dec0",
+  "correction_pass_negatives": [
+    {
+      "actual_refusal": "retrain",
+      "derived_fingerprints_updated": true,
+      "expected_refusal": "retrain",
+      "mutation": "topology_retrain_double_tab",
+      "original_data_copy": true
+    },
+    {
+      "actual_refusal": "retrain",
+      "derived_fingerprints_updated": true,
+      "expected_refusal": "retrain",
+      "mutation": "topology_retrain_duplicate",
+      "original_data_copy": true
+    },
+    {
+      "actual_refusal": "retrain",
+      "derived_fingerprints_updated": true,
+      "expected_refusal": "retrain",
+      "mutation": "topology_retrain_orphan",
+      "original_data_copy": true
+    },
+    {
+      "actual_refusal": "watcher",
+      "derived_fingerprints_updated": true,
+      "expected_refusal": "watcher",
+      "mutated_host_id_tokens": 1,
+      "mutation": "watcher_host_id_domain",
+      "original_data_copy": true,
+      "watcher_review_digest_matches": true
+    }
+  ],
+  "create_spawn_proof": "Synthetic board-free capture controls only; historical captures cannot supply observations of a never-started curl process.",
   "eligible_for_admission": false,
   "final_fix_negatives": [
     {

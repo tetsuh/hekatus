@@ -39,6 +39,46 @@ correction implements existing mandatory-clock provenance, not fabricated old
 request times or a new timing parameter. The 60s, 1ms and 40/50/60s values stay
 unchanged; ADR-0021/0022 authority and missing-raw limitations remain in force.
 
+## Operator-authorized single correction pass after formal review
+
+The operator authorizes only ADV-204-TOPOLOGY-RETRAIN-ROWS (item3),
+ADV-204-CREATE-UNDISPATCHED-SPAWN (item6), ADV-204-WATCHER-HOST-ID-DOMAIN
+(item1), and the new v17 lineage/label correction. No further formal review.
+
+- Retrain invariant: the pinned direct row has exactly one leading tab, one
+  zero-count row immediately after each UP row, and no duplicate/orphan row.
+  Committed historical stdout bytes are the positive; add one tab or duplicate
+  only one row and require `retrain`. Synthetic source-shaped fixtures must
+  retain the same producer tab; ordinary tests never read retained out/ inputs.
+- Spawn invariant: a confirmed curl startup failure leaves `not_requested` and
+  no create clock pair. A timeout, failed/lost response or otherwise ambiguous
+  error remains `unknown`. Capture-level controls change only the create result
+  after a successful positive, for both phases and observed/device-free paths.
+- Host-ID invariant: retain the existing nonnegative-token grammar, within the
+  uint32 field and the pinned signed `%3d` formatter's nonnegative int32 domain;
+  canonical minimum width is three, not a three-digit maximum. Historical
+  Watcher bytes are the positive; change only a host-ID token and require
+  `watcher_dump`. No newly admitted negative spelling is introduced.
+- Record invariant: only new v17 supersedes/label text changes to v16/V17;
+  historical receipts, native measurements, assets and numeric parameters stay
+  byte-identical. Source/evidence fingerprints are refreshed truthfully.
+
+Correction-pass RED: `uv run --no-sync pytest -q tests/test_issue203.py -k
+review_` reported40 failed/16 passed/75 deselected before implementation:
+38 behavioral failures plus two static lineage/label failures. The existing
+possible-dispatch controls already passed. Sixteen additional spawn-errno cases
+and four coherent replay integration cases are co-developed regression, not
+fabricated pre-implementation RED. The resulting76 targeted controls pass.
+Both committed historical A reports and both historical B Watcher files are
+positive controls, without out/ dependencies. The real-data audit preserves all
+four conclusions, eight existing refusal reasons, four earlier final-fix
+controls and78 original fingerprints, and adds four coherently rebound original-
+copy refusals (double-tab, duplicate/orphan retrain and out-of-domain host ID).
+Spawn proof is synthetic host-only capture evidence, not an invented historical
+observation of a process that never started. Raw20 loss remains unavailable.
+One push is reserved for the completed pass and its validation records. There
+is no further formal review or MERGE_READY claim; the owner decides any merge.
+
 ## Dispositions and evidence
 
 All production findings and the two test-isolation findings are corrected in

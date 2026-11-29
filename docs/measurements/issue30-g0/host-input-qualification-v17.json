@@ -3,21 +3,10 @@
     "evidence": "607 focused controls and complete scoped original-data audit rerun; new clean-checkout full suite recorded separately",
     "scope": "S3776 helper extraction for replay binding, and three S5778 preparation moves in tests. Behavior and mutation bytes/refusal reasons unchanged; not new behavioral RED, no acceptance/muting/exclusion."
   },
-  "clean_checkout_tests": {
-    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
-    "full_log_sha256": "5055b35e3fe52c1ba2d76d79943c68aaa0019250d31a4d36c04b80019ce78d88",
-    "module_root_verified": true,
-    "out_files_or_links_after": [],
-    "out_present_before": false,
-    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 236.32s (0:03:56)",
-    "ruff": "All checks passed!",
-    "source_revision": "339ba0d1e7d4e9fed71fafc5ea1aff8ce50d00a8",
-    "sources_verified_identical_before_after": true
-  },
   "cpu_tests": {
     "command": "uv run --no-sync pytest -q tests/test_issue203.py tests/test_issue30*.py tests/test_issue200*.py tests/test_issue201_sweep.py tests/test_issue202_final_fix.py tests/test_issue196.py",
-    "log_sha256": "ca161be183e39ab8c72d18ce9098c8ce967d38e646bfc5fd81db4c0113dd0220",
-    "outcome": "607 passed in 2.97s"
+    "log_sha256": "be9f3c3a8df81f905045971043bcb125adcc96caac25d3792ba5109fa22d43bf",
+    "outcome": "683 passed in 3.35s"
   },
   "decode_red": {
     "log_sha256": "797e19d130fd41fbd5b7787ed1e081be79d0ffec3338b2c66f11ba0b8fb3709b",
@@ -26,7 +15,7 @@
   },
   "invariant_inventory": {
     "path": "docs/issue203-validation.md",
-    "sha256": "5ced21cf872f135b7227e214c540378a2c5312f89d1b41b2b42b95e4af373682"
+    "sha256": "bbdd3fbf6b16f736c82ace2c30b3d617f9acf14dc39d5e8d81b501a3622fe37d"
   },
   "lint": {
     "command": "uv run --no-sync ruff check .",
@@ -59,18 +48,20 @@
   },
   "offline_audit": {
     "conclusions": 4,
+    "correction_pass_negatives": 4,
     "eligible_for_admission": false,
     "existing_negatives": 8,
     "exit": 3,
     "final_fix_negatives": 4,
     "original_files_unchanged": 78,
     "path": "docs/measurements/issue30-g0/evidence-replay-v17.json",
-    "sha256": "79059efffe4abd92202896a236206632dade163f512833cec94ffb2494966757",
+    "sha256": "a8612a19882ac7f3a64af5d3a522a621ed47864fc176d1b2c3887b1da8c6d79e",
+    "spawn_proof": "Synthetic board-free capture tests; no raw substitution or hardware operation",
     "validation_complete": false
   },
   "operator_collision_followup": {
-    "starting_revision": "00e2f31610c48af213c0ae55eb322e71bf027eb2",
     "boundary": "tests/test_issue30_capture.py only; successor qualification/receipt fingerprints updated; no production code change",
+    "evidence_revision": "339ba0d1e7d4e9fed71fafc5ea1aff8ce50d00a8",
     "file_survey": {
       "command": "uv run --no-sync python collision-survey.py (private observation-only wrapper)",
       "log_sha256": "abb3cde296b21f53ccb18adf6219cf79df5d989a3548ce200752024428c72636",
@@ -88,7 +79,19 @@
       "command": "uv run --no-sync pytest -q tests/test_issue30_capture.py::test_collision_does_not_delete_existing_container",
       "log_sha256": "4dc78844fe92db0449869a8a7fe811c94707f01a2a2da4f2ef3dbf896dba35a0",
       "outcome": "1 failed before mock-signature correction: positive capture exit was None, exposing the incompatible mock"
-    }
+    },
+    "starting_revision": "00e2f31610c48af213c0ae55eb322e71bf027eb2"
+  },
+  "preceding_clean_checkout_tests": {
+    "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
+    "full_log_sha256": "5055b35e3fe52c1ba2d76d79943c68aaa0019250d31a4d36c04b80019ce78d88",
+    "module_root_verified": true,
+    "out_files_or_links_after": [],
+    "out_present_before": false,
+    "outcome": "7460 passed, 1057 skipped, 8 subtests passed in 236.32s (0:03:56)",
+    "ruff": "All checks passed!",
+    "source_revision": "339ba0d1e7d4e9fed71fafc5ea1aff8ce50d00a8",
+    "sources_verified_identical_before_after": true
   },
   "previous_clean_checkout_tests": {
     "command": "uv run --locked --with pytest-xdist pytest -n 4 -q",
@@ -111,8 +114,35 @@
     "log_sha256": "fffd4ed915064ee2429e18f89574e8a4b9bf123f8ebecab40b0a0f77e4263691",
     "outcome": "42 failed / 29 passed: 39 behavioral/test-isolation failures; two insufficient recursion stimuli and one mistaken historical-count assumption are not production RED"
   },
+  "review_correction_pass": {
+    "additional_spawn_errno_controls": "16 co-developed regression cases cover argv/resource startup errors; no fabricated pre-implementation RED for those later additions",
+    "finding_ids": [
+      "ADV-204-TOPOLOGY-RETRAIN-ROWS",
+      "ADV-204-CREATE-UNDISPATCHED-SPAWN",
+      "ADV-204-WATCHER-HOST-ID-DOMAIN",
+      "ADV-204-V17-RECEIPT-LINEAGE"
+    ],
+    "formal_review_repeated": false,
+    "green": {
+      "log_sha256": "12b71c2fbc51dacb45896d35553e6e54338adf5b839323e7fbc287a4ebf4f07e",
+      "outcome": "76 passed, 75 deselected in 1.00s"
+    },
+    "host_id": "Committed historical B Watcher bytes remain clean; existing nonnegative grammar is restricted to intersection of uint32 field and signed int32 %3d formatter domain, max2147483647, with exact minimum width3",
+    "lineage": "Only new v17 supersedes/label corrected to v16/V17; native numeric values, binaries, image and previous receipts unchanged",
+    "operator_instruction": "One correction pass and one push; fix only these items, preserve historical evidence, run all validation, do not repeat formal review",
+    "readiness": "No MERGE_READY claim; final merge decision remains with owner",
+    "red": {
+      "command": "uv run --no-sync pytest -q tests/test_issue203.py -k review_",
+      "log_sha256": "1e2c1eee64028870a586e72169ad7a1a124c0bac3bb2d5082d330748024a6b07",
+      "outcome": "40 failed / 16 passed / 75 deselected before correction: 38 behavioral failures and two static lineage/label failures"
+    },
+    "replay_binding_controls": "Four co-developed synthetic integration cases verify manifest/execution/review coherence and positive restoration for all four new replay mutations; original-data audit independently applies them to copied originals",
+    "retrain": "Committed historical A v1 and renewed A stdout, exactly one producer tab; single no/double/triple-tab, duplicate or orphan mutations refuse retrain",
+    "spawn": "36 synthetic capture startup-failure controls across both phases and both paths retain not_requested and omit create pair; 16 possible-dispatch controls retain unknown and pair. No historical observation of a never-started process is invented.",
+    "starting_revision": "c6a040e949217e47afb4cef80c07c45315abdc77"
+  },
   "schema": "issue203-host-qualification-v1",
-  "scope": "Nine Issue203 items plus operator-authorized CR-204-COLLISION-MOCK test-only follow-up; no production changes or physical authority",
+  "scope": "Issue203 single operator-approved correction pass for items1/3/6 plus new v17 lineage/label correction; no further formal review or physical authority",
   "source_count": 48,
   "sources": {
     "docs/adr/0021-discovery-observability-gate.md": "8810f4f8b6aa73f9d291fb509b43c71ce9d6bd84e21d322c2021831d457fd43f",
@@ -131,10 +161,10 @@
     "enodia/tt/bench/issue120_runtime.py": "210afd012839f381297904c8fb13a059d6273a0280ac647141a08dcce8dc7d7a",
     "enodia/tt/bench/issue196_compile.py": "ce6e5d1d51c66d5a03079aa2461f028a225197eef1850e762a65c82c53f5d509",
     "enodia/tt/bench/issue196_compile_manifest.json": "e77efc50ff27209ed04e57918e0b331db2fd28b8952ad94397162be737c96a70",
-    "enodia/tt/bench/issue30.py": "17102c30e1cd83571b5b30a4c1a9d8e3469c8e117baae8e95896933be374e35b",
+    "enodia/tt/bench/issue30.py": "f5c8663eb3f8404a2e25576ca8d1ae15eeb5720bd5b20798053fdb90620d08d1",
     "enodia/tt/bench/issue30_admission.py": "9c6d9eb321b55c70f9bb9e6d1b3cca99f014c158ba145d07ceede48f80ef3738",
     "enodia/tt/bench/issue30_build/CMakeLists.txt": "39ff5eae166f87e0d2b7d631d9fe3ba0871e8eea9b880ddcc589dccb07bf1ce2",
-    "enodia/tt/bench/issue30_diagnostics.py": "bbd50353ef91d15e87d286135c9e82b0f957413ddffdb24b8f5b0a54410b8417",
+    "enodia/tt/bench/issue30_diagnostics.py": "2d9c8e13b17ed4379573a0016499cd5866b7ada297bb4ced2d9938eab486bfd1",
     "enodia/tt/bench/issue30_evidence.py": "35767eaf331ecbc8146f5f2819c8a778d7d9105bbc1ab8e90efc5a01e1f1b40b",
     "enodia/tt/bench/issue30_formats.py": "eadbc62557d054a67db3e2c82c89ba2ba09b6319e7ec3bae125ae4739f906713",
     "enodia/tt/bench/issue30_runtime.py": "73f609b0f3f9b3a0f8e8eea33dd2f9d3f9c7e1682c7d340ee0066cb57c5cf631",
@@ -147,7 +177,7 @@
     "tests/test_issue200_lifecycle.py": "e99009c86edb020de1fc4f214dc384837a5d6f003ff7ef20c8fe922d6f571f2e",
     "tests/test_issue201_sweep.py": "565702f6b7ef484f39ff98b7ca1ca25bb6c141545862f24c246cd5bcdaf50cb6",
     "tests/test_issue202_final_fix.py": "f89008a79dae04cd9877c27d0b19c8058130f78a694e6b5d7dc3e19d4766eca0",
-    "tests/test_issue203.py": "6ca92b5830c1df77d6ef9e173e5a209fb9bff24f8e78d0859f0e5f0b5c6e53c3",
+    "tests/test_issue203.py": "8b9bf2e010ca4e9bc8cc258d02735c7385142d10c924d25df10ad8cb0cd1ddd4",
     "tests/test_issue30.py": "4bd05ed5064826f0fb5783c49d43fa90e258f0d3f9e899fda705ca30d7395692",
     "tests/test_issue30_admission.py": "3c4b45c967cb089aa5115a5d10e1ac6a52cceb96bbd8d24e49be3d36039fea8c",
     "tests/test_issue30_capture.py": "9f7dacbbbf52502d7aef55c876ad1bfb41ada0338feebbb6084aac23c394fa3d",
@@ -158,10 +188,10 @@
     "tests/test_issue30_owner.py": "2a3097c634250320817b4769cf191455a542d6a0583ba4d7ab32026abb8637b4",
     "tests/test_issue30_raw_evidence.py": "476ce01d5d949982cc8ea56632ff187bd49b4fb67a86138637dc1581ba7ea3c6",
     "tests/test_issue30_replay_paths.py": "a61313986685965d65b3b69738268e261fa7ded5e3dce822070f920193fb0a8f",
-    "tests/test_issue30_topology.py": "a35ba639540ad4cc5981157c0ec528eec3a7d58bf25876830b2d79a846f2b1e7",
+    "tests/test_issue30_topology.py": "6c9a7054bb1ddfa157615a2f071545b439b1780cf23446ee517d29f7f1c73f59",
     "tools/build_issue30.py": "4d66359150bc5355472c12e6e0b7d6ec8673d35ebab653f88e31cddd07a61e17",
     "tools/check_issue196_device_kernels.py": "6c52a16e8d63b0efd5de4751960363d47e9595d5662551a9331c16696ecc03c5",
-    "tools/replay_issue30_evidence.py": "6408131e0ce131c266898c6f7874dd691d6037cbf71d0004d3b8a6a46b520558",
+    "tools/replay_issue30_evidence.py": "1619301219cae98d24993756cfa22c362b09320e7699d8dfbfd5677e510639a0",
     "uv.lock": "38280f1eb5db500af067b776d0fa2608a827c688ec69cefeef49539c967f7b63"
   },
   "topology_prefix_red": {

@@ -65,7 +65,7 @@ def report(rows):
             text = f" eth channel {item['channel']} core {item['core']} link "
             if item["state"] == "UP":
                 lines.extend([text + f"UP (QSFP), connected to Chip {item['peer']} core {item['peer_core']}",
-                              f"Retrain count: {item['retrain_count']}"])
+                              f"\tRetrain count: {item['retrain_count']}"])
             else:
                 text += "DOWN/unconnected (QSFP)"
                 lines.append(text)

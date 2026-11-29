@@ -1,7 +1,10 @@
 """Nine bounded review findings; synthetic/committed evidence only, no out/ inputs."""
 import copy
+import errno
 import json
+import re
 import subprocess
+import tarfile
 
 import pytest
 
@@ -9,6 +12,7 @@ from enodia.tt.bench import issue30 as m
 from enodia.tt.bench import issue30_diagnostics as d
 from enodia.tt.bench import issue30_formats as f
 from tests.test_issue30 import WATCHER_DUMP, WATCHER_ROW, log, xml
+from tests.test_issue30_admission import discovery_env
 from tests.test_issue30_morning import unit
 from tests.test_issue30_raw_evidence import capture_chain
 from tests.test_issue30_topology import env, records, report
@@ -91,7 +95,7 @@ def test_topology_candidate_classification(mutation, reason):
     assert evaluate(raw)['reason'] == 'accepted'
     header = b'Chip: 0 PCIe: 0 Unique ID: 0'
     link = b' eth channel 4 core 1-24 link UP (QSFP), connected to Chip 1 core 2-24'
-    retrain = b'Retrain count: 0'
+    retrain = b'\tRetrain count: 0'
     target = header if 'header' in mutation else retrain if 'retrain' in mutation else link
     if mutation.startswith('wrapped'):
         changed = log('info', target.decode().strip(), 'Unrelated', 'unrelated.cpp:1').encode()
@@ -236,3 +240,164 @@ def test_successor_source_count_matches_documentation_and_sources():
     assert len(sources) == 48
     documentation = (m.ROOT / 'docs/issue203-validation.md').read_text()
     assert 'V16 binds 47 sources; V17 binds 48 sources.' in documentation
+
+
+def recorded_member(archive, member):
+    # Committed immutable archives only; never retained out/ or device IO.
+    with tarfile.open(m.ROOT / archive) as source:
+        return source.extractfile(member).read()
+
+
+@pytest.mark.parametrize('archive,member', [
+    ('docs/measurements/2026-11-24-issue30-a-discovery/A-native-evidence.tar.gz', 'stdout.bin'),
+    ('docs/measurements/2026-11-25-issue30-ab-v2/AB-native-and-telemetry-evidence.tar.gz', 'A/stdout.bin'),
+])
+@pytest.mark.parametrize('mutation', ['no_tab', 'double_tab', 'triple_tab', 'duplicate', 'orphan'])
+def test_review_retrain_rows_retain_recorded_single_tab(archive, member, mutation):
+    raw = recorded_member(archive, member)
+    target = b'\tRetrain count: 0\n'
+    assert target in raw
+    before = discovery_env()
+    assert m._health(before, raw, [])['outcome'] == 'accepted'
+    replacements = {'no_tab': target[1:], 'double_tab': b'\t' + target,
+                    'triple_tab': b'\t\t' + target, 'duplicate': target + target}
+    changed = target + raw if mutation == 'orphan' else raw.replace(target, replacements[mutation], 1)
+    with pytest.raises(ValueError, match='^retrain$'):
+        m._health(before, changed, [])
+
+
+@pytest.mark.parametrize('archive,member', [
+    ('docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz',
+     'logs/generated/watcher/watcher.log'),
+    ('docs/measurements/2026-11-25-issue30-ab-v2/AB-native-and-telemetry-evidence.tar.gz',
+     'B/logs/generated/watcher/watcher.log'),
+])
+@pytest.mark.parametrize('bad', [1 << 31, (1 << 32) - 1, 1 << 32, 9999999999])
+def test_review_host_id_uses_recorded_rows_and_formatter_domain(archive, member, bad):
+    raw = recorded_member(archive, member)
+    assert d.watcher_observation(raw, 40)['scan_passed']
+    target = re.search(rb' h_id: {0,2}[0-9]{1,10} ', raw)[0]
+    # A derived boundary control: nonnegative signed-%d maximum, minimum width3.
+    boundary = raw.replace(target, f' h_id:{(1 << 31) - 1:3d} '.encode(), 1)
+    assert d.watcher_observation(boundary, 40)['scan_passed']
+    changed = raw.replace(target, f' h_id:{bad:3d} '.encode(), 1).decode()
+    with pytest.raises(ValueError, match='^watcher_dump$'):
+        d._watcher_dumps(changed, 40)
+
+
+def create_failure_capture(tmp_path, monkeypatch, phase, observed, failure):
+    h = RequestClockHarness(phase, 'create_after_check')
+    h.install(monkeypatch, tmp_path)
+    observations = h.before if observed else None
+    positive = m.capture(phase, h.before['attempt'], tmp_path, tmp_path / 'positive',
+                         observations=observations)
+    assert positive['started']
+    assert positive['create_status'] == 'identified'
+    assert positive['exit'] == 0
+    assert positive['containers_clean']
+    h.requests.clear()
+    commands = []
+    def run(argv, **kwargs):
+        method = argv[argv.index('-X') + 1]
+        path = argv[-1].split('/v1.52/')[1]
+        commands.append((method, path))
+        if method == 'POST' and path.startswith('containers/create'):
+            if failure == 'decode':
+                return subprocess.CompletedProcess(argv, 0, stdout=b'{')
+            raise failure
+        return h.run(argv, **kwargs)
+    monkeypatch.setattr(m.subprocess, 'run', run)
+    output = tmp_path / 'negative'
+    negative = m.capture(phase, h.before['attempt'], tmp_path, output, observations=observations)
+    clock = json.loads((output / 'capture-clock.json').read_bytes())
+    assert not negative['started']
+    assert negative['exit'] is None
+    assert not any(kind == 'start' for kind, _ in h.requests)
+    assert [method for method, _ in commands] == ['GET', 'POST', 'GET']
+    assert commands[1][1].startswith('containers/create?name=')
+    return negative, clock
+
+
+@pytest.mark.parametrize('phase', ['A', 'B'])
+@pytest.mark.parametrize('observed', [False, True])
+@pytest.mark.parametrize('kind', ['missing', 'permission', 'not_directory', 'exec_format',
+                                  'argument_size', 'descriptor_limit', 'system_descriptor_limit',
+                                  'memory', 'process_limit'])
+def test_review_confirmed_create_spawn_failure_has_no_boundary(tmp_path, monkeypatch, phase, observed, kind):
+    failures = {'missing': FileNotFoundError('synthetic missing curl'),
+                'permission': PermissionError('synthetic denied curl'),
+                'not_directory': NotADirectoryError('synthetic invalid executable path'),
+                'exec_format': OSError(errno.ENOEXEC, 'synthetic executable format'),
+                'argument_size': OSError(errno.E2BIG, 'synthetic argv setup failure'),
+                'descriptor_limit': OSError(errno.EMFILE, 'synthetic pipe setup failure'),
+                'system_descriptor_limit': OSError(errno.ENFILE, 'synthetic pipe setup failure'),
+                'memory': OSError(errno.ENOMEM, 'synthetic process setup failure'),
+                'process_limit': OSError(errno.EAGAIN, 'synthetic fork failure')}
+    failure = failures[kind]
+    negative, clock = create_failure_capture(tmp_path, monkeypatch, phase, observed, failure)
+    assert negative['error_type'] == type(failure).__name__
+    assert negative['create_status'] == 'not_requested'
+    assert negative['containers_clean']
+    assert 'create_wall' not in clock
+    assert 'create_monotonic' not in clock
+
+
+@pytest.mark.parametrize('phase', ['A', 'B'])
+@pytest.mark.parametrize('observed', [False, True])
+@pytest.mark.parametrize('kind', ['timeout', 'response', 'decode', 'ambiguous_io'])
+def test_review_possible_create_dispatch_remains_unknown(tmp_path, monkeypatch, phase, observed, kind):
+    failures = {'timeout': subprocess.TimeoutExpired('synthetic lost response', 1),
+                'response': subprocess.CalledProcessError(22, 'curl'), 'decode': 'decode',
+                'ambiguous_io': OSError(errno.EIO, 'synthetic ambiguous IO')}
+    failure = failures[kind]
+    negative, clock = create_failure_capture(tmp_path, monkeypatch, phase, observed, failure)
+    assert negative['error_type'] == ('ValueError' if kind == 'decode' else type(failure).__name__)
+    assert negative['create_status'] == 'unknown'
+    assert not negative['containers_clean']
+    assert 'create_wall' in clock
+    assert 'create_monotonic' in clock
+
+
+@pytest.mark.parametrize('field', ['supersedes', 'wrapper_probe_binding'])
+def test_review_v17_lineage_preserves_native_values(field):
+    current = m._load(m.CURRENT_RECEIPT, m.ROOT)
+    previous = m._load(m.CURRENT_RECEIPT.with_name('receipt-v16.json'), m.ROOT)
+    for name in ('binaries', 'checks', 'image', 'source_commit', 'runtime_library_sha256'):
+        assert current[name] == previous[name]
+    if field == 'supersedes':
+        assert current[field] == 'receipt-v16.json'
+    else:
+        assert current[field].startswith('V17 ')
+
+
+@pytest.mark.parametrize('label', list(replay.CORRECTION_NEGATIVES))
+def test_review_correction_replay_binds_mutated_bytes(tmp_path, monkeypatch, label):
+    capture_chain(tmp_path, monkeypatch)
+    aid, bid = unit()['A'], unit()['B']
+    monkeypatch.setattr(replay, 'CASES', (('A', aid), ('B', bid), ('A', aid), ('B', bid)))
+    expected = {aid: {'verdict': 'accepted_discovery', 'reason': 'accepted'},
+                bid: {'verdict': 'accepted_transfer', 'reason': 'accepted'}}
+    phase, identity = ('A', aid) if label.startswith('topology_') else ('B', bid)
+    output, inputs = m._slots(identity, True)
+    name = m.STDOUT_FILE if phase == 'A' else replay.WATCHER_FILE
+    path = output / name
+    original = path.read_bytes()
+    judge, seen = replay._judge, []
+    def checked(p, attempt):
+        raw = path.read_bytes()
+        if raw != original:
+            execution = json.loads((output / m.EXECUTION_FILE).read_bytes())
+            review = json.loads((inputs / 'review.json').read_bytes())
+            assert review['execution_sha256'] == m.digest((output / m.EXECUTION_FILE).read_bytes())
+            assert m._captured(output, execution, name) == raw
+            if phase == 'B':
+                assert review['watcher_sha256'] == m.digest(raw)
+            seen.append('bound mutation')
+        return judge(p, attempt)
+    monkeypatch.setattr(replay, '_judge', checked)
+    assert checked(phase, identity)['reason'] == 'accepted'
+    result = replay._finding_negative(label, expected)
+    assert result['actual_refusal'] == replay.CORRECTION_NEGATIVES[label]
+    assert seen == ['bound mutation']
+    assert path.read_bytes() == original
+    assert checked(phase, identity)['reason'] == 'accepted'
