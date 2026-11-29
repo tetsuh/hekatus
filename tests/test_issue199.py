@@ -1,5 +1,6 @@
 """Synthetic positive / single-mutation controls; no device or retained out inputs."""
 import json
+import sys
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -283,6 +284,45 @@ def test_full_phase_positive_then_coherent_single_mutation(tmp_path, monkeypatch
     with pytest.raises(ValueError, match="^" + reason + "$"):
         m.judge_phase(identity)
     assert not (output / "rtt-result.json").exists()
+
+
+def test_interpret_cli_has_no_input_path_override(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(m.base, "WORK", tmp_path / "owned")
+    identity = "issue199-test"
+    output, _ = m.base._slots(identity, True)
+    path = output / f"native-{identity}/result/result.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(record()))
+    monkeypatch.setattr(sys, "argv", ["issue199", "interpret", "--attempt", identity])
+    assert m.main() == 0
+    assert json.loads(capsys.readouterr().out)["sample_count"] == 16
+    monkeypatch.setattr(sys, "argv", ["issue199", "interpret", "--attempt", identity,
+                                     "--input", str(tmp_path / "outside.json")])
+    with pytest.raises(SystemExit) as error:
+        m.main()
+    assert error.value.code == 2
+
+
+def test_interpret_owned_positive_and_symlink_escape_refusal(tmp_path, monkeypatch):
+    monkeypatch.setattr(m.base, "WORK", tmp_path / "owned")
+    identity = "issue199-test"
+    output, _ = m.base._slots(identity, True)
+    path = output / f"native-{identity}/result/result.json"
+    path.parent.mkdir(parents=True)
+    content = json.dumps(record()).encode()
+    path.write_bytes(content)
+    assert m.interpret(identity)["sample_count"] == 16
+    outside = tmp_path / "outside.json"
+    outside.write_bytes(content)
+    path.unlink()
+    path.symlink_to(outside)
+    with pytest.raises(ValueError, match="canonical program-owned storage"):
+        m.interpret(identity)
+    path.unlink()
+    path.write_bytes(content)
+    assert m.interpret(identity)["sample_count"] == 16
+    with pytest.raises(ValueError, match="unsafe attempt identity"):
+        m.interpret("../outside")
 
 
 def test_inherited_raw_gate_failure_prevents_mapping(monkeypatch):

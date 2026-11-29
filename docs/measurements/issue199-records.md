@@ -48,8 +48,11 @@ invented. Kernel source binding is part of the evidence.
 `uv run python -m enodia.tt.bench.issue199 plan --attempt issue199-example`
 is board-free and prints a zero-device sandbox request, unchanged40/50/60s
 limits and execution_authorized=false. There is no approval-generation CLI.
-`interpret` checks a supplied raw envelope and reports16 RTTs, min/median/
-nearest-rank p95/max, two warmups and both overhead arrays. It always reports
+`interpret --attempt ATTEMPT` reads only the identity-derived canonical
+`out/issue30/runs/ATTEMPT/native-ATTEMPT/result/result.json` slot, bounded to64KiB.
+It has no input-path override; traversal identities, symlinks and escaped roots
+refuse before reading. It reports16 RTTs, min/median/nearest-rank p95/max, two
+warmups and both overhead arrays. It always reports
 eligible_for_admission=false, one_way=null and frequency_calibrated=false.
 No bare-wire, calibrated nanosecond, host visibility or p99.9 claim is emitted.
 

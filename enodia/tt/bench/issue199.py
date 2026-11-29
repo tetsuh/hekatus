@@ -11,7 +11,6 @@ import math
 import os
 import re
 import statistics
-from pathlib import Path
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue30_formats as formats
@@ -32,7 +31,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v2.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v3.json"
 COMPILE_INPUTS = (KERNEL, "enodia/tt/bench/issue199/host.cpp",
                   "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
                   "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
@@ -309,16 +308,21 @@ def judge_phase(identity):
     return 0
 
 
+def interpret(identity):
+    output, _ = base._slots(base._identity(identity), True)
+    path = output / f"native-{identity}/result/result.json"
+    return validate_result(formats.load(base._read(path, output, limit=64 * 1024)), identity)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("plan", "interpret", "capture", "judge"))
     parser.add_argument("--attempt", required=True)
-    parser.add_argument("--input", type=Path)
     args = parser.parse_args()
-    base._identity(args.attempt)
+    identity = base._identity(args.attempt)
     if args.action in ("capture", "judge"):
-        return capture_phase(args.attempt) if args.action == "capture" else judge_phase(args.attempt)
-    result = plan(args.attempt) if args.action == "plan" else validate_result(formats.load(args.input.read_bytes()), args.attempt)
+        return capture_phase(identity) if args.action == "capture" else judge_phase(identity)
+    result = plan(identity) if args.action == "plan" else interpret(identity)
     print(json.dumps(result, indent=2, allow_nan=False))
     return 0
 

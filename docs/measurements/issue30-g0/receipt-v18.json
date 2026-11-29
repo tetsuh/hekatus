@@ -85,7 +85,7 @@
     "enodia/tt/bench/issue120_runtime.py": "210afd012839f381297904c8fb13a059d6273a0280ac647141a08dcce8dc7d7a",
     "enodia/tt/bench/issue196_compile.py": "ce6e5d1d51c66d5a03079aa2461f028a225197eef1850e762a65c82c53f5d509",
     "enodia/tt/bench/issue196_compile_manifest.json": "e77efc50ff27209ed04e57918e0b331db2fd28b8952ad94397162be737c96a70",
-    "enodia/tt/bench/issue199.py": "549426cfbcb96a45452079242079ed4e65b1badf2fb6be24b33f9a95e9887ca6",
+    "enodia/tt/bench/issue199.py": "6fdd652a958ad483bc57da461e8594230d53d780e373947694d7d0cdadfd0f91",
     "enodia/tt/bench/issue199/CMakeLists.txt": "e58ccd76ef2c6197691eadb8e09580297bb3d83b49cdc238bffd40f5ce126daf",
     "enodia/tt/bench/issue199/echo.cpp": "5520ea6b71c369bb790cecbfc39dd914859a84ef19cfb6ae3a539a34c82af8ae",
     "enodia/tt/bench/issue199/host.cpp": "a0d1c4c1b5f0eafd7e57bd14170b4a4b9b872790967fe90ba91a8bfc8a312e5b",
@@ -100,7 +100,7 @@
     "enodia/tt/bench/issue30_topology.py": "287bec33454b418f7f0f819b5514db51f23df31dff5ef4b7ba71c8fd7f436c48",
     "pyproject.toml": "69636528b6bbbe805f2e4e64e66b9db49e52bc0a6dd6e1aa957971a28580415d",
     "tests/test_issue196.py": "abcc1a229c729531bb5df5ec92145ed68698bb60d3fc66c6d65aa35ae0363579",
-    "tests/test_issue199.py": "121e59862f10865c3f0c30dda9270a0c17876eaaae4632098b6e28fb50e82368",
+    "tests/test_issue199.py": "0d6b4692fb22870c82f997ed20ae2159f7f3a60ecf6c2489f430c4bcd1243d3a",
     "tests/test_issue200_201.py": "d114cab7dad12e813ab96653878c3134759455b55f8a1fe5df30447aa4a4e3b4",
     "tests/test_issue200_201_loop1.py": "aca7bac896b441c723f296d0a68f8ecffa5e3b4ed0220539f429f7c3b3c2a529",
     "tests/test_issue200_201_loop2.py": "f9c7d58b18e928fb6e1615850700657c2535583b3547ff8edb6e4b9421d9bc79",
@@ -121,21 +121,21 @@
     "tests/test_issue30_topology.py": "6c9a7054bb1ddfa157615a2f071545b439b1780cf23446ee517d29f7f1c73f59",
     "tools/build_issue30.py": "4d66359150bc5355472c12e6e0b7d6ec8673d35ebab653f88e31cddd07a61e17",
     "tools/check_issue196_device_kernels.py": "6c52a16e8d63b0efd5de4751960363d47e9595d5662551a9331c16696ecc03c5",
-    "tools/check_issue199.py": "063a9c87ff89198859f6865ddf62c5f54fc5995595048f8033aed787ad48bcd0",
+    "tools/check_issue199.py": "9e0e3666428a8cca44c4e5a3470f44954c82e478cb41bcc8258451edf96e0654",
     "tools/prepare_issue199.py": "0cd9407d17fe6fedba54c64b69ea731f8f22cc2e9f9e96dea87c2b92b0d8f522",
     "tools/replay_issue30_evidence.py": "920c440a06849f544447b7c492a4dc762b91ca166620ef7efe9f3b0aea3aba03",
     "uv.lock": "38280f1eb5db500af067b776d0fa2608a827c688ec69cefeef49539c967f7b63"
   },
   "host_input_qualification": {
     "path": "docs/measurements/issue199/host-qualification-v1.json",
-    "sha256": "553501358a90127233f758b894a6980c340df9560fe5f36d7ece59ff1247d2f1"
+    "sha256": "46e6480f5c2ad53cf9b676b7b7c3394391aa496061aa11f67def7fa405511258"
   },
   "host_snapshot_sha256": "e2ae91f24dc3bfa4a12c9055a4036e27ad9c78e73ea3365b4ec4f85c5ccd6712",
   "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
   "issue199_qualification": {
     "all_passed": true,
     "binary_sha256": "78929bb1b3d03722df9af735b4acf36ccaea8ced080796d14d4307e926a72f56",
-    "compile_proof_sha256": "a69154e9469aed8f49017a0e54cd1c58d7b2208cd1238cc64ee0e0db1433a6e1"
+    "compile_proof_sha256": "cf0850b197977c8f08b903e33726429af6fa4ff6e19bc237e25e30a4e9548bd4"
   },
   "offline_audit": {
     "eligible_for_admission": false,

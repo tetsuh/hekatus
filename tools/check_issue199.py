@@ -8,7 +8,8 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-sys.path.insert(0, "/harness")
+HARNESS = Path("/harness")
+sys.path.insert(0, str(HARNESS))
 from enodia.tt.bench import issue30_runtime as runtime
 from enodia.tt.bench import issue196_compile as old
 
@@ -52,7 +53,7 @@ def new_compile(value, case, root, inputs, *, negative=False):
         text = (working / "kernel.d").read_text().replace("\\\n", " ").partition(":")[2]
         for name in sorted(set(text.split())):
             path = (Path(name) if Path(name).is_absolute() else working / name).resolve()
-            if not any(path.is_relative_to(p) for p in (Path("/harness"), Path("/capture"), Path("/source"), runtime.IMAGE_ROOT, Path("/opt/tenstorrent/sfpi"))):
+            if not any(path.is_relative_to(p) for p in (HARNESS, Path("/capture"), Path("/source"), runtime.IMAGE_ROOT, Path("/opt/tenstorrent/sfpi"))):
                 raise ValueError("compile_dependency_escape")
             result["dependencies"].append({"path": name, "sha256": old.sha(path.read_bytes())})
         result["object_sha256"] = old.sha((working / "kernel.o").read_bytes())
@@ -67,7 +68,7 @@ def compile_inputs():
              "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
              "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
              "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp")
-    return [{"path": name, "sha256": old.sha((Path("/harness") / name).read_bytes())} for name in names]
+    return [{"path": name, "sha256": old.sha((HARNESS / name).read_bytes())} for name in names]
 
 
 def main():
