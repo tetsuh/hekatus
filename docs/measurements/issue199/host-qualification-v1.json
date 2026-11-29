@@ -1,0 +1,30 @@
+{
+  "schema": "issue199-host-qualification-v1",
+  "scope": "Board-free only; no hardware invocation or timing result",
+  "cpu": {
+    "command": "uv run --locked pytest -q tests/test_issue199.py",
+    "passed": 36
+  },
+  "red": {
+    "command": "uv run --locked pytest -q tests/test_issue199.py -k capture_manifest",
+    "failed": "test_capture_manifest_contains_native_atomic_result"
+  },
+  "compile": {
+    "path": "docs/measurements/issue199/compile-proof-v2.json",
+    "sha256": "a69154e9469aed8f49017a0e54cd1c58d7b2208cd1238cc64ee0e0db1433a6e1",
+    "all_passed": true
+  },
+  "earlier_compile_stop": {
+    "storage": "out/issue199/compile-v1",
+    "official_passed": 24,
+    "host_linked": true,
+    "echo_failed": 2,
+    "reason": "volatile pointer qualifier mismatch; corrected before compile-v2"
+  },
+  "limits": [
+    "Object compilation and host linking, not device dispatch or timing",
+    "Official native list/zero-chip checks are historical reused qualifications, not rerun for the new binary",
+    "First new-kernel invocation requires new exact-head owner approval and Watcher"
+  ],
+  "integration": "Four complete synthetic live evidence chains: valid phase followed by coherently rebound payload, Watcher completion, missing clock and atomic temporary-entry refusals"
+}

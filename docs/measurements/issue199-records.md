@@ -1,0 +1,96 @@
+# Issue #199 record schema and phase integration
+
+This document describes preparation, not measured RTT or hardware authority.
+See the [precommitted plan](issue199-rtt-plan.md) and [ADR-0023](../adr/0023-defined-boundary-rtt-phase.md).
+
+## Atomic raw result
+
+ADR-0018's existing native publisher is reused without alteration. Inside the
+container the only target is `native-ATTEMPT/result/result.json` under capture.
+Identity and an empty canonical parent are validated before fixture/device setup.
+Exclusive/no-follow staging, file sync, no-replace rename and directory sync are
+mandatory; partial temporary bytes never count as a result. Streams are not a
+result transport. The outer envelope remains `issue120-native-result-v1`, with
+exactly schema, attempt_identity and result; the inner result is
+`issue199-raw-v1` with exactly:
+
+- schema;
+- clock_mhz: two exact integer800 observations, not floats or calibration;
+- channels: the two selected physical Ethernet channels, each4..7;
+- nodes: two [mesh, chip] fabric node pairs;
+- workers: two [logical_x, logical_y, virtual_x, virtual_y] coordinate rows;
+- words: exactly two arrays of314 exact unsigned uint32 words, role0 then role1.
+
+Both counter halves remain raw. No timestamp or status field is parsed from
+stdout. Both role tables are necessary even if the outer XML succeeds.
+
+| Word offset | Meaning |
+| --- | --- |
+|0..2|magic0x199ec001, version1, role0/1|
+|3|status:0 incomplete,1 completed,2 credit timeout,3 receive timeout,4 sequence jump,5 content mismatch|
+|4..7|completed exchanges, error count, final receive completion counter, payload word count16|
+|8..135|32 pairs of [begin_lo,begin_hi,end_lo,end_hi] adjacent timestamp reads|
+|136..297|18 rows: sequence and four [lo,hi] timestamps (TX0,credit,submit,RX/done)|
+|298..313|final received payload words, independently rechecked on host|
+
+For responder role1, TX0 is after its incoming packet's complete validation;
+RX/done is after its local reply-source reads have flushed. This is a separate
+same-card diagnostic, never a clock-synchronized subtraction from role0.
+Each packet's whole content is checked by both workers; each row sequence and
+completion count, error status and final payload are additionally host checked.
+A missing reply times out; skipped/duplicate completion counters or content
+mismatch refuse. These checks concern the finite exchange, not a global link
+loss/reordering guarantee. No per-packet raw status not actually emitted is
+invented. Kernel source binding is part of the evidence.
+
+## Interpretation versus live judgment
+
+`uv run python -m enodia.tt.bench.issue199 plan --attempt issue199-example`
+is board-free and prints a zero-device sandbox request, unchanged40/50/60s
+limits and execution_authorized=false. There is no approval-generation CLI.
+`interpret` checks a supplied raw envelope and reports16 RTTs, min/median/
+nearest-rank p95/max, two warmups and both overhead arrays. It always reports
+eligible_for_admission=false, one_way=null and frequency_calibrated=false.
+No bare-wire, calibrated nanosecond, host visibility or p99.9 claim is emitted.
+
+The separate `capture` entry requires external, exact-phase owner approval and
+all inherited live gates before resolving device mappings. It is NOT executed
+by this preparation. Capture always returns a non-success interpretation status:
+only the separate `judge` can publish a validated RTT result. Judgment checks
+manifest/review fingerprints, both raw observation roles, canonical discovery,
+source/binary provenance, native XML/markers, diagnostics, Watcher, container
+cleanup and modern request clocks before consuming the raw result. It never
+turns a raw interpretation or incomplete offline audit into run authority.
+
+## Wrapper seams and storage
+
+Existing A/B remain their own workloads. The shared wrapper accepts the new
+owner-unit identity family solely to bind a future official A and B4-L0 together;
+the old smoke approval generator explicitly refuses B for that family. A future
+A is a separate, once-only official discovery authorization, not an implicit
+step granted by a B4-L0 approval. New B4 approval schema
+`issue199-owner-approval-v1` binds phase, attempt, head, boot, environment/receipt
+hashes, date, both card identities, exactly one invocation, Watcher and caps.
+No consumed2026-11-25 approval is upgraded or made reusable.
+
+B4 uses `_authorize_environment`, `_admit_series`, `_approved_nodes`, request,
+capture and the same Engine/CLI transport, request-decision freshness checks
+and ID-only cleanup. Existing A/B defaults stay unchanged. A successor receipt
+binds the new sources/qualification; original receipts and measurements remain
+immutable. Qualification of new objects and host linking is separate from the
+reused historical official native qualification.
+
+The new capture/observations use the existing canonical wrapper slots under
+`out/issue30/runs/ATTEMPT` and `out/issue30/observations/ATTEMPT`. Raw files are
+`telemetry/before-B/snapshot1.stdout` through snapshot5 and likewise after-B;
+A has its own before-A/after-A slots. This uses the existing B transport role,
+not the old five-packet B approval or semantics. All stdout/stderr, Watcher,
+XML, native envelope, execution, capture/create/start clocks, manual review,
+raw telemetry and matching hashes must survive under out/. The compile sandbox
+and its raw inputs/outputs live separately in `out/issue199/COMPILE_ATTEMPT`.
+Never clean a failed capture or replace raw bytes with public derivatives.
+
+No reset/retry/fallback or unresponsive-card telemetry is authorized. A missing
+asset, new generated configuration, stale link evidence or missing fresh raw
+series is a stop, not permission to refresh anything. Public records omit local
+machine names/absolute checkout paths; original private bytes remain retained.

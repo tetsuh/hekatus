@@ -1,6 +1,6 @@
 # ADR-0023: isolate the finite RTT phase from historical smoke authority
 
-- Status: **Accepted** — effective at owner merge
+- Status: **Accepted** — 2026-11-29
 - Date: 2026-11-29
 
 ## Context

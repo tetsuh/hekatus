@@ -460,6 +460,17 @@ needs separate scope. #13 is a distinct same-card port loopback topology, not
 this two-card unicast/echo; no recabling is implied. #105 stage 3 still needs
 real-rate frame input, B5/B6 resolution and its own prewritten acceptance criteria.
 
+**Issue #199 board-free preparation:** the [RTT plan](measurements/issue199-rtt-plan.md)
+precommits a64-byte, one-outstanding echo with2 warmups/16 measured exchanges,
+full uint64 initiating-worker counters and32 adjacent timestamp pairs per card.
+TX begins before local credit polling; RX ends after complete echoed-content
+validation on that same worker. Queue/NoC/turnaround/polling/validation remain
+included, not wire attribution. Nominal800MHz is not calibrated frequency.
+[ADR-0023](adr/0023-defined-boundary-rtt-phase.md) separates the new phase's
+qualification/approval from consumed smoke authority. No B4 hardware result,
+latency distribution, overhead value, B5 ordering or B6 calibration is established
+by preparation; each discovery, B4-L0 or later control still needs its own approval.
+
 ---
 
 ## 4. Probes

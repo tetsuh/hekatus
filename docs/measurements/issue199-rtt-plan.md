@@ -106,9 +106,9 @@ Within the same invocation each worker records 32 adjacent get_timestamp pairs
 before connecting. Preserve all raw pairs; report their minimum/median/maximum
 as timestamp-read/harness baseline, not a calibrated correction. No subtraction
 of a median from an individual RTT. Compiler barriers surround timestamp reads.
-The receive-validation/polling overhead remains included. Instrumented-disassembly
-and object/dependency checks are board-free; actual overhead is unmeasured until
-an approved run. An instrument-off/Watcher-off comparison needs new approval.
+The receive-validation/polling overhead remains included. Source inspection and
+object/dependency checks are board-free; LTO object compilation is not linked
+instruction timing. Actual overhead is unmeasured until an approved run. An instrument-off/Watcher-off comparison needs new approval.
 
 Exactly 18 exchanges, first two labeled warmup, no adaptive sample extension or
 retry. Accept only both full result tables, status, counts, monotonic sequences,
@@ -129,7 +129,7 @@ asserted before measurement. A contradiction is evidence to retain, not retry.
 Use #196's compiler, pinned image headers, real BRISC firmware driver and frozen
 processor/defines/Watcher options; compile both role specializations and all 24
 unchanged official dispatch/router/smoke cases. Retain argv, generated headers,
-object/dependency hashes, raw compiler streams and disassembly. Object compilation
+object/dependency hashes and raw compiler streams. Object compilation
 is not device dispatch, full firmware linking or physical correctness.
 Host build uses the official fixture and pinned library. CPU tests use only
 synthetic/committed inputs, including a coherent positive followed by one

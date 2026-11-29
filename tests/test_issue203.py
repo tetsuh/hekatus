@@ -237,7 +237,9 @@ def test_successor_source_count_matches_documentation_and_sources():
     receipt = m._load(m.CURRENT_RECEIPT, m.ROOT)
     sources = receipt['current_wrapper_sources']
     assert sources == m.program_sources()
-    assert len(sources) == 48
+    assert len(sources) == 57
+    historical = m._load(m.CURRENT_RECEIPT.with_name('receipt-v17.json'), m.ROOT)
+    assert len(historical['current_wrapper_sources']) == 48
     documentation = (m.ROOT / 'docs/issue203-validation.md').read_text()
     assert 'V16 binds 47 sources; V17 binds 48 sources.' in documentation
 
@@ -360,7 +362,7 @@ def test_review_possible_create_dispatch_remains_unknown(tmp_path, monkeypatch, 
 
 @pytest.mark.parametrize('field', ['supersedes', 'wrapper_probe_binding'])
 def test_review_v17_lineage_preserves_native_values(field):
-    current = m._load(m.CURRENT_RECEIPT, m.ROOT)
+    current = m._load(m.CURRENT_RECEIPT.with_name('receipt-v17.json'), m.ROOT)
     previous = m._load(m.CURRENT_RECEIPT.with_name('receipt-v16.json'), m.ROOT)
     for name in ('binaries', 'checks', 'image', 'source_commit', 'runtime_library_sha256'):
         assert current[name] == previous[name]

@@ -1,0 +1,327 @@
+"""Board-free B4-L0 phase planning and strict raw RTT interpretation.
+
+No accelerator import. Raw interpretation is not live evidence admission.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import statistics
+from pathlib import Path
+
+from enodia.tt.bench import issue30 as base
+from enodia.tt.bench import issue30_formats as formats
+
+MAGIC = 0x199EC001
+TICK_LIMIT = 80_000_000
+COUNT = 18
+WARMUP = 2
+OVERHEAD = 32
+WORDS = 314
+PHASE = "B4-L0"
+BINARY = "issue199_rtt"
+SELECTOR = "Issue199Fabric.TestEchoRTT"
+WORK = base.WORK
+RECEIPT_FIELD = "issue199_qualification"
+INVENTORY_REASON = "rtt_inventory"
+ROUTE_REASON = "rtt_route"
+UNIT_REASON = "rtt_owner_unit"
+RESULT_FILE = "rtt-result.json"
+KERNEL = "enodia/tt/bench/issue199/echo.cpp"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v2.json"
+COMPILE_INPUTS = (KERNEL, "enodia/tt/bench/issue199/host.cpp",
+                  "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
+                  "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
+                  "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
+                  "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp")
+
+
+def payload_word(seq, index):
+    return (0x19900000 ^ (seq * 0x10203) ^ (index * 0x9E3779B9)) & 0xFFFFFFFF
+
+
+def delta(start, end):
+    value = (end - start) % (1 << 64)
+    if not 0 < value < TICK_LIMIT:
+        raise ValueError("rtt_interval")
+    return value
+
+
+def _counter(data, index):
+    return data[index] | (data[index + 1] << 32)
+
+
+def _raw_words(data, role):
+    if type(data) is not list or len(data) != WORDS:
+        raise ValueError(INVENTORY_REASON)
+    if any(type(x) is not int or not 0 <= x < 1 << 32 for x in data):
+        raise ValueError("rtt_word")
+    if data[:3] != [MAGIC, 1, role] or data[7] != 16:
+        raise ValueError("rtt_header")
+    if data[3] != 1 or data[5] != 0:
+        raise ValueError("rtt_status")
+    if data[4] != COUNT or data[6] != COUNT:
+        raise ValueError("rtt_count")
+    overhead = [delta(_counter(data, i), _counter(data, i + 2)) for i in range(8, 136, 4)]
+    samples, previous = [], None
+    for seq in range(1, COUNT + 1):
+        i = 136 + (seq - 1) * 9
+        if data[i] != seq:
+            raise ValueError("rtt_sequence")
+        elapsed, previous = _sample_times(data, i, previous)
+        samples.append(elapsed)
+    if data[-16:] != [payload_word(COUNT, i) for i in range(16)]:
+        raise ValueError("rtt_payload")
+    return samples, overhead
+
+
+def _sample_times(data, index, previous):
+    times = [_counter(data, index + offset) for offset in (1, 3, 5, 7)]
+    elapsed = [delta(times[0], t) for t in times[1:]]
+    if elapsed != sorted(elapsed):
+        raise ValueError("rtt_order")
+    if previous is not None and not 0 < (times[0] - previous) % (1 << 64) < TICK_LIMIT:
+        raise ValueError("rtt_order")
+    return elapsed[-1], times[-1]
+
+
+def validate_result(value, identity):
+    """Closed, typed result schema; both worker tables, never status alone."""
+    formats.fields(value, ("schema", "attempt_identity", "result"), reason="rtt_schema")
+    if value["schema"] != "issue120-native-result-v1" or value["attempt_identity"] != identity:
+        raise ValueError("rtt_attempt")
+    raw = value["result"]
+    formats.fields(raw, ("schema", "clock_mhz", "channels", "nodes", "workers", "words"), reason="rtt_schema")
+    if raw["schema"] != "issue199-raw-v1":
+        raise ValueError("rtt_schema")
+    if not formats.equal(raw["clock_mhz"], [800, 800]):
+        raise ValueError("rtt_clock")
+    _route(raw)
+    data = raw["words"]
+    if type(data) is not list or len(data) != 2:
+        raise ValueError(INVENTORY_REASON)
+    first, first_overhead = _raw_words(data[0], 0)
+    _, second_overhead = _raw_words(data[1], 1)
+    measured = first[WARMUP:]
+    return {"schema": "issue199-interpretation-v1", "attempt": identity,
+            "rtt_ticks": measured, "warmup_ticks": first[:WARMUP],
+            "min_ticks": min(measured), "median_ticks": statistics.median(measured),
+            "p95_ticks": sorted(measured)[math.ceil(0.95 * len(measured)) - 1],
+            "max_ticks": max(measured), "sample_count": len(measured),
+            "overhead_ticks": [first_overhead, second_overhead],
+            "one_way": None, "frequency_calibrated": False,
+            "eligible_for_admission": False,
+            "scope": "raw-table interpretation only; live provenance, Watcher and health required"}
+
+
+def _matrix(value, columns, limit):
+    return (type(value) is list and len(value) == 2
+            and all(type(row) is list and len(row) == columns
+                    and all(type(x) is int and 0 <= x < limit for x in row) for row in value))
+
+
+def _route(raw):
+    channels, nodes, workers = raw["channels"], raw["nodes"], raw["workers"]
+    if type(channels) is not list or len(channels) != 2 or any(type(x) is not int or x not in (4, 5, 6, 7) for x in channels):
+        raise ValueError(ROUTE_REASON)
+    if not _matrix(nodes, 2, 256) or nodes[0] == nodes[1] or nodes[0][0] != nodes[1][0]:
+        raise ValueError(ROUTE_REASON)
+    if not _matrix(workers, 4, 32) or [w[:2] for w in workers] != [[0, 0], [1, 0]]:
+        raise ValueError(ROUTE_REASON)
+
+
+def request(identity, output, *, uid, gid):
+    payload = base.request("B", identity, base.ASSETS, output, uid=uid, gid=gid)
+    payload["Cmd"] = ["timeout", "--signal=KILL", "40s", "python3",
+                      "/harness/enodia/tt/bench/issue199/runtime.py", identity]
+    return payload
+
+
+def plan(identity):
+    base._identity(identity)
+    return {"phase": PHASE, "attempt": identity, "execution_authorized": False,
+            "deadlines": dict(base.DEADLINES), "request": request(identity, WORK / "runs" / identity, uid=1000, gid=1000),
+            "raw_storage": "out/issue30/runs and out/issue30/observations; compile inputs under out/issue199",
+            "samples": COUNT - WARMUP, "warmup": WARMUP,
+            "owner_approval": "new exact phase/head/boot/receipt approval required"}
+
+
+def validate_unit(unit):
+    formats.fields(unit, ("date", "A", "B"), reason=UNIT_REASON)
+    try:
+        date = dt.date.fromisoformat(unit["date"])
+    except (ValueError, TypeError) as exc:
+        raise ValueError(UNIT_REASON) from exc
+    if date.isoformat() != unit["date"] or date < dt.date(2026, 11, 29):
+        raise ValueError(UNIT_REASON)
+    for phase, prefix in (("A", "issue199-a-discovery-watcher-"), ("B", "issue199-b4-l0-watcher-")):
+        if type(unit[phase]) is not str or not base._identity(unit[phase]).startswith(prefix):
+            raise ValueError(UNIT_REASON)
+    return unit
+
+
+def approval_record(environment, receipt, head):
+    unit = validate_unit(environment.get("owner_unit"))
+    return {"schema": "issue199-owner-approval-v1", "phase": PHASE, "attempt": unit["B"],
+            "head": head, "boot": environment["boot"], "owner_unit": unit,
+            "environment_sha256": base.digest(json.dumps(environment, sort_keys=True).encode()),
+            "receipt_sha256": base.digest(json.dumps(receipt, sort_keys=True).encode()),
+            "owner_authorization": {"date": unit["date"], "invocations": 1, "test": SELECTOR,
+                                    "watcher": "1", "cards": [list(c) for c in base.CARDS],
+                                    "deadlines": dict(base.DEADLINES), "no_retry_or_reset": True}}
+
+
+def authorize(approval, environment, receipt, head):
+    """Pure phase gate; raw/live checks still precede mapping in capture_phase."""
+    if not approval:
+        raise ValueError("rtt_owner_approval_required")
+    expected = approval_record(environment, receipt, head)
+    if not formats.equal(approval, expected):
+        raise ValueError("rtt_approval_binding")
+    base._environment(environment, expected["attempt"], "B")
+    if (receipt.get("schema") != "issue30-g0-v1" or receipt.get("all_passed") is not True
+            or not formats.equal(receipt.get("current_wrapper_sources"), base.program_sources())):
+        raise ValueError("rtt_receipt_binding")
+    qualification = receipt.get(RECEIPT_FIELD)
+    formats.fields(qualification, ("all_passed", "binary_sha256", "compile_proof_sha256"), reason="rtt_phase_not_qualified")
+    if qualification["all_passed"] is not True or any(type(qualification[k]) is not str or not re.fullmatch(formats.SHA, qualification[k]) for k in ("binary_sha256", "compile_proof_sha256")):
+        raise ValueError("rtt_phase_not_qualified")
+    return expected["attempt"]
+
+
+def _compile_qualification(receipt):
+    raw = base._read(base.ROOT / COMPILE_PROOF, base.ROOT)
+    expected = receipt[RECEIPT_FIELD]
+    if base.digest(raw) != expected["compile_proof_sha256"]:
+        raise ValueError("rtt_compile_binding")
+    proof = formats.load(raw)
+    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
+    if (proof.get("schema") != "issue199-board-free-compile-v1"
+            or proof.get("all_passed") is not True or proof.get("device_free") is not True
+            or proof.get("inputs_unchanged") is not True
+            or proof.get("binary_sha256") != expected["binary_sha256"]):
+        raise ValueError("rtt_compile_binding")
+    rows = proof.get("official_cases", [])
+    echo = proof.get("echo_cases", [])
+    if (type(rows) is not list or len(rows) != 24 or {r["id"] for r in rows} != EXPECTED_IDS
+            or type(echo) is not list or len(echo) != 2 or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
+            or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
+        raise ValueError("rtt_compile_inventory")
+    bound = [{"path": name, "sha256": base.digest((base.ROOT / name).read_bytes())} for name in COMPILE_INPUTS]
+    if not formats.equal(proof.get("inputs"), bound):
+        raise ValueError("rtt_compile_sources")
+    negative = proof.get("single_mutation", {})
+    if type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True:
+        raise ValueError("rtt_compile_control")
+    for role in ("host_configure", "host_build"):
+        if not formats.equal(proof.get(role, {}).get("exit"), 0):
+            raise ValueError("rtt_host_compile")
+
+
+def native_inventory(execution, identity):
+    prefix = f"native-{identity}/result/"
+    names = [entry["path"] for entry in execution["artifacts"] if entry["path"].startswith("native-")]
+    if names != [prefix + "result.json"]:
+        raise ValueError("rtt_native_inventory")
+
+
+def capture_phase(identity):
+    output, inputs = base._slots(identity, True)
+    # All inherited raw freshness, fresh A, boot, loaded KMD and source gates.
+    environment, receipt = base._authorize_environment("B", identity, inputs)
+    authorize(base._load(inputs / "approval.json"), environment, receipt, base._git(base.ROOT, "rev-parse", "HEAD"))
+    _compile_qualification(receipt)
+    base._binary_binding(base.ASSETS, receipt)
+    binary = base._read(base.ASSETS / BINARY, base.ASSETS)
+    if base.digest(binary) != receipt[RECEIPT_FIELD]["binary_sha256"]:
+        raise ValueError("rtt_binary_binding")
+    # No device path is resolved until every approval/provenance check above.
+    nodes = base._approved_nodes(environment)
+    payload = request(identity, output, uid=os.getuid(), gid=os.getgid())
+    host = payload["HostConfig"]
+    host["Devices"] = [{"PathOnHost": n, "PathInContainer": n, "CgroupPermissions": "rw"} for n in nodes]
+    host["MaskedPaths"] = [p for p in base.MASKS if p not in ("/sys", "/proc/bus", "/proc/driver")]
+    host["Binds"] += ["/dev/hugepages-1G:/dev/hugepages-1G:rw"]
+    host["Ulimits"] = [{"Name": "memlock", "Soft": -1, "Hard": -1}]
+    payload["Env"] += ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)]
+    base.capture("B", identity, base.ASSETS, output, approved_payload=payload,
+                 observations=environment, binary_name=BINARY)
+    return 2  # Capture alone is never success.
+
+
+def judge_phase(identity):
+    output, inputs = base._slots(identity, True)
+    receipt = base._load(base.CURRENT_RECEIPT, base.ROOT)
+    before = base._load(inputs / "before.json")
+    authorize(base._load(inputs / "approval.json"), before, receipt, base._git(base.ROOT, "rev-parse", "HEAD"))
+    _compile_qualification(receipt)
+    review = base._load(inputs / "review.json")
+    formats.review(review)
+    execution = formats.load(base._verified(output / "execution.json", output, {"sha256": review["execution_sha256"]}))
+    formats.execution(execution)
+    if (execution["attempt"] != identity or review["attempt"] != identity
+            or execution.get("create_status") != "identified"
+            or execution["schema"] != "issue30-execution-v1" or review["schema"] != "issue30-review-v1"
+            or execution["device_free"] is not False or execution["image"] != base.IMAGE
+            or execution["binary_sha256"] != receipt[RECEIPT_FIELD]["binary_sha256"]):
+        raise ValueError("rtt_execution_binding")
+    expected = request(identity, output, uid=1000, gid=1000)
+    if (not formats.equal(execution["argv"], expected["Cmd"])
+            or not formats.equal(execution["environment"], expected["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)])):
+        raise ValueError("rtt_execution_binding")
+    base._container_observations(output, execution)
+    for entry in execution["artifacts"]:
+        base._captured(output, execution, entry["path"])
+    first, after = base._observations(inputs, review)
+    if not formats.equal(first, before) or not formats.equal(formats.load(base._captured(output, execution, "observations-before.json")), before):
+        raise ValueError("rtt_observation_binding")
+    execution["watcher_clean"] = base._watcher_review("B", output, execution, review)
+    base._execution(execution, "B")
+    base._post(before, after, identity, "B")
+    xml, stdout, stderr = base._native(output, execution)
+    formats.xml(xml, SELECTOR)
+    discovery = base._bound_discovery(inputs)
+    uids = base._discovery_uids(before, discovery)
+    base._transfer_binding(before, discovery, stdout, uids)
+    base._transfer_binding(before, discovery, stderr, uids)
+    base._packet_observation(before, stdout, stderr, selector=SELECTOR)
+    base.admission.check_reported_versions(base.admission.observe_firmware(stdout + b"\n" + stderr))
+    clock = base._capture_clock(output, execution)
+    base.evidence.summary_clocks(clock, before, after)
+    initial = base._raw_series(before, "B", "before", inputs)
+    final = base._raw_series(after, "B", "after", inputs)
+    base.evidence.bracket(initial, final, xml, execution, clock)
+    aout, ain = base._slots(before["owner_unit"]["A"], True)
+    _, areview = base._review("A", before["owner_unit"]["A"], aout, ain)
+    abefore, aafter = base._observations(ain, areview)
+    base.evidence.ordered(base._raw_series(abefore, "A", "before", ain), base._raw_series(aafter, "A", "after", ain), initial, final)
+    native_inventory(execution, identity)
+    raw = base._captured(output, execution, f"native-{identity}/result/result.json")
+    result = validate_result(formats.load(raw), identity)
+    result |= {"phase": PHASE, "live_evidence_validated": True, "eligible_for_admission": False,
+               "raw_result_sha256": base.digest(raw), "execution_sha256": review["execution_sha256"],
+               "scope": "finite worker enqueue-to-validated-echo RTT only; no one-way or host visibility"}
+    base.publish(output / RESULT_FILE, result)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("plan", "interpret", "capture", "judge"))
+    parser.add_argument("--attempt", required=True)
+    parser.add_argument("--input", type=Path)
+    args = parser.parse_args()
+    base._identity(args.attempt)
+    if args.action in ("capture", "judge"):
+        return capture_phase(args.attempt) if args.action == "capture" else judge_phase(args.attempt)
+    result = plan(args.attempt) if args.action == "plan" else validate_result(formats.load(args.input.read_bytes()), args.attempt)
+    print(json.dumps(result, indent=2, allow_nan=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

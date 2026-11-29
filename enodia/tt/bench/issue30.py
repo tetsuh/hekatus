@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / "out/issue30"
 ASSETS = WORK / "g0/assets"
 SOURCE_ROOT = WORK / "tt-metal"
-CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v17.json"
+CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v18.json"
 DOCKER_SOCKET = "/var/run/docker.sock"
 DOCKER_CLI = ("docker", "--host", "unix://" + DOCKER_SOCKET)
 OWNER_ACCEPTANCE = "docs/measurements/2026-11-24-issue30-a-owner-acceptance/accepted-a.json"
@@ -80,7 +80,12 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "tests/test_issue200_201_loop1.py", "tests/test_issue200_201_loop2.py",
                  "tests/test_issue202_final_fix.py", "tests/test_issue203.py",
                  "tests/test_issue200_lifecycle.py", "tests/test_issue201_sweep.py",
-                 "docs/adr/0022-issue30-incomplete-offline-audit.md")
+                 "docs/adr/0022-issue30-incomplete-offline-audit.md",
+                 "enodia/tt/bench/issue199.py", "enodia/tt/bench/issue199/host.cpp",
+                 "enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199/runtime.py",
+                 "enodia/tt/bench/issue199/CMakeLists.txt", "tools/check_issue199.py",
+                 "tools/prepare_issue199.py",
+                 "tests/test_issue199.py", "docs/adr/0023-defined-boundary-rtt-phase.md")
 
 
 def digest(data: bytes) -> str:
@@ -215,6 +220,8 @@ def approval_record(phase, identity, env, receipt, head):
               "receipt_sha256": digest(json.dumps(receipt, sort_keys=True).encode())}
     if "owner_unit" in env:
         unit = _renewed_unit(env)
+        if phase == "B" and unit["B"].startswith("issue199-"):
+            raise ValueError("rtt_phase_requires_separate_approval")
         if identity != unit[phase]:
             raise ValueError("owner_unit_identity")
         return record | {"schema": "issue30-owner-approval-v4", "owner_unit": unit,
@@ -640,7 +647,8 @@ def _marker_position(lines, bodies, marker):
     return found[0]
 
 
-def _packet_observation(before, raw, stderr=b""):
+def _packet_observation(before, raw, stderr=b"", *, selector=None):
+    test = selector or TESTS["B"]
     if "topology" not in before:
         return None
     lines = _diagnostic_lines(raw)
@@ -650,7 +658,7 @@ def _packet_observation(before, raw, stderr=b""):
     bodies = [_message(line)[1] for line in lines]
     required = ("Running fabric api tests with fast dispatch",
                 "Fabric Reliability Mode: STRICT_SYSTEM_HEALTH_SETUP_MODE",
-                "[ RUN      ] " + TESTS["B"], "[  PASSED  ] 1 test.")
+                "[ RUN      ] " + test, "[  PASSED  ] 1 test.")
     positions = [_marker_position(lines, bodies, marker) for marker in required]
     native = [line for line in lines if re.search(r'\[\s*(?:RUN|OK|PASSED|FAILED|SKIPPED)\s*\]', line)]
     if len(native) != 3:
@@ -661,8 +669,8 @@ def _packet_observation(before, raw, stderr=b""):
                 or envelope['body'] != bodies[index] + ' (fabric_fixture.hpp:' + location + ')'):
             raise ValueError("packet_evidence")
     completed = [i for i, line in enumerate(lines) if re.fullmatch(
-        r"\[       OK \] " + re.escape(TESTS["B"]) + r" \(\d+ ms\)", line, re.ASCII)]
-    if (len(completed) != 1 or sum("[       OK ] " + TESTS["B"] in line for line in lines) != 1
+        r"\[       OK \] " + re.escape(test) + r" \(\d+ ms\)", line, re.ASCII)]
+    if (len(completed) != 1 or sum("[       OK ] " + test in line for line in lines) != 1
             or sum("Running fabric api tests" in line for line in lines) != 1
             or sum("Fabric Reliability Mode:" in line for line in lines) != 1
             or int(lines[completed[0]].rsplit('(', 1)[1].split()[0]) > 40000
@@ -676,6 +684,9 @@ def _packet_observation(before, raw, stderr=b""):
 
 def _renewed_unit(env):
     unit = env.get("owner_unit", {})
+    if type(unit) is dict and type(unit.get("B")) is str and unit["B"].startswith("issue199-"):
+        from enodia.tt.bench.issue199 import validate_unit
+        return validate_unit(unit)
     if set(unit) != {"date", "A", "B"} or unit.get("date") != "2026-11-25":
         raise ValueError("owner_unit")
     for phase, prefix in (("A", "issue30-a-discovery-watcher-v2"),
@@ -845,8 +856,10 @@ def _cleanup(_name, cid, output, start, state):
 
 def _captured_files(output):
     files = [p for p in output.iterdir() if p.is_file()]
-    for role in ("native", "logs", "runtime/generated"):
-        files += [p for p in (output / role).rglob("*") if p.is_file()]
+    roles = [output / role for role in ("native", "logs", "cache", "runtime/generated")]
+    roles += sorted(output.glob("native-*"))
+    for directory in roles:
+        files += [p for p in directory.rglob("*") if p.is_file()]
     return [artifact(p, output) for p in sorted(files)]
 
 
@@ -905,7 +918,8 @@ def _require_capture_observations(state, observations):
         raise ValueError('dram_live_series_required')
 
 
-def capture(phase, identity, assets, output, *, listing=False, approved_payload=None, observations=None):
+def capture(phase, identity, assets, output, *, listing=False, approved_payload=None, observations=None,
+            binary_name=None):
     identity = _identity(identity)  # Validate BEFORE creating any files or process arguments.
     output = _owned(output)
     assets = _owned(assets)
@@ -920,7 +934,7 @@ def capture(phase, identity, assets, output, *, listing=False, approved_payload=
         publish(output / "observations-before.json", observations)
     start, name, cid = time.monotonic(), "issue30-" + identity, None
     started_wall, create_clock = time.time(), {}
-    binary = assets / BINARIES[phase]
+    binary = assets / (binary_name or BINARIES[phase])
     state = {"schema": "issue30-execution-v1", "attempt": identity, "started": False, "exit": None,
              "timed_out": False, "terminated": False, "create_status": "not_requested",
              "device_free": not payload["HostConfig"]["Devices"],
@@ -1008,7 +1022,8 @@ def _admit_series(phase, inputs, env):
     return samples
 
 
-def _authorize(phase, identity, inputs, output):
+def _authorize_environment(phase, identity, inputs):
+    """Shared fail-stop environment/provenance gate, before phase approval/mapping."""
     _renewed_gate(phase, inputs)
     env = _load(inputs / BEFORE_FILE)
     _admit_series(phase, inputs, env)
@@ -1029,6 +1044,11 @@ def _authorize(phase, identity, inputs, output):
         raise ValueError("receipt source/library pin mismatch")
     if phase == "B":
         _transfer_binding(env, _bound_discovery(inputs), b"")
+    return env, receipt
+
+
+def _authorize(phase, identity, inputs, output):
+    env, receipt = _authorize_environment(phase, identity, inputs)
     payload = board_request(phase, identity, ASSETS, output, approval=_load(inputs / "approval.json"),
                             environment=env, receipt=receipt, head=_git(ROOT, "rev-parse", "HEAD"))
     return payload, env
