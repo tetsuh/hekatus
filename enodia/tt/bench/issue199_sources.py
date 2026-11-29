@@ -39,18 +39,43 @@ DEPENDENCY_PINS = {
     "tt-logger": ("359183f6549c65f8b1a4aee7940fa9d966c2b626", "a91c04366aed14a90e57399ca2ca81c2273738f9d65c7c04c1b9f618f9c5cd32")}
 
 
+def compiler_control(positive, negative):
+    """Retain the whole normalized compiler request, differing in one API token."""
+    if (type(positive) is not dict or type(negative) is not dict
+            or set(positive) != {"argv", "cwd", "environment", "source", "generated_include",
+                                 "clock_header_sha256", "descriptor_sha256"}
+            or set(negative) != set(positive)):
+        raise ValueError("rtt_compile_control")
+    before, after = positive["source"], negative["source"]
+    if (type(before) is not str or type(after) is not str
+            or before.count("fabric_set_unicast_route<false>") != 1
+            or after != before.replace("fabric_set_unicast_route<false>", "issue199_missing_api<false>")):
+        raise ValueError("rtt_compile_control")
+    if any(positive[key] != negative[key] for key in positive if key != "source"):
+        raise ValueError("rtt_compile_control")
+    return {"positive_request": positive, "negative_request": negative,
+            "differences": ["/source"], "single_factor": "one missing API token"}
+
+
 def validate_attempt(value):
     if type(value) is not str or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", value):
         raise ValueError("unsafe attempt identity")
     return value
 
 
+def git_environment():
+    """Do not let inherited Git location/configuration redirect a verifier."""
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def git(path, *args):
-    return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
+    return subprocess.check_output(["git", "-C", str(path), *args], text=True,
+                                   env=git_environment()).strip()
 
 
 def git_tree(path, pin):
-    return subprocess.check_output(["git", "-C", str(path), "ls-tree", "-rz", pin])
+    return subprocess.check_output(["git", "-C", str(path), "ls-tree", "-rz", pin],
+                                   env=git_environment())
 
 
 def export_inventory(metal, umd, output):
@@ -102,11 +127,18 @@ def verify_inventory(metal, umd, inventory):
     return _verify({"metal": metal, "umd": umd}, PINS, inventory)
 
 
-def verify_dependencies(deps, inventory):
-    return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS, inventory)
+def verify_snapshot(metal, umd, inventory):
+    """Strict compiler closure; the sole graft is independently verified UMD."""
+    return _verify({"metal": metal, "umd": umd}, PINS, inventory, snapshot=True,
+                   graft=umd.relative_to(metal).as_posix() if umd.is_relative_to(metal) else None)
 
 
-def _verify(roots, pins, inventory):
+def verify_dependencies(deps, inventory, *, snapshot=False):
+    return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS,
+                   inventory, snapshot=snapshot)
+
+
+def _verify(roots, pins, inventory, *, snapshot=False, graft=None):
     result = {}
     for role, root in roots.items():
         raw = (inventory / (role + ".tree")).read_bytes()
@@ -114,7 +146,10 @@ def _verify(roots, pins, inventory):
             raise ValueError("rtt_source_inventory")
         rows = raw[:-1].split(b"\0")
         count = sum(_blob(root, row) for row in rows)
-        _closed_tree(root, rows)
+        if snapshot:
+            _closed_snapshot(root, rows, graft=graft if role == "metal" else None)
+        else:
+            _closed_tree(root, rows)
         result[role] = {"commit": pins[role][0], "tree_sha256": pins[role][1], "verified_files": count}
     return result
 
@@ -131,6 +166,39 @@ def _closed_tree(root, rows):
             relative = (directory / name).relative_to(root).as_posix()
             if relative not in allowed and relative not in skipped:
                 raise ValueError("rtt_source_extra")
+
+
+def _snapshot_parents(root, allowed, graft):
+    parents = set()
+    for name in allowed | ({graft} if graft else set()):
+        parent = type(root)(name).parent
+        while parent.as_posix() != ".":
+            parents.add(parent.as_posix())
+            parent = parent.parent
+    return parents
+
+
+def _snapshot_directory(path, root, allowed, parents, graft):
+    relative = path.relative_to(root).as_posix()
+    if relative == graft and not path.is_symlink():
+        return True  # Verified separately, strictly, as UMD.
+    permitted = allowed if path.is_symlink() else parents
+    if relative not in permitted:
+        raise ValueError("rtt_source_extra")
+    return False
+
+
+def _closed_snapshot(root, rows, *, graft=None):
+    allowed = {os.fsdecode(row.split(b"\t", 1)[1]) for row in rows
+               if not row.startswith(b"160000 ")}
+    parents = _snapshot_parents(root, allowed, graft)
+    for parent, directories, files in os.walk(root, followlinks=False):
+        directory = type(root)(parent)
+        for name in list(directories):
+            if _snapshot_directory(directory / name, root, allowed, parents, graft):
+                directories.remove(name)
+        if any((directory / name).relative_to(root).as_posix() not in allowed for name in files):
+            raise ValueError("rtt_source_extra")
 
 
 def copy_tree(root, inventory, output):

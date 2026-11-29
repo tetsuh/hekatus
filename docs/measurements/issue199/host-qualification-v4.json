@@ -1,0 +1,44 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v8.json",
+    "sha256": "78f10e9e2499499c96462e9eeba7617f3b2876558c7234ce1c49cfd07f8bb0fe"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v2.json",
+      "sha256": "03df41d3aa9dc156316a2bd9c44aa90ae370f9b9e54a5ec6e6b5afe69c374a7a"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 4,
+      "path": "docs/measurements/issue199/snapshot-controls-v2.json",
+      "sha256": "a75abf70ee363a664ccd4c84c97a3cfe25e4372943575e4524e7312685216e21"
+    }
+  },
+  "cpu": {
+    "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue207_208.py",
+    "passed": 100
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "Historical v7/v18 remain immutable; intermediate local compile-v1/v2 and controls-v1 preceded final compile-v3/controls-v2, renewing qualification after behavior-preserving helper extraction; source-flush boundaries and complete compiler-request comparison are retained",
+  "red": {
+    "classification": "Behavioral counterexamples plus new-helper absence; raw log retained under out/issue207/red.txt",
+    "command": "uv run pytest -q tests/test_issue207_208.py",
+    "failed": 11
+  },
+  "schema": "issue199-host-qualification-v4",
+  "scope": "board-free clock and evidence guard renewal; no physical device, timing or execution authority"
+}

@@ -231,6 +231,16 @@ pinned single-rank mapping YAML exports and runtime-layout.json, all manifest-
 bound. Pinned `jit_build/build.cpp:588-596,800-810` hashes and removes temporary
 .d files, so retained dependency evidence is .dephash, not a fictitious live .d.
 Coherent role deletion refuses even after all enclosing hashes are rebound.
+Both echo role build identities must join the CSV's actual build path,
+FULL_KERNEL_NAME and sole role argument to the same key's exact echo include,
+BRISC object and paired dephash. Initialization-only artifacts refuse. Compile
+qualification requires complete per-case argv, stream/object/dependency-file
+hashes and nonempty dependency inventories; id/exit-only rows refuse in both
+launcher and receipt. Snapshot closure has no .git/gitlink exclusions: the sole
+UMD graft is separately strictly verified. Each refusal control retains full
+normalized request pairs and a one-factor recursive diff, plus whole file
+inventory pairs for a snapshot mutation. Git location variables are cleared;
+bootstrap import blocking precedes module execution and includes fromlist.
 Overhead output retains raw arrays plus per-card min/median/max, without RTT
 subtraction. Clean-checkout full tests must not depend on retained `out/`.
 

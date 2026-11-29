@@ -64,9 +64,9 @@ def test_generated_role_coherent_deletion_refuses(tmp_path, monkeypatch, role):
     assert rtt.judge_phase(identity) == 0
     (output / rtt.RESULT_FILE).unlink()
     names = {"arguments": "cache/build/kernels/kernel_args.csv",
-             "generated_input": "cache/build/kernels/echo/key/kernel_includes.hpp",
-             "object": "cache/build/kernels/echo/key/brisc/brisck.o",
-             "dependency": "cache/build/kernels/echo/key/brisc/brisck.o.dephash",
+             "generated_input": "cache/build/kernels/echo/100/kernel_includes.hpp",
+             "object": "cache/build/kernels/echo/100/brisc/brisck.o",
+             "dependency": "cache/build/kernels/echo/100/brisc/brisck.o.dephash",
              "configuration": "runtime/generated/fabric/physical_chip_mesh_coordinate_mapping_1_of_1.yaml",
              "layout": "runtime-layout.json"}
     target = output / names[role]
@@ -153,7 +153,7 @@ def test_checker_refuses_source_before_build(monkeypatch):
     from enodia.tt.bench import issue199_sources as sources
     def refuse(*args):
         raise ValueError("rtt_source_bytes")
-    monkeypatch.setattr(sources, "verify_inventory", refuse)
+    monkeypatch.setattr(sources, "verify_snapshot", refuse)
     monkeypatch.setattr(checker.old, "isolated", lambda: None)
     monkeypatch.setattr(checker.os, "getuid", lambda: 1000)
     monkeypatch.setattr(checker, "compile_inputs", list)
@@ -164,12 +164,28 @@ def test_checker_refuses_source_before_build(monkeypatch):
 
 def compile_report(identity):
     from enodia.tt.bench import issue196_compile as old
+    def row(key):
+        return {"id": key, "exit": 0,
+                "argv": [old.COMPILER, "-c", "driver.cc", "-o", "kernel.o", "-MF", "kernel.d"],
+                "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b""),
+                "object_sha256": rtt.base.digest(b"object"),
+                "dependency_sha256": rtt.base.digest(b"kernel.o: driver.cc"),
+                "input_dependencies": [{"path": "driver.cc", "sha256": rtt.base.digest(b"driver")}],
+                "normalized_request": {"argv": [old.COMPILER, "-c", "driver.cc", "-o", "kernel.o", "-MF", "kernel.d"],
+                    "cwd": "{case}/brisc", "environment": {}, "source": "fabric_set_unicast_route<false>(header, 1);",
+                    "generated_include": '#include "{kernel}"\n',
+                    "clock_header_sha256": rtt.base.digest(b"clock"), "descriptor_sha256": rtt.base.digest(b"descriptor")}}
+    negative = row("echo-missing-api") | {"exit": 1, "missing_api_control": True}
+    negative["normalized_request"]["source"] = "issue199_missing_api<false>(header, 1);"
+    negative["comparison"] = sources.compiler_control(row("echo-role-0")["normalized_request"], negative["normalized_request"])
+    stream = {"argv": ["cmake", "--build", "host"], "exit": 0,
+              "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b"")}
     return {"schema": "issue199-board-free-compile-v1", "attempt": identity, "all_passed": True,
             "device_free": True, "inputs_unchanged": True, "binary_sha256": rtt.base.digest(b"binary"),
-            "official_cases": [{"id": key, "exit": 0} for key in old.EXPECTED_IDS],
-            "echo_cases": [{"id": "echo-role-" + str(i), "exit": 0} for i in (0, 1)],
-            "single_mutation": {"exit": 1, "missing_api_control": True},
-            "host_configure": {"exit": 0}, "host_build": {"exit": 0},
+            "official_cases": [row(key) for key in old.EXPECTED_IDS],
+            "echo_cases": [row("echo-role-" + str(i)) for i in (0, 1)],
+            "single_mutation": negative,
+            "host_configure": stream.copy(), "host_build": stream.copy(),
             "inputs": sources.input_digests(rtt.base.ROOT), "include_roots_closed": True,
             "source_verification": {role: {"commit": pin, "tree_sha256": tree, "verified_files": 1}
                                     for role, (pin, tree) in sources.PINS.items()},

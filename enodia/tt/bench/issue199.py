@@ -32,7 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v7.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v8.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -221,16 +221,59 @@ def compile_inventory(proof):
     from enodia.tt.bench.issue196_compile import EXPECTED_IDS
     rows = proof.get("official_cases", [])
     echo = proof.get("echo_cases", [])
-    if (type(rows) is not list or len(rows) != 24 or {r["id"] for r in rows} != EXPECTED_IDS
-            or type(echo) is not list or len(echo) != 2 or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
+    if (type(rows) is not list or len(rows) != 24
+            or type(echo) is not list or len(echo) != 2
+            or any(type(r) is not dict or type(r.get("id")) is not str for r in rows + echo)
+            or {r["id"] for r in rows} != EXPECTED_IDS
+            or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
             or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
         raise ValueError("rtt_compile_inventory")
+    for row in rows + echo:
+        _compile_case_evidence(row)
     negative = proof.get("single_mutation", {})
-    if type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True:
+    if (type(negative) is not dict or type(negative.get("exit")) is not int
+            or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+        raise ValueError("rtt_compile_control")
+    _compile_case_evidence(negative, success=False)
+    positive = next(row for row in echo if row["id"] == "echo-role-0")
+    control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
+    if not formats.equal(negative.get("comparison"), control):
         raise ValueError("rtt_compile_control")
     for role in ("host_configure", "host_build"):
-        if not formats.equal(proof.get(role, {}).get("exit"), 0):
+        row = proof.get(role, {})
+        if type(row) is not dict or not formats.equal(row.get("exit"), 0):
             raise ValueError("rtt_host_compile")
+        _compile_streams(row)
+
+
+def _sha(value):
+    return type(value) is str and re.fullmatch(formats.SHA, value) is not None
+
+
+def _compile_streams(row):
+    argv = row.get("argv")
+    if (type(argv) is not list or not argv
+            or any(type(x) is not str or not x for x in argv)
+            or any(not _sha(row.get(key)) for key in ("stdout_sha256", "stderr_sha256"))):
+        raise ValueError("rtt_compile_case_evidence")
+
+
+def _compile_case_evidence(row, *, success=True):
+    from enodia.tt.bench.issue196_compile import COMPILER
+    _compile_streams(row)
+    argv = row["argv"]
+    if (argv[0] != COMPILER or "-c" not in argv
+            or any(flag not in argv or argv.index(flag) + 1 >= len(argv) for flag in ("-o", "-MF"))):
+        raise ValueError("rtt_compile_case_evidence")
+    if not success:
+        return
+    dependencies = row.get("input_dependencies")
+    if (any(not _sha(row.get(key)) for key in ("object_sha256", "dependency_sha256"))
+            or type(dependencies) is not list or not dependencies
+            or any(type(entry) is not dict or type(entry.get("path")) is not str
+                   or not entry["path"] or not _sha(entry.get("sha256")) for entry in dependencies)
+            or len({entry["path"] for entry in dependencies}) != len(dependencies)):
+        raise ValueError("rtt_compile_case_evidence")
 
 
 def native_inventory(execution, identity):
@@ -240,7 +283,7 @@ def native_inventory(execution, identity):
         raise ValueError("rtt_native_inventory")
 
 
-def generated_inventory(execution):
+def generated_inventory(execution, output):
     present = {entry["path"] for entry in execution["artifacts"] if entry["bytes"] > 0}
     kernels = {name for name in present if name.startswith("cache/") and "/kernels/" in name}
     objects = {name for name in kernels if name.endswith(".o")}
@@ -256,6 +299,53 @@ def generated_inventory(execution):
     for role, complete in roles.items():
         if not complete:
             raise ValueError("rtt_generated_" + role)
+    _echo_build_identities(execution, output, present)
+
+
+def _echo_csv_identity(line, name):
+    tokens = [token.strip() for token in line.split(",")]
+    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([0-9]+)/brisc)/", tokens[0])
+    if not build:
+        return None
+    directory, key = build.groups()
+    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME=")]
+    arguments = [t for t in tokens[1:] if t.startswith("ARGS=")]
+    if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
+            or len(definitions) != 1 or len(arguments) != 1
+            or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
+            or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or any(re.fullmatch(r"[0-9]+", token) for token in tokens[1:])):
+        raise ValueError("rtt_generated_echo_identity")
+    return int(arguments[0][-1]), directory
+
+
+def _verify_echo_build(directory, execution, output, present):
+    include = directory.removesuffix("/brisc") + "/kernel_includes.hpp"
+    obj = directory + "/brisck.o"
+    for artifact, label in ((include, "generated_input"), (obj, "object"), (obj + ".dephash", "dependency")):
+        if artifact not in present:
+            raise ValueError("rtt_generated_" + label)
+    source = base._captured(output, execution, include).decode("utf-8")
+    if source.strip() != '#include "/harness/' + KERNEL + '"':
+        raise ValueError("rtt_generated_echo_identity")
+
+
+def _echo_build_identities(execution, output, present):
+    identities = {}
+    csvs = sorted(name for name in present if name.startswith("cache/") and name.endswith("/kernels/kernel_args.csv"))
+    for name in csvs:
+        text = base._captured(output, execution, name).decode("utf-8")
+        for line in text.splitlines():
+            identity = _echo_csv_identity(line, name)
+            if identity is None:
+                continue
+            role, directory = identity
+            _verify_echo_build(directory, execution, output, present)
+            if role in identities or directory in identities.values():
+                raise ValueError("rtt_generated_echo_identity")
+            identities[role] = directory
+    if set(identities) != {0, 1}:
+        raise ValueError("rtt_generated_echo_identity")
 
 
 def capture_phase(identity):
@@ -305,7 +395,7 @@ def judge_phase(identity):
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
-    generated_inventory(execution)
+    generated_inventory(execution, output)
     first, after = base._observations(inputs, review)
     if not formats.equal(first, before) or not formats.equal(formats.load(base._captured(output, execution, "observations-before.json")), before):
         raise ValueError("rtt_observation_binding")

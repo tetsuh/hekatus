@@ -77,6 +77,15 @@ are mandatory, not just optional manifest entries. Pinned JIT removes temporary
 rtt_generated_* refusal even when outer fingerprints have been rebound. It never
 turns a raw interpretation or incomplete offline audit into run authority.
 
+Issue #208 additionally binds BOTH echo roles: each pinned-format CSV row names
+`/capture/cache/BUILD/kernels/echo/KEY/brisc/`, its FULL_KERNEL_NAME must name
+that same echo/KEY and its sole compile-time ARGS is0 or1. The same manifest
+must contain echo/KEY/kernel_includes.hpp including the exact harness echo.cpp,
+BRISC brisck.o and its paired dephash. Both distinct roles are required; generic
+fabric/dispatch initialization artifacts or mixed keys refuse. The grammar is
+source-based (`jit_build/kernel_args.cpp:31-69`, `genfiles.cpp:375-390`), not an
+observed echo dispatch: no hardware echo has yet been run successfully.
+
 ## Wrapper seams and storage
 
 Existing A/B remain their own workloads. The shared wrapper accepts the new
@@ -127,6 +136,12 @@ and verification counts remain in the attempt-owned capture/proof. The launcher
 requires confirmed exited status, successful attach and this attempt's passing
 report/binary. Both completion and receipt qualification require exact inputs,
 source_verification, dependency_verification and include_roots_closed=true;
+per-case rows additionally require compiler argv, stdout/stderr hashes,
+object/dependency-file hashes and nonempty hashed input dependencies. Echo
+missing-API control requests retain full normalized argv/cwd/environment/source/
+support inputs, differing only in the one missing API token. Checkout exclusions
+never apply to compiler snapshots: strict closure rejects even .git or unused
+gitlink content, with only the independently verified UMD graft permitted;
 missing fields cannot produce a successful launcher result. It saves the validated ID before publication inside cleanup's
 try/finally. All compiler/CMake raw streams open exclusively before spawning,
 including the reused official cases; timeout bytes remain evidence, not success.
@@ -140,6 +155,16 @@ rtt_runtime_dependency. Device-free bootstrap-controls-v1 runs the actual fixed
 production argv/environment, reaches the real native zero-chip refusal, and
 rejects one missing-library mask and one foreign argv identity. It is startup/
 refusal proof, not an echo result or evidence that either physical card is healthy.
+
+The renewed controls use independently owned masks and environments. Whole
+normalized Docker requests retain every field; only the attempt environment/argv
+slot and capture mount location are normalized. All other mounts remain visible.
+Recursive comparison identifies one mask addition, one argv identity change, or
+one source/dependency mount change. The latter also retains full before/after
+file inventories proving exactly one changed file. Git metadata for demonstrating
+ignored-file status lives OUTSIDE the mounted snapshot. Git subprocesses remove
+inherited GIT_* variables before init/check-ignore and export queries. Bootstrap
+import controls are installed before exec_module and inspect fromlist.
 
 No reset/retry/fallback or unresponsive-card telemetry is authorized. A missing
 asset, new generated configuration, stale link evidence or missing fresh raw
