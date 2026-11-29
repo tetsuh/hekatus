@@ -1,0 +1,327 @@
+{
+  "archive_sha256": "4cdf10b6ebd6b95af7090b82ffd521cb95f151e52950a770629799d00f8a4f64",
+  "members": [
+    {
+      "changed": false,
+      "member": "A/stdout.bin",
+      "original_bytes": 6139,
+      "original_sha256": "da20c029d746e3c996f10bdd54ea0e896c93ee1c530557b66756c1056f0f2424",
+      "public_bytes": 6139,
+      "public_sha256": "da20c029d746e3c996f10bdd54ea0e896c93ee1c530557b66756c1056f0f2424"
+    },
+    {
+      "changed": false,
+      "member": "A/stderr.bin",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "changed": true,
+      "member": "A/native/gtest.xml",
+      "original_bytes": 562,
+      "original_sha256": "3581fef2f66cbb98ca8dc642e2a0f718db02bd39cec294a563f2bb4e9753d3c1",
+      "public_bytes": 499,
+      "public_sha256": "ec84b63a782a5f4f25ebed47dbc9f5075f3fad15a6cd2f639da59508fe287c8a"
+    },
+    {
+      "changed": false,
+      "member": "A/capture-clock.json",
+      "original_bytes": 405,
+      "original_sha256": "8bf5f7aac9fb5df88d6318a0f5f138f49e252adfbc97bcbd65dee411f22caa15",
+      "public_bytes": 405,
+      "public_sha256": "8bf5f7aac9fb5df88d6318a0f5f138f49e252adfbc97bcbd65dee411f22caa15"
+    },
+    {
+      "changed": false,
+      "member": "A/docker-before.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+    },
+    {
+      "changed": false,
+      "member": "A/docker-after.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+    },
+    {
+      "changed": false,
+      "member": "A/docker-before.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "changed": false,
+      "member": "A/docker-after.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/before-A/snapshot1.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "9796212bca7591442977fdf55260f96334e1e8672cf99cd2b08c20d5d14b8ef5",
+      "public_bytes": 6930,
+      "public_sha256": "481f57a6689a252baad1c18f0f12b6d795707d0921c95a37bce9bf6fd116822d"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/before-A/snapshot2.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "ef104bfce187bbeef2826a75026ac3fc8363a8c6c52762ef8c03b03d20065ffe",
+      "public_bytes": 6930,
+      "public_sha256": "4084520396c3312b09e913cfbd1ddfac3165bfcf475161d628c72a736299ca79"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/before-A/snapshot3.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "d4ea2dbb63dd274277a9e46b0d27b372039de8e56bdadc1aad74024e3c58a835",
+      "public_bytes": 6930,
+      "public_sha256": "e8c3946bfc141b1a74a6668dafd70a5102de71321f22396520ac92f232f9b5ad"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/before-A/snapshot4.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "86b62647f9082fe366c8838987a7d3462f3ea46b2ceceef9a1bc9596312d85f7",
+      "public_bytes": 6930,
+      "public_sha256": "3b2e5f7b97d15ffef1230c2c7905fefbccbddbb86dcaebc46a5ffff0fca836e1"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/before-A/snapshot5.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "c653e7cb7650f95d0c5dd5db6bf3867ce623864c4bed7593d898ed636d64fd35",
+      "public_bytes": 6930,
+      "public_sha256": "4caaf4dde659a54545388afffe40940790c11022503ef9b97b60ba0e94adea89"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/after-A/snapshot1.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "ef27093916c32f99e0839ffef8687915f33589aea8f87ae46cb91311b5fb38ab",
+      "public_bytes": 6930,
+      "public_sha256": "2f35a8d51820678240b39d5e1d2d59c5cee5149a4b524f7b7eeabb9e8dc58838"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/after-A/snapshot2.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "d1c3ee4ed1ab96556f7de326a942a85e735d57493bc4ee508be9c13d0d6b0143",
+      "public_bytes": 6930,
+      "public_sha256": "c228dbc57fe008cc24670031c9ebf4198471ca389ff544214e870988236155c8"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/after-A/snapshot3.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "65dcce09447921d8dfac69073eac73c1e98fc6a28d66fece4d67a5a1cb249ad7",
+      "public_bytes": 6930,
+      "public_sha256": "ef8999af841281326174ef50345002b320879ed4750109d786902e2a2879518e"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/after-A/snapshot4.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "d5fc8e3fa2fd2116748d2bad3bf6e26c9e87c82b1481c365534e478aeeb1f961",
+      "public_bytes": 6930,
+      "public_sha256": "aaa7718f59806c571f346466dd0acd4d9e126cfd7cc049a2d1bfc179dcb79ae4"
+    },
+    {
+      "changed": true,
+      "member": "A/telemetry/after-A/snapshot5.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "437aee521ba0c16d0f53e5aee01794e1ae2b88537f69cc8585053589e9d43c9c",
+      "public_bytes": 6930,
+      "public_sha256": "d95725000d8a06333ff0f36ba3f606efcb4096a0830a2ebcf1894b18307323c5"
+    },
+    {
+      "changed": true,
+      "member": "B/stdout.bin",
+      "original_bytes": 9714,
+      "original_sha256": "34d3d249e0be7d85a7fc17d7801e5c3f161b0b3e71ed206cc0e777db65f5ae97",
+      "public_bytes": 9677,
+      "public_sha256": "0016e925352bb76cfee46fdafe5b8a02b5b270649e0af9475b011b20418a8b7f"
+    },
+    {
+      "changed": true,
+      "member": "B/stderr.bin",
+      "original_bytes": 3330,
+      "original_sha256": "238e77de43e797233aed5caddd1539b22c7e062a65c5b561bf6aa94d196830b4",
+      "public_bytes": 2657,
+      "public_sha256": "26cb9765437da31d77e39d1947b37675e45be9e51b1371878dbb9c1dd8a2707a"
+    },
+    {
+      "changed": true,
+      "member": "B/native/gtest.xml",
+      "original_bytes": 541,
+      "original_sha256": "f1ad99336422310f11debae6cbd0bcd2743013b11f179a05b7da321d67a0d922",
+      "public_bytes": 505,
+      "public_sha256": "8ab485efbd44b16516a06ad663331a958cff75c398f38118f06fb156ae64feeb"
+    },
+    {
+      "changed": false,
+      "member": "B/capture-clock.json",
+      "original_bytes": 398,
+      "original_sha256": "dc8b8600aa3b90b4ad3ace69307a0b53ae5449d428c185f765185330bfc2a71e",
+      "public_bytes": 398,
+      "public_sha256": "dc8b8600aa3b90b4ad3ace69307a0b53ae5449d428c185f765185330bfc2a71e"
+    },
+    {
+      "changed": false,
+      "member": "B/docker-before.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+    },
+    {
+      "changed": false,
+      "member": "B/docker-after.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+    },
+    {
+      "changed": false,
+      "member": "B/docker-before.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "changed": false,
+      "member": "B/docker-after.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/before-B/snapshot1.stdout",
+      "original_bytes": 9607,
+      "original_sha256": "a81da7ab33066a2275c9b50963f6b5ea26656bc604446484f83baa9b3c6d3fa5",
+      "public_bytes": 6938,
+      "public_sha256": "338feeb3cab78454b3886f5f77e2068b809a9f448b405d2924993d9fe3696721"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/before-B/snapshot2.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "b87d5a161b7f31f85de91ac79c69cb2f6888684a72a4abd86a9582956fd3a6d1",
+      "public_bytes": 6930,
+      "public_sha256": "8b46c0a4236f7586de1b988f369020931fb7d2f89b8e53146978ce005426a61d"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/before-B/snapshot3.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "fb87face16bc73f8e6191f88361ac53e238372d261f31a03f4628ba13e8e12bd",
+      "public_bytes": 6930,
+      "public_sha256": "b3e90f810a41f9acb26e49179b23fed500be71510ade593a2f72074637c4a612"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/before-B/snapshot4.stdout",
+      "original_bytes": 9607,
+      "original_sha256": "955b51e6b415b40fad0e3c78491f28f33ff15d09bfe59991683f26765323081e",
+      "public_bytes": 6938,
+      "public_sha256": "81eb6bc4ed3f7504885c03328bbae019110bb0d3d73ae46c72639803ae60e6df"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/before-B/snapshot5.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "89d12c397cc5b9f71d10c53fc2e9d45dea5ba61092007a596c84ae7bc1c1e3ea",
+      "public_bytes": 6930,
+      "public_sha256": "98b99cdb5491aba575c80833c681356925a4f790473e32f382d764ad7d0fa4c5"
+    },
+    {
+      "changed": true,
+      "member": "B/telemetry/after-B/snapshot1.stdout",
+      "original_bytes": 9599,
+      "original_sha256": "7ac5ab321512b19f53470d7b02a1e7ac81db0cf4a070efd69e6df61e9a9be0fd",
+      "public_bytes": 6930,
+      "public_sha256": "6222fd5d31143b6478997eec3415e5c15fcbb0b3d55c508ce8755af8e4fb2a47"
+    },
+    {
+      "changed": false,
+      "member": "B/raw-result.json",
+      "original_bytes": 4303,
+      "original_sha256": "8e4a8104c6892c6f2fc94f19108557b55072af45b89983169084b23ee277820f",
+      "public_bytes": 4303,
+      "public_sha256": "8e4a8104c6892c6f2fc94f19108557b55072af45b89983169084b23ee277820f"
+    },
+    {
+      "changed": false,
+      "member": "B/watcher.log",
+      "original_bytes": 184655,
+      "original_sha256": "30143be5c2e9cd437f464992dfd80194b164e478ffd30b0c0145e464e977ddd6",
+      "public_bytes": 184655,
+      "public_sha256": "30143be5c2e9cd437f464992dfd80194b164e478ffd30b0c0145e464e977ddd6"
+    },
+    {
+      "changed": true,
+      "member": "B/kernel_args.csv",
+      "original_bytes": 150923,
+      "original_sha256": "e8a772f173b4999f837de9cae49f3c88143defa3d9157c0e866cae4afb2d5f14",
+      "public_bytes": 148406,
+      "public_sha256": "daf7802b77827b6fa389e2af40fee655746be346f3feb65256069f1228cf617a"
+    },
+    {
+      "changed": true,
+      "member": "B/echo-role-1-kernel_includes.hpp",
+      "original_bytes": 54,
+      "original_sha256": "74101bd85bffbfedcbab28f6f70d4d592616a74a37f69998e2b151309b2d6d2b",
+      "public_bytes": 18,
+      "public_sha256": "31e7aba9639670ecfb3ee549c72f3d9c1276ac4d12f1eef2994c9908eee05657"
+    },
+    {
+      "changed": true,
+      "member": "B/echo-role-1-brisck.o.dephash",
+      "original_bytes": 9003,
+      "original_sha256": "c5b91acd6405ad242bdce3772e7be799ac7c1ec17444af9457edc6bc62e70915",
+      "public_bytes": 2946,
+      "public_sha256": "f5561a25eb157aa7030c3c56f44c8027c20395e9f3666b2cf4ea27ef69dcd37e"
+    },
+    {
+      "changed": true,
+      "member": "B/echo-role-0-kernel_includes.hpp",
+      "original_bytes": 54,
+      "original_sha256": "74101bd85bffbfedcbab28f6f70d4d592616a74a37f69998e2b151309b2d6d2b",
+      "public_bytes": 18,
+      "public_sha256": "31e7aba9639670ecfb3ee549c72f3d9c1276ac4d12f1eef2994c9908eee05657"
+    },
+    {
+      "changed": true,
+      "member": "B/echo-role-0-brisck.o.dephash",
+      "original_bytes": 9001,
+      "original_sha256": "3fd7f14a6e8c65fb88b6610c1ed23cb78e938e845dcd9998c7e4f7e0c1a8bf71",
+      "public_bytes": 2946,
+      "public_sha256": "f5561a25eb157aa7030c3c56f44c8027c20395e9f3666b2cf4ea27ef69dcd37e"
+    },
+    {
+      "changed": true,
+      "member": "run-result.json",
+      "original_sha256": "91e59db208007980c66e1b0d99e3af1f39bf11bc3928cd4942e383463b953bee",
+      "public_sha256": "9bc47c9e2f1160fb37b126da0c5f9f20e0631f1eaf91ece7caa7943fdde9f9d7",
+      "scope": "structured summary plus private archive digest; inspection derivative"
+    }
+  ],
+  "originals_private_archive_sha256": "6da6a25ecfb36b56772d96afa71cb8876efd5b9aa9dc417b77175743a8e95f14",
+  "policy": "Inspection derivative only; absolute paths/container hostnames normalized; telemetry host_info removed; boot hashed. Original admission inputs remain private and unchanged.",
+  "schema": "issue207-inspection-copy-v1"
+}

@@ -1,0 +1,1561 @@
+{
+  "B4_L0_accepted": false,
+  "B4_L0_reasons": [
+    "native/client134: teardown Ethernet-core heartbeat timeout",
+    "critical native diagnostic",
+    "first postflight idle clock1350 !=800 on both cards",
+    "postflight stopped at1/5: no after.json or completed postflight; no live RTT admission"
+  ],
+  "frequency_calibrated": false,
+  "hardware_invocations": {
+    "A": 1,
+    "B4-L0": 1
+  },
+  "harness_head": "009639fa389b45f362775d11a286ab0378c14cb6",
+  "no_retry_reset_fallback_settings_changes": true,
+  "one_way": null,
+  "owner_date": "2026-11-29",
+  "owner_unit": {
+    "A": "issue199-a-discovery-watcher-20261129-issue207-v1",
+    "B": "issue199-b4-l0-watcher-20261129-issue207-v1",
+    "date": "2026-11-29"
+  },
+  "phases": {
+    "A": {
+      "attempt": "issue199-a-discovery-watcher-20261129-issue207-v1",
+      "capture_clock": {
+        "attempt": "issue199-a-discovery-watcher-20261129-issue207-v1",
+        "create_monotonic": 48325.267893631,
+        "create_wall": 1795960875.3239014,
+        "end_monotonic": 48326.280384377,
+        "end_wall": 1795960876.3363945,
+        "launch_monotonic": 48325.288799359,
+        "launch_wall": 1795960875.3448071,
+        "schema": "issue30-capture-clock-v1",
+        "start_monotonic": 48325.248947504,
+        "start_wall": 1795960875.3049562
+      },
+      "critical_inspection": [],
+      "execution": {
+        "attempt": "issue199-a-discovery-watcher-20261129-issue207-v1",
+        "binary_sha256": "10acd9257a39ab5bf8998bcdd87a1a926d3d9bbc5d9b0545b4368f85d43cc741",
+        "client_exit": 0,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": false,
+        "elapsed_seconds": 1.0314368730032584,
+        "exit": 0,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "freshness_oldest_seconds": {
+        "create_wall": 23.159552335739136,
+        "launch_wall": 23.180458068847656,
+        "start_wall": 23.140607118606567
+      },
+      "health": {
+        "after": {
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80571,
+                "second": 80608
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 57.1,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80576,
+                "second": 80613
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 60.3,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "complete": true,
+          "minimum_raw_spacing": 5.463216066360474,
+          "raw_snapshot_count": 5,
+          "readings": [
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80571,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80576,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960876.542533,
+              "raw_sha256": "ef27093916c32f99e0839ffef8687915f33589aea8f87ae46cb91311b5fb38ab",
+              "reported_monotonic_seconds": 48326.548923793
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80581,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80585,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960882.015281,
+              "raw_sha256": "d1c3ee4ed1ab96556f7de326a942a85e735d57493bc4ee508be9c13d0d6b0143",
+              "reported_monotonic_seconds": 48332.016133303
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80590,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80594,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960887.484336,
+              "raw_sha256": "65dcce09447921d8dfac69073eac73c1e98fc6a28d66fece4d67a5a1cb249ad7",
+              "reported_monotonic_seconds": 48337.483020744
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80599,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80603,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960892.947552,
+              "raw_sha256": "d5fc8e3fa2fd2116748d2bad3bf6e26c9e87c82b1481c365534e478aeeb1f961",
+              "reported_monotonic_seconds": 48342.950129644
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80608,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80613,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960898.416556,
+              "raw_sha256": "437aee521ba0c16d0f53e5aee01794e1ae2b88537f69cc8585053589e9d43c9c",
+              "reported_monotonic_seconds": 48348.416814469
+            }
+          ]
+        },
+        "before": {
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80531,
+                "second": 80567
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 56.9,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80535,
+                "second": 80572
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 60.1,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "complete": true,
+          "minimum_raw_spacing": 5.4633989334106445,
+          "raw_snapshot_count": 5,
+          "readings": [
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80531,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80535,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960852.164349,
+              "raw_sha256": "9796212bca7591442977fdf55260f96334e1e8672cf99cd2b08c20d5d14b8ef5",
+              "reported_monotonic_seconds": 48302.169823962
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80540,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80545,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960857.6369,
+              "raw_sha256": "ef104bfce187bbeef2826a75026ac3fc8363a8c6c52762ef8c03b03d20065ffe",
+              "reported_monotonic_seconds": 48307.637581702
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80549,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80554,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960863.105272,
+              "raw_sha256": "d4ea2dbb63dd274277a9e46b0d27b372039de8e56bdadc1aad74024e3c58a835",
+              "reported_monotonic_seconds": 48313.104841759
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80558,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80563,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960868.571887,
+              "raw_sha256": "86b62647f9082fe366c8838987a7d3462f3ea46b2ceceef9a1bc9596312d85f7",
+              "reported_monotonic_seconds": 48318.571801697
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80567,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80572,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960874.035286,
+              "raw_sha256": "c653e7cb7650f95d0c5dd5db6bf3867ce623864c4bed7593d898ed636d64fd35",
+              "reported_monotonic_seconds": 48324.038397931
+            }
+          ]
+        }
+      },
+      "host": {
+        "immediately-before": {
+          "boot_sha256": "adf5c7fde330040dde8d294a32e1ff93dda99262e68c371d5cf9a2c8600df264",
+          "competing": [],
+          "daemon_and_cli_containers": 0,
+          "free_1g": 6,
+          "idle_fraction": 0.9995456610631531,
+          "kmd": "2.12.0",
+          "total_1g": 8
+        },
+        "initial": {
+          "boot_sha256": "adf5c7fde330040dde8d294a32e1ff93dda99262e68c371d5cf9a2c8600df264",
+          "competing": [],
+          "daemon_and_cli_containers": 0,
+          "free_1g": 6,
+          "idle_fraction": 0.9986363636363637,
+          "kmd": "2.12.0",
+          "total_1g": 8
+        },
+        "postflight": {
+          "boot_sha256": "adf5c7fde330040dde8d294a32e1ff93dda99262e68c371d5cf9a2c8600df264",
+          "competing": [],
+          "daemon_and_cli_containers": 0,
+          "free_1g": 6,
+          "idle_fraction": 0.9981818181818182,
+          "kmd": "2.12.0",
+          "total_1g": 8
+        }
+      },
+      "milestones_inspection": [
+        "[ RUN      ] Cluster.ReportSystemHealth",
+        "2026-11-29 14:01:15.713 | info     |          Device | Opening user mode device driver (tt_cluster.cpp:228)",
+        "[       OK ] Cluster.ReportSystemHealth (282 ms)",
+        "2026-11-29 14:01:15.996 | info     |             UMD | Closing devices in cluster (cluster.cpp:1061)",
+        "2026-11-29 14:01:16.259 | info     |             UMD | Closing devices in cluster completed. (cluster.cpp:1070)"
+      ],
+      "native_xml_sha256": "3581fef2f66cbb98ca8dc642e2a0f718db02bd39cec294a563f2bb4e9753d3c1",
+      "stderr_inspection": "",
+      "verdict": {
+        "attempt": "issue199-a-discovery-watcher-20261129-issue207-v1",
+        "baseline_sha256": "fa6125918d34c92741ec4119c87e94ac5fb5d3c680aa81f3ec50d1341d06140a",
+        "evidence_sha256": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "da20c029d746e3c996f10bdd54ea0e896c93ee1c530557b66756c1056f0f2424",
+          "xml": "3581fef2f66cbb98ca8dc642e2a0f718db02bd39cec294a563f2bb4e9753d3c1"
+        },
+        "firmware_observation": {
+          "diagnostic_lines": [
+            "2026-11-29 14:01:15.720 | info     |             UMD | Established firmware bundle version: 19.6.0 (topology_discovery.cpp:574)"
+          ],
+          "erisc_health": "unknown",
+          "eth_heartbeat_health": "unknown",
+          "per_core_versions": [],
+          "reported_versions": [],
+          "truncated": false
+        },
+        "observed_qsfp": [
+          {
+            "channel": 4,
+            "chip": 1,
+            "core": "0-4",
+            "peer": 0,
+            "peer_core": "0-4",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 5,
+            "chip": 1,
+            "core": "0-5",
+            "peer": 0,
+            "peer_core": "0-5",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 6,
+            "chip": 1,
+            "core": "0-6",
+            "peer": 0,
+            "peer_core": "0-6",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 7,
+            "chip": 1,
+            "core": "0-7",
+            "peer": 0,
+            "peer_core": "0-7",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 8,
+            "chip": 1,
+            "core": "0-8",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 9,
+            "chip": 1,
+            "core": "0-9",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 10,
+            "chip": 1,
+            "core": "0-10",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 11,
+            "chip": 1,
+            "core": "0-11",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 4,
+            "chip": 0,
+            "core": "0-4",
+            "peer": 1,
+            "peer_core": "0-4",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 5,
+            "chip": 0,
+            "core": "0-5",
+            "peer": 1,
+            "peer_core": "0-5",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 6,
+            "chip": 0,
+            "core": "0-6",
+            "peer": 1,
+            "peer_core": "0-6",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 7,
+            "chip": 0,
+            "core": "0-7",
+            "peer": 1,
+            "peer_core": "0-7",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 8,
+            "chip": 0,
+            "core": "0-8",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 9,
+            "chip": 0,
+            "core": "0-9",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 10,
+            "chip": 0,
+            "core": "0-10",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 11,
+            "chip": 0,
+            "core": "0-11",
+            "state": "DOWN/unconnected"
+          }
+        ],
+        "packet_observation": null,
+        "phase": "A",
+        "reason": "accepted",
+        "schema": "issue30-verdict-v3",
+        "scope": "one discovery",
+        "topology": {
+          "hypothesis": "H1",
+          "outcome": "accepted",
+          "reason": "accepted"
+        },
+        "verdict": "accepted_discovery",
+        "xml_present": true
+      },
+      "warnings_inspection": [
+        "2026-11-29 14:01:15.777 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 1 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 139870720790784) (cpuset_lib.cpp:440)",
+        "2026-11-29 14:01:15.777 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 1 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 14:01:15.777 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 0 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 139870720790784) (cpuset_lib.cpp:440)",
+        "2026-11-29 14:01:15.777 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 0 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 8 core 0-8 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 9 core 0-9 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 10 core 0-10 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 11 core 0-11 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 8 core 0-8 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 9 core 0-9 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 10 core 0-10 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 14:01:15.996 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 11 core 0-11 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)"
+      ]
+    },
+    "B": {
+      "attempt": "issue199-b4-l0-watcher-20261129-issue207-v1",
+      "capture_clock": {
+        "attempt": "issue199-b4-l0-watcher-20261129-issue207-v1",
+        "create_monotonic": 48439.938966731,
+        "create_wall": 1795960989.9949744,
+        "end_monotonic": 48466.161399919,
+        "end_wall": 1795961016.2174098,
+        "launch_monotonic": 48439.95963102,
+        "launch_wall": 1795960990.0156388,
+        "schema": "issue30-capture-clock-v1",
+        "start_monotonic": 48439.918922394,
+        "start_wall": 1795960989.9749312
+      },
+      "control_deviation": "Helper only recognized whole-card unresponsive/not-responding text before postflight; it did not stop on the native Ethernet-core timeout. One postflight snapshot was therefore taken before idle1350 refusal. No further hardware operation followed. This deviation is retained, not repaired or excused.",
+      "critical_inspection": [
+        "2026-11-29 14:03:35.802 | critical |           Metal | Device 0: Virtual core 24-25, Port status: 0x1, Retrain count: 0x0, Rx link up: 0x1, Train status: 0x2, PCS status: 0x1, SerDes reset status: 0x0, Postcode: 0xc0dea000, ERISC0 reset PC: 0x3594, ERISC1 reset PC: 0x9330, RISC soft reset: 0x0, Heartbeat start: 0xdcbaffc0, Heartbeat end: 0xdcbaffc0, Heartbeat changed: false (llrt.cpp:343)",
+        "2026-11-29 14:03:35.802 | critical |          Always | TT_THROW: Device 0: Timed out while waiting for active ethernet core 24-25 to become active again. Try resetting the board. Minimum tt-firmware version is 18.10.0 (assert.hpp:104)"
+      ],
+      "echo_identities": [
+        {
+          "directory": "cache/tt-metal-cache7394061245831188638/kernels/echo/17130214059818030882/brisc",
+          "role": 1
+        },
+        {
+          "directory": "cache/tt-metal-cache7394061245831188638/kernels/echo/1852799739625410686/brisc",
+          "role": 0
+        }
+      ],
+      "execution": {
+        "attempt": "issue199-b4-l0-watcher-20261129-issue207-v1",
+        "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
+        "client_exit": 134,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": false,
+        "elapsed_seconds": 26.24247752500378,
+        "exit": 134,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "freshness_oldest_seconds": {
+        "create_wall": 23.187617301940918,
+        "launch_wall": 23.208281755447388,
+        "start_wall": 23.167574167251587
+      },
+      "generated_inventory_passed": true,
+      "health": {
+        "after": {
+          "cards": [
+            {
+              "aiclk_mhz": 1350,
+              "arc_heartbeat": 80805,
+              "dram_status": true,
+              "raw_ddr_status": "0x5555",
+              "serial": "000004033191411c",
+              "uncorrectable_errors": 0
+            },
+            {
+              "aiclk_mhz": 1350,
+              "arc_heartbeat": 80809,
+              "dram_status": true,
+              "raw_ddr_status": "0x5555",
+              "serial": "0000040331914124",
+              "uncorrectable_errors": 0
+            }
+          ],
+          "complete": false,
+          "raw_snapshot_count": 1,
+          "reason": "first snapshot idle AICLK1350; remaining four not read; no telemetry after STOP"
+        },
+        "before": {
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80722,
+                "second": 80758
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 56.8,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 80727,
+                "second": 80763
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "{path}",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 60.0,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "complete": true,
+          "minimum_raw_spacing": 5.4628520011901855,
+          "raw_snapshot_count": 5,
+          "readings": [
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80722,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80727,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960966.807357,
+              "raw_sha256": "a81da7ab33066a2275c9b50963f6b5ea26656bc604446484f83baa9b3c6d3fa5",
+              "reported_monotonic_seconds": 48416.812348437
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80731,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80736,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960972.280476,
+              "raw_sha256": "b87d5a161b7f31f85de91ac79c69cb2f6888684a72a4abd86a9582956fd3a6d1",
+              "reported_monotonic_seconds": 48422.279332427
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80740,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80745,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960977.746314,
+              "raw_sha256": "fb87face16bc73f8e6191f88361ac53e238372d261f31a03f4628ba13e8e12bd",
+              "reported_monotonic_seconds": 48427.745986082
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80749,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80754,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960983.212696,
+              "raw_sha256": "955b51e6b415b40fad0e3c78491f28f33ff15d09bfe59991683f26765323081e",
+              "reported_monotonic_seconds": 48433.212625691
+            },
+            {
+              "cards": [
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80758,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "000004033191411c",
+                  "uncorrectable_errors": 0
+                },
+                {
+                  "aiclk_mhz": 800,
+                  "arc_heartbeat": 80763,
+                  "dram_status": true,
+                  "raw_ddr_status": "0x5555",
+                  "serial": "0000040331914124",
+                  "uncorrectable_errors": 0
+                }
+              ],
+              "monotonic_seconds": 1795960988.675548,
+              "raw_sha256": "89d12c397cc5b9f71d10c53fc2e9d45dea5ba61092007a596c84ae7bc1c1e3ea",
+              "reported_monotonic_seconds": 48438.679701484
+            }
+          ]
+        }
+      },
+      "host": {
+        "immediately-before": {
+          "boot_sha256": "adf5c7fde330040dde8d294a32e1ff93dda99262e68c371d5cf9a2c8600df264",
+          "competing": [],
+          "daemon_and_cli_containers": 0,
+          "free_1g": 6,
+          "idle_fraction": 0.9995454545454545,
+          "kmd": "2.12.0",
+          "total_1g": 8
+        },
+        "initial": {
+          "boot_sha256": "adf5c7fde330040dde8d294a32e1ff93dda99262e68c371d5cf9a2c8600df264",
+          "competing": [],
+          "daemon_and_cli_containers": 0,
+          "free_1g": 6,
+          "idle_fraction": 0.9972714870395635,
+          "kmd": "2.12.0",
+          "total_1g": 8
+        }
+      },
+      "jit": {
+        "both_compile_before_launch": "precommitted jit_sequence.hpp/host.cpp callback ordering; no separate runtime milestone timestamps",
+        "both_echo_objects_present": true,
+        "fixture_seconds": 5.421,
+        "pure_jit_duration_seconds": null,
+        "stats": "0/34 hits;0 cached;5 build-once dedup;0 merged artifacts/genfiles;2 TelemetryTokens",
+        "teardown_critical_wait_after_watcher_detach_seconds": 20.003,
+        "testcase_compile_launch_wait_read_publish_seconds": 1.118,
+        "testcase_scope": "Not pure JIT, not RTT; initialization and20s teardown wait excluded"
+      },
+      "milestones_inspection": [
+        "2026-11-29 14:03:10.377 | info     |          Device | Opening user mode device driver (tt_cluster.cpp:228)",
+        "2026-11-29 14:03:11.266 | info     |       LLRuntime | Watcher attached device 0 (watcher_server.cpp:132)",
+        "2026-11-29 14:03:11.266 | info     |       LLRuntime | Watcher attached device 1 (watcher_server.cpp:132)",
+        "2026-11-29 14:03:11.276 | info     |           Metal | Initializing Fabric (fabric_firmware_initializer.cpp:296)",
+        "2026-11-29 14:03:13.201 | info     |           Metal | Fabric initialized on Device 0 (device.cpp:548)",
+        "2026-11-29 14:03:13.202 | info     |           Metal | Fabric initialized on Device 1 (device.cpp:548)",
+        "2026-11-29 14:03:13.202 | info     |           Metal | Fabric initialized on 2 devices (fabric_firmware_initializer.cpp:444)",
+        "2026-11-29 14:03:13.202 | info     |           Metal | Fabric Initialized with config FabricConfig::FABRIC_1D (fabric_firmware_initializer.cpp:313)",
+        "[ RUN      ] Issue199Fabric.TestEchoRTT",
+        "[       OK ] Issue199Fabric.TestEchoRTT (1118 ms)",
+        "2026-11-29 14:03:15.798 | info     |    BuildKernels | JIT cache stats: 0/34 hits (0.0%) [0 cached, 5 build-once dedup, 0 merged artifacts, 0 merged genfiles] (build_cache_telemetry.cpp:207)",
+        "2026-11-29 14:03:15.798 | info     |    BuildKernels | JIT telemetry: 2 registered TelemetryTokens (build_cache_telemetry.cpp:230)",
+        "2026-11-29 14:03:15.799 | info     |       LLRuntime | Watcher detached device 0 (watcher_server.cpp:190)",
+        "2026-11-29 14:03:15.799 | info     |       LLRuntime | Watcher detached device 1 (watcher_server.cpp:190)",
+        "2026-11-29 14:03:35.802 | critical |           Metal | Device 0: Virtual core 24-25, Port status: 0x1, Retrain count: 0x0, Rx link up: 0x1, Train status: 0x2, PCS status: 0x1, SerDes reset status: 0x0, Postcode: 0xc0dea000, ERISC0 reset PC: 0x3594, ERISC1 reset PC: 0x9330, RISC soft reset: 0x0, Heartbeat start: 0xdcbaffc0, Heartbeat end: 0xdcbaffc0, Heartbeat changed: false (llrt.cpp:343)",
+        "2026-11-29 14:03:35.802 | critical |          Always | TT_THROW: Device 0: Timed out while waiting for active ethernet core 24-25 to become active again. Try resetting the board. Minimum tt-firmware version is 18.10.0 (assert.hpp:104)"
+      ],
+      "native_xml_sha256": "f1ad99336422310f11debae6cbd0bcd2743013b11f179a05b7da321d67a0d922",
+      "raw_interpretation": {
+        "api_aiclk_mhz": {
+          "after": [
+            1350,
+            1350
+          ],
+          "before": [
+            1350,
+            1350
+          ]
+        },
+        "attempt": "issue199-b4-l0-watcher-20261129-issue207-v1",
+        "counter_domain": "aiclk-low32-software-wrap-v1",
+        "eligible_for_admission": false,
+        "frequency_calibrated": false,
+        "frequency_uncertainty": "unbounded between observations; no interval-bound in-run trace; ticks only",
+        "max_ticks": 17513,
+        "median_ticks": 17400.0,
+        "min_ticks": 17313,
+        "one_way": null,
+        "overhead_summary_ticks": [
+          {
+            "max": 19,
+            "median": 18.0,
+            "min": 18
+          },
+          {
+            "max": 19,
+            "median": 18.0,
+            "min": 18
+          }
+        ],
+        "overhead_ticks": [
+          [
+            19,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18
+          ],
+          [
+            19,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18
+          ]
+        ],
+        "p95_ticks": 17513,
+        "rtt_ticks": [
+          17355,
+          17428,
+          17406,
+          17439,
+          17318,
+          17400,
+          17479,
+          17313,
+          17390,
+          17355,
+          17513,
+          17476,
+          17348,
+          17348,
+          17400,
+          17434
+        ],
+        "sample_count": 16,
+        "schema": "issue199-interpretation-v1",
+        "scope": "raw-table interpretation only; live provenance, Watcher and health required",
+        "time_conversion": null,
+        "warmup_ticks": [
+          18126,
+          17462
+        ]
+      },
+      "raw_scope": "Diagnostic raw-table interpretation only; NOT an accepted/live-validated RTT measurement",
+      "sequence_tables": [
+        {
+          "completed_reported": 18,
+          "content_errors_reported": 0,
+          "final_payload_words": [
+            427959350,
+            2276810127,
+            636278596,
+            3273935133,
+            1633665746,
+            244794539,
+            2899246688,
+            1241935929,
+            3896109566,
+            2524013495,
+            933815564,
+            3588234949,
+            1931186330,
+            290654803,
+            3196750888,
+            1556219361
+          ],
+          "payload_scope": "Kernel checks all16 words per exchange; only final sequence payload is retained, not18 raw packet payload captures",
+          "received_reported": 18,
+          "role": 0,
+          "rows": [
+            {
+              "local_elapsed_ticks": 18126,
+              "rx": 2161288655,
+              "sequence": 1,
+              "tx0": 2161270529,
+              "tx_credit": 2161270589,
+              "tx_submit": 2161275096,
+              "warmup": true
+            },
+            {
+              "local_elapsed_ticks": 17462,
+              "rx": 2161306291,
+              "sequence": 2,
+              "tx0": 2161288829,
+              "tx_credit": 2161288873,
+              "tx_submit": 2161293380,
+              "warmup": true
+            },
+            {
+              "local_elapsed_ticks": 17355,
+              "rx": 2161323811,
+              "sequence": 3,
+              "tx0": 2161306456,
+              "tx_credit": 2161306500,
+              "tx_submit": 2161310984,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17428,
+              "rx": 2161341403,
+              "sequence": 4,
+              "tx0": 2161323975,
+              "tx_credit": 2161324019,
+              "tx_submit": 2161328497,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17406,
+              "rx": 2161358973,
+              "sequence": 5,
+              "tx0": 2161341567,
+              "tx_credit": 2161341611,
+              "tx_submit": 2161346102,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17439,
+              "rx": 2161376576,
+              "sequence": 6,
+              "tx0": 2161359137,
+              "tx_credit": 2161359181,
+              "tx_submit": 2161363670,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17318,
+              "rx": 2161394059,
+              "sequence": 7,
+              "tx0": 2161376741,
+              "tx_credit": 2161376785,
+              "tx_submit": 2161381272,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17400,
+              "rx": 2161411623,
+              "sequence": 8,
+              "tx0": 2161394223,
+              "tx_credit": 2161394267,
+              "tx_submit": 2161398754,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17479,
+              "rx": 2161429266,
+              "sequence": 9,
+              "tx0": 2161411787,
+              "tx_credit": 2161411831,
+              "tx_submit": 2161416322,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17313,
+              "rx": 2161446743,
+              "sequence": 10,
+              "tx0": 2161429430,
+              "tx_credit": 2161429474,
+              "tx_submit": 2161433954,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17390,
+              "rx": 2161464297,
+              "sequence": 11,
+              "tx0": 2161446907,
+              "tx_credit": 2161446951,
+              "tx_submit": 2161451429,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17355,
+              "rx": 2161481816,
+              "sequence": 12,
+              "tx0": 2161464461,
+              "tx_credit": 2161464505,
+              "tx_submit": 2161468989,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17513,
+              "rx": 2161499493,
+              "sequence": 13,
+              "tx0": 2161481980,
+              "tx_credit": 2161482024,
+              "tx_submit": 2161486509,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17476,
+              "rx": 2161517134,
+              "sequence": 14,
+              "tx0": 2161499658,
+              "tx_credit": 2161499702,
+              "tx_submit": 2161504190,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17348,
+              "rx": 2161534646,
+              "sequence": 15,
+              "tx0": 2161517298,
+              "tx_credit": 2161517342,
+              "tx_submit": 2161521820,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17348,
+              "rx": 2161552158,
+              "sequence": 16,
+              "tx0": 2161534810,
+              "tx_credit": 2161534854,
+              "tx_submit": 2161539330,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17400,
+              "rx": 2161569723,
+              "sequence": 17,
+              "tx0": 2161552323,
+              "tx_credit": 2161552367,
+              "tx_submit": 2161556859,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 17434,
+              "rx": 2161587321,
+              "sequence": 18,
+              "tx0": 2161569887,
+              "tx_credit": 2161569931,
+              "tx_submit": 2161574415,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "completed_reported": 18,
+          "content_errors_reported": 0,
+          "final_payload_words": [
+            427959350,
+            2276810127,
+            636278596,
+            3273935133,
+            1633665746,
+            244794539,
+            2899246688,
+            1241935929,
+            3896109566,
+            2524013495,
+            933815564,
+            3588234949,
+            1931186330,
+            290654803,
+            3196750888,
+            1556219361
+          ],
+          "payload_scope": "Kernel checks all16 words per exchange; only final sequence payload is retained, not18 raw packet payload captures",
+          "received_reported": 18,
+          "role": 1,
+          "rows": [
+            {
+              "local_elapsed_ticks": 4625,
+              "rx": 2265863499,
+              "sequence": 1,
+              "tx0": 2265858874,
+              "tx_credit": 2265858933,
+              "tx_submit": 2265863456,
+              "warmup": true
+            },
+            {
+              "local_elapsed_ticks": 4580,
+              "rx": 2265881394,
+              "sequence": 2,
+              "tx0": 2265876814,
+              "tx_credit": 2265876857,
+              "tx_submit": 2265881362,
+              "warmup": true
+            },
+            {
+              "local_elapsed_ticks": 4561,
+              "rx": 2265898908,
+              "sequence": 3,
+              "tx0": 2265894347,
+              "tx_credit": 2265894390,
+              "tx_submit": 2265898876,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4560,
+              "rx": 2265916461,
+              "sequence": 4,
+              "tx0": 2265911901,
+              "tx_credit": 2265911944,
+              "tx_submit": 2265916429,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4562,
+              "rx": 2265934092,
+              "sequence": 5,
+              "tx0": 2265929530,
+              "tx_credit": 2265929573,
+              "tx_submit": 2265934060,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4555,
+              "rx": 2265951641,
+              "sequence": 6,
+              "tx0": 2265947086,
+              "tx_credit": 2265947129,
+              "tx_submit": 2265951609,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4560,
+              "rx": 2265969233,
+              "sequence": 7,
+              "tx0": 2265964673,
+              "tx_credit": 2265964716,
+              "tx_submit": 2265969201,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4548,
+              "rx": 2265986714,
+              "sequence": 8,
+              "tx0": 2265982166,
+              "tx_credit": 2265982209,
+              "tx_submit": 2265986682,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4554,
+              "rx": 2266004345,
+              "sequence": 9,
+              "tx0": 2265999791,
+              "tx_credit": 2265999835,
+              "tx_submit": 2266004313,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4556,
+              "rx": 2266021897,
+              "sequence": 10,
+              "tx0": 2266017341,
+              "tx_credit": 2266017384,
+              "tx_submit": 2266021865,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4551,
+              "rx": 2266039438,
+              "sequence": 11,
+              "tx0": 2266034887,
+              "tx_credit": 2266034930,
+              "tx_submit": 2266039406,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4553,
+              "rx": 2266056958,
+              "sequence": 12,
+              "tx0": 2266052405,
+              "tx_credit": 2266052448,
+              "tx_submit": 2266056926,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4562,
+              "rx": 2266074549,
+              "sequence": 13,
+              "tx0": 2266069987,
+              "tx_credit": 2266070030,
+              "tx_submit": 2266074517,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4552,
+              "rx": 2266092251,
+              "sequence": 14,
+              "tx0": 2266087699,
+              "tx_credit": 2266087742,
+              "tx_submit": 2266092219,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4551,
+              "rx": 2266109792,
+              "sequence": 15,
+              "tx0": 2266105241,
+              "tx_credit": 2266105284,
+              "tx_submit": 2266109760,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4565,
+              "rx": 2266127324,
+              "sequence": 16,
+              "tx0": 2266122759,
+              "tx_credit": 2266122802,
+              "tx_submit": 2266127292,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4559,
+              "rx": 2266144835,
+              "sequence": 17,
+              "tx0": 2266140276,
+              "tx_credit": 2266140319,
+              "tx_submit": 2266144803,
+              "warmup": false
+            },
+            {
+              "local_elapsed_ticks": 4547,
+              "rx": 2266162395,
+              "sequence": 18,
+              "tx0": 2266157848,
+              "tx_credit": 2266157891,
+              "tx_submit": 2266162363,
+              "warmup": false
+            }
+          ]
+        }
+      ],
+      "stderr_inspection": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  TT_THROW @ {path}:590: tt::exception\ninfo:\nDevice 0: Timed out while waiting for active ethernet core 24-25 to become active again. Try resetting the board. Minimum tt-firmware version is 18.10.0\nbacktrace:\n --- {path}(+0xb77ff9) [0x7b855b6bcff9]\n --- tt::llrt::internal_::return_to_base_firmware_and_wait_for_heartbeat(int, tt::xy_pair const&, int)\n --- tt::tt_metal::RiscFirmwareInitializer::assert_active_ethernet_cores_to_reset(int)\n --- tt::tt_metal::RiscFirmwareInitializer::teardown(std::unordered_set<tt::tt_metal::InitializerKey, std::hash<tt::tt_metal::InitializerKey>, std::equal_to<tt::tt_metal::InitializerKey>, std::allocator<tt::tt_metal::InitializerKey> >&)\n --- tt::tt_metal::MetalContext::teardown()\n --- tt::tt_metal::MetalContext::~MetalContext()\n --- tt::tt_metal::MetalContext::destroy_instance(bool, ttsl::StrongType<int, tt::tt_metal::ContextIdTag>)\n --- tt::tt_metal::MetalContext::destroy_all_instances(bool)\n --- {path}(+0x47a76) [0x7b855a0eba76]\n --- {path}(+0x47bbe) [0x7b855a0ebbbe]\n --- {path}(+0x2a1d1) [0x7b855a0ce1d1]\n --- {path}(__libc_start_main+0x8b) [0x7b855a0ce28b]\n --- {path}(+0x2c4e5) [0x60fcaf1204e5]\n\n[{container-host}:00007] *** Process received signal ***\n[{container-host}:00007] Signal: Aborted (6)\n[{container-host}:00007] Signal code:  (-6)\n[{container-host}:00007] [ 0] {path}(+0x45330)[0x7b855a0e9330]\n[{container-host}:00007] [ 1] {path}(pthread_kill+0x11c)[0x7b855a142c0c]\n[{container-host}:00007] [ 2] {path}(gsignal+0x1e)[0x7b855a0e927e]\n[{container-host}:00007] [ 3] {path}(abort+0xdf)[0x7b855a0cc8ff]\n[{container-host}:00007] [ 4] {path}(+0xac2b5)[0x7b855a47b2b5]\n[{container-host}:00007] [ 5] {path}(+0xc31ea)[0x7b855a4921ea]\n[{container-host}:00007] [ 6] {path}(_ZSt10unexpectedv+0x0)[0x7b855a47acac]\n[{container-host}:00007] [ 7] {path}(+0x6a137b)[0x7b855b1e637b]\n[{container-host}:00007] [ 8] {path}(+0xa9a19e)[0x7b855b5df19e]\n[{container-host}:00007] [ 9] {path}(_ZN2tt8tt_metal12MetalContext16destroy_instanceEbN4ttsl10StrongTypeIiNS0_12ContextIdTagEEE+0x86)[0x7b855b5de836]\n[{container-host}:00007] [10] {path}(_ZN2tt8tt_metal12MetalContext21destroy_all_instancesEb+0xa)[0x7b855b5de90a]\n[{container-host}:00007] [11] {path}(+0x47a76)[0x7b855a0eba76]\n[{container-host}:00007] [12] {path}(+0x47bbe)[0x7b855a0ebbbe]\n[{container-host}:00007] [13] {path}(+0x2a1d1)[0x7b855a0ce1d1]\n[{container-host}:00007] [14] {path}(__libc_start_main+0x8b)[0x7b855a0ce28b]\n[{container-host}:00007] [15] {path}(+0x2c4e5)[0x60fcaf1204e5]\n[{container-host}:00007] *** End of error message ***\ntimeout: the monitored command dumped core\n",
+      "verdict": {
+        "accepted": false,
+        "live_judge_not_run": "No fabricated after.json/review; mandatory five-snapshot postflight absent",
+        "raw_result_sha256": "8e4a8104c6892c6f2fc94f19108557b55072af45b89983169084b23ee277820f",
+        "reason": "execution134 + teardown critical + incomplete/failed idle postflight"
+      },
+      "warnings_inspection": [
+        "2026-11-29 14:03:10.441 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 1 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 135812662972672) (cpuset_lib.cpp:440)",
+        "2026-11-29 14:03:10.441 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 1 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 14:03:10.442 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 0 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 135812662972672) (cpuset_lib.cpp:440)",
+        "2026-11-29 14:03:10.442 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 0 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 14:03:10.620 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=1 (bus_id=0x9) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 14:03:10.620 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=0 (bus_id=0x6) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 14:03:10.620 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=1 (bus_id=0x9) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 14:03:10.620 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=0 (bus_id=0x6) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 14:03:11.267 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 14:03:11.267 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 14:03:11.273 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 14:03:11.276 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 14:03:15.792 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 14:03:15.793 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)"
+      ],
+      "watcher": {
+        "scan": {
+          "dump_count": 5,
+          "fresh": true,
+          "scan_passed": true,
+          "scope": "fresh suffix or rewritten file after execution start; owner inspection still required"
+        },
+        "scope": "application/init log until detach; does not negate later teardown critical failure",
+        "sha256": "30143be5c2e9cd437f464992dfd80194b164e478ffd30b0c0145e464e977ddd6"
+      },
+      "words_headers": [
+        [
+          429834241,
+          2,
+          0,
+          1,
+          18,
+          0,
+          18,
+          16
+        ],
+        [
+          429834241,
+          2,
+          1,
+          1,
+          18,
+          0,
+          18,
+          16
+        ]
+      ]
+    }
+  },
+  "private_archive": {
+    "bytes": 850707457,
+    "format": "Private PAX gzip preserving original paths/links; not publication archive",
+    "sha256": "6da6a25ecfb36b56772d96afa71cb8876efd5b9aa9dc417b77175743a8e95f14"
+  },
+  "proof": "compile-proof-v9.json",
+  "public_copy_policy": "Inspection derivative only; absolute paths/container hostnames normalized; telemetry host_info removed; boot hashed. Original admission inputs remain private and unchanged.",
+  "receipt": "receipt-v20.json",
+  "schema": "issue207-run-record-v1",
+  "time_conversion": null
+}

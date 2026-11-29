@@ -505,6 +505,24 @@ are mandatory. This is a source/CPU/compile correction, not a new RTT measuremen
 run authorization or resolution of numerical B4, B5/B6. The historical #205
 attempt and its records remain unchanged.
 
+**Owner-approved #207 follow-up,2026-11-29 at009639f:** fresh A accepted H1.
+The one B4-L0 produced both18-row raw tables and16 diagnostic RTTs
+(min/median/max17313/17400/17513 ticks), with32 overhead pairs/card
+(18/18/19 ticks) and API AICLK1350 before/after. No fixed-frequency conversion,
+overhead subtraction or RTT/2. Both echo identities share the expected single
+parent root, and5 fresh Watcher dumps scan clean until detach. However the
+SDK's teardown then timed out waiting for device0 Ethernet core24-25 heartbeat
+recovery and aborted134. Container terminated/removed within26.243s. The helper
+missed this wording in its early unresponsive check and took one postflight
+snapshot before stopping on idle1350!=800. That snapshot has DRAMtrue/raw0x5555,
+uncorrectables0;the remaining4 reads and completed postflight are absent.
+No further board operation,reset or retry followed. This is **not an accepted
+RTT/health result**, notwithstanding native PASS and parseable raw diagnostics.
+See the [run record](measurements/2026-11-29-issue207-a-b4-l0/README.md),including
+the stop-handling limitation. Both approvals are consumed;next work is board-free
+teardown/stop-path investigation,with recovery or another run owner-only.
+Accepted numerical B4/jitter,B5/B6 and physical attribution remain open.
+
 ---
 
 ## 4. Probes
