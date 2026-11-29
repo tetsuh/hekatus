@@ -56,7 +56,7 @@ def _raw_words(data, role):
         raise ValueError(INVENTORY_REASON)
     if any(type(x) is not int or not 0 <= x < 1 << 32 for x in data):
         raise ValueError("rtt_word")
-    if data[:3] != [MAGIC, 1, role] or data[7] != 16:
+    if data[:3] != [MAGIC, 2, role] or data[7] != 16:
         raise ValueError("rtt_header")
     if data[3] != 1 or data[5] != 0:
         raise ValueError("rtt_status")
@@ -91,11 +91,14 @@ def validate_result(value, identity):
     if value["schema"] != "issue120-native-result-v1" or value["attempt_identity"] != identity:
         raise ValueError("rtt_attempt")
     raw = value["result"]
-    formats.fields(raw, ("schema", "clock_mhz", "channels", "nodes", "workers", "words"), reason="rtt_schema")
-    if raw["schema"] != "issue199-raw-v1":
+    formats.fields(raw, ("schema", "clock_mhz", "clock_mhz_after", "channels", "nodes", "workers", "words"), reason="rtt_schema")
+    if raw["schema"] != "issue199-raw-v2":
         raise ValueError("rtt_schema")
-    if not formats.equal(raw["clock_mhz"], [800, 800]):
-        raise ValueError("rtt_clock")
+    for field in ("clock_mhz", "clock_mhz_after"):
+        clocks = raw[field]
+        if (type(clocks) is not list or len(clocks) != 2
+                or any(type(x) is not int or not 0 < x < 1 << 32 for x in clocks)):
+            raise ValueError("rtt_clock")
     _route(raw)
     data = raw["words"]
     if type(data) is not list or len(data) != 2:
@@ -111,6 +114,10 @@ def validate_result(value, identity):
             "overhead_ticks": [first_overhead, second_overhead],
             "overhead_summary_ticks": [overhead_summary(values) for values in (first_overhead, second_overhead)],
             "one_way": None, "frequency_calibrated": False,
+            "counter_domain": "aiclk-low32-software-wrap-v1",
+            "api_aiclk_mhz": {"before": raw["clock_mhz"], "after": raw["clock_mhz_after"]},
+            "time_conversion": None,
+            "frequency_uncertainty": "unbounded between observations; no interval-bound in-run trace; ticks only",
             "eligible_for_admission": False,
             "scope": "raw-table interpretation only; live provenance, Watcher and health required"}
 

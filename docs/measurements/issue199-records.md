@@ -12,22 +12,26 @@ Exclusive/no-follow staging, file sync, no-replace rename and directory sync are
 mandatory; partial temporary bytes never count as a result. Streams are not a
 result transport. The outer envelope remains `issue120-native-result-v1`, with
 exactly schema, attempt_identity and result; the inner result is
-`issue199-raw-v1` with exactly:
+`issue199-raw-v2` with exactly (raw-v1 is historical, not silently upgraded):
 
 - schema;
-- clock_mhz: two exact integer800 observations, not floats or calibration;
+- clock_mhz: two positive exact integer API AICLK observations before compilation;
+- clock_mhz_after: two positive exact integer API observations after completion;
+  neither vector is required to equal800/1350 or interpreted as calibration;
 - channels: the two selected physical Ethernet channels, each4..7;
 - nodes: two [mesh, chip] fabric node pairs;
 - workers: two [logical_x, logical_y, virtual_x, virtual_y] coordinate rows;
 - words: exactly two arrays of314 exact unsigned uint32 words, role0 then role1.
 
-Both counter halves remain raw. No timestamp or status field is parsed from
+Both stored counter halves are software-extended low32 values, not low/high
+register reads. The extension follows Issue120; status6 refuses an observed
+half-range sampling ambiguity. A whole missed wrap is not reconstructible. No timestamp or status field is parsed from
 stdout. Both role tables are necessary even if the outer XML succeeds.
 
 | Word offset | Meaning |
 | --- | --- |
-|0..2|magic0x199ec001, version1, role0/1|
-|3|status:0 incomplete,1 completed,2 credit timeout,3 receive timeout,4 sequence jump,5 content mismatch|
+|0..2|magic0x199ec001, version2, role0/1|
+|3|status:0 incomplete,1 completed,2 credit timeout,3 receive/flush timeout,4 sequence jump,5 content mismatch,6 clock ambiguity|
 |4..7|completed exchanges, error count, final receive completion counter, payload word count16|
 |8..135|32 pairs of [begin_lo,begin_hi,end_lo,end_hi] adjacent timestamp reads|
 |136..297|18 rows: sequence and four [lo,hi] timestamps (TX0,credit,submit,RX/done)|
@@ -54,7 +58,9 @@ It has no input-path override; traversal identities, symlinks and escaped roots
 refuse before reading. It reports16 RTTs, min/median/nearest-rank p95/max, two
 warmups and both overhead arrays plus a min/median/max object per card under
 `overhead_summary_ticks`. No summary is subtracted from RTT. It always reports
-eligible_for_admission=false, one_way=null and frequency_calibrated=false.
+eligible_for_admission=false, one_way=null, frequency_calibrated=false,
+time_conversion=null and both vectors in api_aiclk_mhz. Frequency uncertainty
+between observations is unbounded; no nominal conversion is emitted.
 No bare-wire, calibrated nanosecond, host visibility or p99.9 claim is emitted.
 
 The separate `capture` entry requires external, exact-phase owner approval and
@@ -108,7 +114,7 @@ a previous invocation's cache prewarm, and outside RTT/worker receive deadlines.
 Build qualification verifies clean pinned T/UMD and all seven mounted dependency
 trees, then checks tracked bytes AND rejects extra/ignored files. Copy only
 verified inputs into separately readonly-mounted source/dependency snapshots;
-the harness snapshot is an explicit16-file allowlist, including the historical
+the harness snapshot is an explicit17-file allowlist, including the historical
 compile support archives. No original include root, Git metadata or unused
 Gitlink content is used by the compiler. Recheck closure/bytes inside the sandbox
 before compilation, before host configure and after build. GoogleTest uses the

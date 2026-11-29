@@ -29,12 +29,15 @@ TEST_F(Issue199Fabric, TestEchoRTT) {
     std::array<tt_metal::Program, 2> programs = {tt_metal::CreateProgram(), tt_metal::CreateProgram()};
     const auto address = devices[0]->allocator()->get_base_allocator_addr(tt_metal::HalMemType::L1) + 45056;
     const uint32_t send = address, receive = address + 64, semaphore = address + 128, result = address + 160;
-    nlohmann::json raw = {{"schema", "issue199-raw-v1"}, {"clock_mhz", nlohmann::json::array()},
+    nlohmann::json raw = {{"schema", "issue199-raw-v2"}, {"clock_mhz", nlohmann::json::array()},
+                         {"clock_mhz_after", nlohmann::json::array()},
                          {"channels", nlohmann::json::array()}, {"nodes", nlohmann::json::array()},
                          {"workers", nlohmann::json::array()}, {"words", nlohmann::json::array()}};
     for (uint32_t role = 0; role < 2; ++role) {
         auto* device = devices[role]->get_devices()[0];
-        ASSERT_EQ(device->get_clock_rate_mhz(), 800);
+        // This API reads current AICLK telemetry; it is not a fixed-frequency clock.
+        const auto aiclk = device->get_clock_rate_mhz();
+        ASSERT_GT(aiclk, 0);
         ASSERT_EQ(devices[role]->allocator()->get_base_allocator_addr(tt_metal::HalMemType::L1) + 45056, address);
         ASSERT_LE(result + 314 * 4, device->l1_size_per_core());
         auto channels = plane.get_forwarding_eth_chans_to_chip(nodes[role], nodes[1 - role]);
@@ -54,7 +57,7 @@ TEST_F(Issue199Fabric, TestEchoRTT) {
         tt_metal::SetRuntimeArgs(program, kernel, cores[role], args);
         std::vector<uint32_t> zeros(40 + 314, 0);
         ASSERT_TRUE(tt_metal::detail::WriteToDeviceL1(device, cores[role], address, zeros));
-        raw["clock_mhz"].push_back(device->get_clock_rate_mhz());
+        raw["clock_mhz"].push_back(aiclk);
         raw["channels"].push_back(channel);
         raw["nodes"].push_back({*nodes[role].mesh_id, nodes[role].chip_id});
         raw["workers"].push_back({cores[role].x, cores[role].y, own.x, own.y});
@@ -64,6 +67,9 @@ TEST_F(Issue199Fabric, TestEchoRTT) {
         [&](unsigned role) { RunProgramNonblocking(devices[role], programs[role]); },
         [&](unsigned role) { WaitForSingleProgramDone(devices[role], programs[role]); });
     for (uint32_t role = 0; role < 2; ++role) {
+        const auto aiclk = devices[role]->get_devices()[0]->get_clock_rate_mhz();
+        ASSERT_GT(aiclk, 0);
+        raw["clock_mhz_after"].push_back(aiclk);
         std::vector<uint32_t> data;
         ASSERT_TRUE(tt_metal::detail::ReadFromDeviceL1(devices[role]->get_devices()[0], cores[role], result, 314 * 4, data));
         raw["words"].push_back(data);

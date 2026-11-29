@@ -14,7 +14,7 @@ def pair(value):
 
 
 def words(role=0, start=1000):
-    data = [m.MAGIC, 1, role, 1, 18, 0, 18, 16]
+    data = [m.MAGIC, 2, role, 1, 18, 0, 18, 16]
     for i in range(32):
         data += pair(start + i * 10) + pair(start + i * 10 + 3)
     for seq in range(1, 19):
@@ -26,7 +26,8 @@ def words(role=0, start=1000):
 
 def record():
     return {"schema": "issue120-native-result-v1", "attempt_identity": "issue199-test",
-            "result": {"schema": "issue199-raw-v1", "clock_mhz": [800, 800],
+            "result": {"schema": "issue199-raw-v2", "clock_mhz": [1350, 1350],
+                       "clock_mhz_after": [1350, 1343],
                        "channels": [4, 4], "nodes": [[0, 0], [0, 1]],
                        "workers": [[0, 0, 1, 2], [1, 0, 2, 2]],
                        "words": [words(), words(1)]}}

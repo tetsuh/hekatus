@@ -35,9 +35,13 @@ unchanged from #30. T paths below are immutable source references.
   official worker connection/header and echo pattern. Do not copy its truncated
   uint32 elapsed storage, post-send start boundary, tail-word-only completion,
   or infer one-way time by subtracting responder time.
-- `tt_metal/hw/inc/internal/tt-1xx/risc_common.h:245-251`: get_timestamp reads
-  the low register, latching the high register, then combines both into uint64.
-  Blackhole addresses are defined in `internal/tt-1xx/blackhole/tensix.h:228-229`.
+- `tt_metal/hw/inc/internal/tt-1xx/risc_common.h:245-255`: the documented
+  low/high latch read combines uint64, but Issue #12/#104's controlled evidence
+  establishes occasional +2^32 readings just after low wrap (PR #103, b0dec92).
+  A shared-latch interference mechanism remains a hypothesis, not proven silicon
+  behavior. Use only get_timestamp_32b() at253-255 and software extension.
+  Blackhole wall-register addresses are in
+  `internal/tt-1xx/blackhole/tensix.h:228-229` (L=base|0x1f0,H=base|0x1f8).
 - `tt_metal/fabric/hw/inc/edm_fabric/fabric_edm_packet_transmission.hpp:96-125,190-212`:
   fused payload write with flush=true flushes transaction IDs into the NoC
   pipeline before issuing the atomic notify. Pipeline/source flush is not by
@@ -48,16 +52,71 @@ unchanged from #30. T paths below are immutable source references.
 
 ### Clock and counter
 
-Store both words of every raw 64-bit counter; unsigned modular subtraction
-handles a wrap. Refuse any interval >=80,000,000 ticks (nominal 100 ms), zero
-RTT, decreasing within-sample offsets, duplicate sequences or incomplete rows.
-At nominal 800 MHz a tick is 1.25 ns; 32 bits wrap after 5.36870912 s, whereas
-64 bits wrap after about 730.7 years. No low-word-only extension is used.
-The host records get_clock_rate_mhz() for each card and requires 800; before/
-after telemetry must also say 800. These observations do not calibrate frequency
-or bound mid-run DVFS/drift. Primary results are ticks; any nominal conversion
-is explicitly labeled uncalibrated and is not a B6 calibration. Different card
-clocks are never assumed synchronized, including responder diagnostics.
+**Three distinct observations:** idle pre/post health telemetry remains subject
+to the existing800MHz admission rule; the initialized-device API reads current
+AICLK telemetry; the wall counter advances in the AICLK cycle domain. Neither
+an idle reading nor one API reading calibrates all exchange intervals.
+
+Pinned source chain (T above; U paths are relative to UMD commit above):
+
+- [T device.cpp:723](https://github.com/tenstorrent/tt-metal/blob/d9a68815f5fcf08a5bfbffb6f1f811823fba8edd/tt_metal/impl/device/device.cpp#L723)
+  delegates get_clock_rate_mhz() to Cluster::get_device_aiclk().
+- [T tt_cluster.cpp:739-747](https://github.com/tenstorrent/tt-metal/blob/d9a68815f5fcf08a5bfbffb6f1f811823fba8edd/tt_metal/llrt/tt_cluster.cpp#L739-L747)
+  delegates to the UMD chip get_clock(); simulator special cases are not silicon.
+- U `device/chip/local_chip.cpp:528` delegates to TTDevice;
+  [U blackhole_tt_device.cpp:224-230](https://github.com/tenstorrent/tt-umd/blob/bc77ac2f7382ffeb9fa5430055f0854d53979489/device/tt_device/blackhole_tt_device.cpp#L224-L230)
+  reads TelemetryTag::AICLK, throwing if unavailable. It is a current firmware
+  telemetry observation, not a nominal constant or an independent oscillator.
+- T `tt_metal/llrt/tt_cluster.cpp:473-479` sets init_device=true and starts UMD;
+  [U cluster.cpp:1026-1054](https://github.com/tenstorrent/tt-umd/blob/bc77ac2f7382ffeb9fa5430055f0854d53979489/device/cluster.cpp#L1026-L1054)
+  requests BUSY during initialization. U
+  `device/tt_device/blackhole_tt_device.cpp:234-253` sends AICLK_GO_BUSY (or
+  LONG_IDLE for idle); `device/api/umd/device/arch/blackhole_implementation.hpp:273-275`
+  defines busy1350 and idle800. This explains why idle800 and initialized1350
+  can coexist; it does not prove every light echo stays1350.
+- T `tt_metal/hw/inc/internal/tt-1xx/risc_common.h:245-255` and
+  `blackhole/tensix.h:228-229` identify the wall reads/registers, not an
+  AICLK-independent oscillator. The empirical frequency link is the existing
+  [budget Q1 cross-check](../budget.md#issue-121-q1-facts--tickhost-cross-check):
+  resident1350.000MHz gives host agreement+0.0642%; loaded1018..1350MHz,
+  mostly near1025, weighted1050.9139MHz gives+0.1310%. Its roughly2.24s sample
+  spacing and host setup/completion cost do not establish per-RTT calibration.
+  Issue #104's exact2^32 phase period at1.35GHz (3.1814572563s) independently
+  supports the active-clock interpretation. See design.md §12 for the controlled
+  low-word fix and the distinction between established defect and latch hypothesis.
+
+**New invariant:** raw-v2 retains two positive, exact integer API observations
+per card, before program compilation and after completion. No800/1350 equality
+is imposed on those API observations. The implementation emits ticks only,
+`time_conversion=null`, `frequency_calibrated=false`, both API vectors and an
+explicit unbounded-between-observations uncertainty statement. Missing, zero,
+negative, boolean, float or string clock observations refuse. Earlier raw-v1
+cannot be silently interpreted as this new instrument. No settings are changed.
+Issue #146's measured Doppler power regulation permits AICLK changes even for
+light work; a light echo is not proof of stable frequency.
+
+Any future time conversion needs run-bound raw before/during/after telemetry,
+API observations, time alignment/coverage and a declared frequency model. For a
+justified interval frequency envelope[fmin,fmax], delta/fmax..delta/fmin is only
+conditional on that envelope covering the actual interval; sampled extrema
+alone do not prove it. Left-held weighted conversion must state sample spacing,
+DVFS/interpolation/quantization and endpoint uncertainty; these are not calibrated
+B6 bounds. Without adequate interval evidence keep ticks, not nominal nanoseconds.
+
+**Read invariant:** extend uint32 low-word differences in software using the
+Issue120 Clock pattern (`issue120_production/device.hpp:7-17`,
+`issue120/q4_clock.hpp:9-26`). Store the resulting uint64 as two words; these
+are software-extended values, not direct raw64 register reads. Initialize before
+adjacent pairs and reinitialize after connection.open(), outside the exchange
+measurement epoch. Polling reads refresh extension; a delta>=2^31 marks ambiguity
+and status6 refuses. At an observed1350MHz, low32 wraps in3.1814572563s, not the
+old idle-based5.37s. One exchange is budgeted below80M ticks; that is a cycle
+budget, not100ms wall time. Refuse zero or >=80M intervals, unordered offsets,
+duplicate sequences and incomplete tables. Whole unobserved wraps cannot be
+inferred from low32 alone; frequent sampling between bounded poll operations is
+a necessary instrument assumption, not proved by an external40s watchdog.
+Synthetic0xfffffff8→0x00000008 verifies an exact16-tick delta across wrap.
+No cross-card synchronization or subtraction is assumed.
 
 ### Payload, route, cache and credit
 
@@ -97,13 +156,13 @@ cause a bounded stop; no deterministic launch-latency guarantee is asserted.
 
 ### Exact boundaries
 
-- TX0: initiating BRISC get_timestamp immediately before polling its local EDM
+- TX0: initiating BRISC software-extended low32 stamp immediately before polling its local EDM
   write-slot credit, after filling the complete sequence payload.
 - TX-credit: same clock immediately after credit is available, before issuing
   the payload/header APIs. TX-submit: immediately after those APIs return.
   These are worker enqueue boundaries, not PHY transmission or remote completion.
 - RX: local completion counter equals this sequence AND all 16 received words
-  match, then initiating BRISC takes get_timestamp. This includes polling and
+  match, then initiating BRISC takes a low32-extended stamp. This includes polling and
   byte validation, local NoC delivery, responder validation/turnaround, queue/
   credit/service effects and both fabric traversals.
 - RTT = unsigned RX - TX0 on the initiator only. Preserve TX0, TX-credit,
@@ -119,7 +178,7 @@ remain additionally bounded by the external 40/50/60 s watchdogs.
 
 ### Overhead, samples, statistics and predictions
 
-Within the same invocation each worker records 32 adjacent get_timestamp pairs
+Within the same invocation each worker records 32 adjacent low32-extended stamp pairs
 before connecting. Preserve all raw pairs; report their minimum/median/maximum
 as timestamp-read/harness baseline, not a calibrated correction. No subtraction
 of a median from an individual RTT. Compiler barriers surround timestamp reads.
@@ -132,7 +191,7 @@ retry. Accept only both full result tables, status, counts, monotonic sequences,
 zero content/drop/timeout evidence and final echoed bytes. Report all 16 RTTs,
 min/median/nearest-rank p95/max, sample count and overhead. No p99/p99.9 or tail
 bound from this small finite set. Maximum is observed maximum, not a guarantee.
-Sampling quantization is at least one nominal tick per endpoint; read/poll/
+Sampling quantization is at least one cycle-domain tick per endpoint; read/poll/
 validation overhead, clock stability and Watcher perturbation are unresolved,
 so no claimed total uncertainty bound or physical attribution is justified.
 
@@ -152,7 +211,7 @@ Host build uses the official fixture and pinned library. Before any compilation,
 require clean pinned TT-Metal/UMD and all seven mounted dependency trees, including
 GoogleTest at b796f7d44681514f58a683a3a71ff17c94edb0c1. Verify tracked blobs AND
 reject extra files, including ignored headers. Build only from separately mounted
-readonly snapshots containing those verified trees and an explicit16-file harness/
+readonly snapshots containing those verified trees and an explicit17-file harness/
 support-input list. Original include roots, Git metadata and unused gitlinks are
 not exposed to compilation. Recheck snapshot closure/bytes inside the sandbox,
 at host configure and after build. An ignored root fabric_fixture.hpp or edited
@@ -175,27 +234,12 @@ Coherent role deletion refuses even after all enclosing hashes are rebound.
 Overhead output retains raw arrays plus per-card min/median/max, without RTT
 subtraction. Clean-checkout full tests must not depend on retained `out/`.
 
-## Proposed approval units (one screen; DO NOT EXECUTE)
+## Approval ordering
 
-Two separate exact-head/boot/image/binary/receipt/date/identity-bound one-use approvals:
-1. **Fresh A / Watcher=1 / once:** Cluster.ReportSystemHealth, both established
-   cards/cables,40s process/50s container/60s cleanup. Predict accepted canonical
-   reciprocal H1 discovery and reviewable Watcher evidence, or retained refusal.
-2. **B4-L0 / first new kernel / Watcher=1 / once:** only after fresh accepted A
-   and its manual evidence review; same40/50/60s caps. Strict1D one-hop64-byte
-   echo,2 warmups+16 measured exchanges,32 adjacent timestamp pairs/card.
-   Both JITs finish before either worker starts inside this fresh attempt; cold
-   compilation may exhaust the cap. Predict18 valid exchanges or bounded stop,
-   not a latency value. The actual production bootstrap is qualified device-free,
-   not a claim of dispatch or success on either physical card.
-For EACH unit: five raw DRAM readings/card before/after,>=5s spacing,<=60s age at
-admission/create/start; ARC advancing,800MHz,zero uncorrectables,quiet host,
-daemon AND CLI containers0,new named non-root sandbox,all inherited provenance.
-Telemetry adds>=40s/unit outside capture; budget roughly2-4min for both plus
-owner/manual review and preparation, with no promised completion time.
-A failure/expiry means NO B4-L0; any required new A needs another approval.
-Stop on identity/health/freshness/Watcher/content/sequence/diagnostic/timeout/
-cleanup anomaly. New kernel may hang or make a card unresponsive: stop without
-reset or further telemetry. No retry/control/Watcher-off/fallback,firmware/cable/
-host changes or automatic A refresh. No overhead subtraction,RTT/2,B5/B6 claim.
-This is a proposal only; no execution or merge authority.
+The historical #205 proposal and attempts remain in their immutable record.
+No renewed approval proposal is made by this plan revision. Issues #207/#208
+require renewed board-free qualification, clean-checkout full tests, ruff, all CI
+checks and exact-head Sonar (0 unresolved,0 hotspots,gate OK,matching analysis
+commit) before a new proposal is written. The final external report may then
+state separate fresh-A and conditional B4-L0 units. Neither this preparation nor
+a receipt supplies execution authority.

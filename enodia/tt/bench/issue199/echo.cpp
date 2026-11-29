@@ -6,15 +6,17 @@
 #include "tt_metal/fabric/hw/inc/noc_addr.h"
 #include "tt_metal/fabric/hw/inc/tt_fabric_api.h"
 #include "tt_metal/fabric/hw/inc/packet_header_pool.h"
+#include "clock.hpp"
 
 namespace {
 constexpr uint32_t role = get_compile_time_arg_val(0);
 constexpr uint32_t exchanges = 18, overhead_pairs = 32, payload_words = 16;
 constexpr uint64_t tick_limit = 80000000;
 
+issue199::Clock clock;
 inline uint64_t stamp() {
     asm volatile("" ::: "memory");
-    const uint64_t t = get_timestamp();
+    const uint64_t t = clock.extend(get_timestamp_32b());
     asm volatile("" ::: "memory");
     return t;
 }
@@ -59,12 +61,16 @@ void kernel_main() {
     auto* incoming = reinterpret_cast<volatile uint32_t*>(receive_addr);
     auto* counter = reinterpret_cast<volatile uint32_t*>(semaphore_addr);
     for (uint32_t i = 0; i < 314; ++i) { result[i] = 0; }
-    result[0] = 0x199ec001; result[1] = 1; result[2] = role; result[7] = payload_words;
+    result[0] = 0x199ec001; result[1] = 2; result[2] = role; result[7] = payload_words;
+    clock.initialize(get_timestamp_32b());
     for (uint32_t i = 0; i < overhead_pairs; ++i) {
         const uint64_t a = stamp(), b = stamp();
         put(result + 8 + 4 * i, a); put(result + 10 + 4 * i, b);
     }
+    if (clock.ambiguous) { result[3] = 6; result[5]++; return; }
     connection.open();
+    // Connection setup can block; begin a fresh epoch outside measured exchanges.
+    clock.initialize(get_timestamp_32b());
     auto* header = PacketHeaderPool::allocate_header();
     fabric_set_unicast_route<false>(header, 1);
     header->to_noc_fused_unicast_write_atomic_inc(
@@ -85,11 +91,14 @@ void kernel_main() {
         connection.send_payload_without_header_non_blocking_from_address(role == 0 ? send_addr : receive_addr, 64);
         connection.send_payload_flush_non_blocking_from_address(reinterpret_cast<uint32_t>(header), sizeof(PACKET_HEADER_TYPE));
         const uint64_t submitted = stamp();
-        noc_async_writes_flushed();
+        while (!ncrisc_noc_nonposted_writes_sent(noc_index)) {
+            if (stamp() - start >= tick_limit) { result[3] = 3; result[5]++; return; }
+        }
         if constexpr (role == 0) {
             if (!receive(counter, incoming, result, seq)) { result[5]++; return; }
         }
         const uint64_t done = stamp();
+        if (clock.ambiguous) { result[3] = 6; result[5]++; return; }
         auto* row = result + 136 + (seq - 1) * 9;
         row[0] = seq; put(row + 1, start); put(row + 3, credit);
         put(row + 5, submitted); put(row + 7, done);

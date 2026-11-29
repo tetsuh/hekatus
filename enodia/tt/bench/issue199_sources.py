@@ -17,7 +17,7 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
                   "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
                   "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp",
                   "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
-                  "enodia/tt/bench/issue199/runtime.py",
+                  "enodia/tt/bench/issue199/runtime.py", "enodia/tt/bench/issue199/clock.hpp",
                   "docs/measurements/issue196/offline-inputs.tar.gz",
                   "docs/measurements/issue196/official-smoke-source.txt",
                   "docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz")
