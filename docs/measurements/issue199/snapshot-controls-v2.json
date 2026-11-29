@@ -27,10 +27,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-controls-v2-build/ignored-shadow/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-controls-v3-build/ignored-shadow/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -84,10 +84,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -130,9 +130,9 @@
         ],
         "artifacts": [
           {
-            "bytes": 394,
+            "bytes": 396,
             "path": "capture-clock.json",
-            "sha256": "5163f28f94835558ae88beef28227679b56c268ac2be1ccc94ac078bbfb7a930"
+            "sha256": "30bf705a31b2bafd220dacb0f802fe2591cfc9f0162ece97ed011782e204fa91"
           },
           {
             "bytes": 23,
@@ -157,7 +157,7 @@
           {
             "bytes": 984,
             "path": "stderr.bin",
-            "sha256": "8b22cbaf16dd60c11357f53a4078845ebb47d4add3f96fbd25c38cccd33ee55b"
+            "sha256": "2ae548d549c57f471ba32358a2958f925e4103ccb5e40835870baf86142e22c2"
           },
           {
             "bytes": 0,
@@ -165,13 +165,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue207-controls-v2-build-ignored-shadow",
+        "attempt": "issue207-controls-v3-build-ignored-shadow",
         "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 1.5218072600036976,
+        "elapsed_seconds": 1.578133914998034,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -181,7 +181,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v2-build-ignored-shadow"
+          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v3-build-ignored-shadow"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -202,7 +202,7 @@
       "positive_inventory_sha256": "d1c61f908b13d3be06e2303583d50d5dbc7a218e3d018d6e3ab5b20c706869f7",
       "qualified": true,
       "reason": "rtt_source_extra",
-      "stderr_sha256": "8b22cbaf16dd60c11357f53a4078845ebb47d4add3f96fbd25c38cccd33ee55b",
+      "stderr_sha256": "2ae548d549c57f471ba32358a2958f925e4103ccb5e40835870baf86142e22c2",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -231,10 +231,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-controls-v2-build/git-metadata/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-controls-v3-build/git-metadata/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -288,10 +288,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -334,9 +334,9 @@
         ],
         "artifacts": [
           {
-            "bytes": 394,
+            "bytes": 395,
             "path": "capture-clock.json",
-            "sha256": "a113e72027b960b960914f9867b05de0243633a39d933137c6faba7736c1facb"
+            "sha256": "aef1ab2491172a9a55e72bf9407438a3eb446abc8e0b992e750ee930b82bd882"
           },
           {
             "bytes": 23,
@@ -359,9 +359,9 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
           {
-            "bytes": 1225,
+            "bytes": 1233,
             "path": "stderr.bin",
-            "sha256": "18cfb1abd222b96840d7f55b04e76d917215c798cd8f87a4473396a470825fb0"
+            "sha256": "12775c0ea1c217bcb3ebdccc2723acbe0fdc9e577915171cacece58c34ba2270"
           },
           {
             "bytes": 0,
@@ -369,13 +369,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue207-controls-v2-build-git-metadata",
+        "attempt": "issue207-controls-v3-build-git-metadata",
         "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 1.572582083994348,
+        "elapsed_seconds": 1.5708452770049917,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -385,7 +385,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v2-build-git-metadata"
+          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v3-build-git-metadata"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -406,7 +406,7 @@
       "positive_inventory_sha256": "d1c61f908b13d3be06e2303583d50d5dbc7a218e3d018d6e3ab5b20c706869f7",
       "qualified": true,
       "reason": "rtt_source_extra",
-      "stderr_sha256": "18cfb1abd222b96840d7f55b04e76d917215c798cd8f87a4473396a470825fb0",
+      "stderr_sha256": "12775c0ea1c217bcb3ebdccc2723acbe0fdc9e577915171cacece58c34ba2270",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -435,10 +435,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-controls-v2-build/gitlink-extra/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-controls-v3-build/gitlink-extra/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -492,10 +492,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -540,7 +540,7 @@
           {
             "bytes": 393,
             "path": "capture-clock.json",
-            "sha256": "41142f30177f214f3d9eb87d4bb597f4b849d275a99bda4c80c3db69a365e3d8"
+            "sha256": "dfb46f30331a48278a269c645c795bd4745ab1ec85a5e91bb676d85ac70e7039"
           },
           {
             "bytes": 23,
@@ -563,9 +563,9 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           },
           {
-            "bytes": 1225,
+            "bytes": 1233,
             "path": "stderr.bin",
-            "sha256": "18cfb1abd222b96840d7f55b04e76d917215c798cd8f87a4473396a470825fb0"
+            "sha256": "12775c0ea1c217bcb3ebdccc2723acbe0fdc9e577915171cacece58c34ba2270"
           },
           {
             "bytes": 0,
@@ -573,13 +573,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue207-controls-v2-build-gitlink-extra",
+        "attempt": "issue207-controls-v3-build-gitlink-extra",
         "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 1.8824680200050352,
+        "elapsed_seconds": 1.8234662169998046,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -589,7 +589,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v2-build-gitlink-extra"
+          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v3-build-gitlink-extra"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -610,7 +610,7 @@
       "positive_inventory_sha256": "d1c61f908b13d3be06e2303583d50d5dbc7a218e3d018d6e3ab5b20c706869f7",
       "qualified": true,
       "reason": "rtt_source_extra",
-      "stderr_sha256": "18cfb1abd222b96840d7f55b04e76d917215c798cd8f87a4473396a470825fb0",
+      "stderr_sha256": "12775c0ea1c217bcb3ebdccc2723acbe0fdc9e577915171cacece58c34ba2270",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -639,10 +639,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-controls-v2-build/googletest-byte/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-controls-v3-build/googletest-byte/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -696,10 +696,10 @@
             "Binds": [
               "{worktree}/out/issue199/assets:/assets:ro",
               "{capture}:/capture:rw",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/source:/source:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/harness:/harness:ro",
-              "{worktree}/out/issue199/issue207-compile-v3-inputs/deps:/deps:ro",
-              "{worktree}/out/issue199/issue207-compile-v3/source-inventory:/capture/source-inventory:ro"
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/source:/source:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/harness:/harness:ro",
+              "{worktree}/out/issue199/issue207-compile-v4-inputs/deps:/deps:ro",
+              "{worktree}/out/issue199/issue207-compile-v4/source-inventory:/capture/source-inventory:ro"
             ],
             "CapDrop": [
               "ALL"
@@ -742,9 +742,9 @@
         ],
         "artifacts": [
           {
-            "bytes": 396,
+            "bytes": 394,
             "path": "capture-clock.json",
-            "sha256": "e02f3a7349110e29eb7d855a6f4ac49ec031422f9a66d2119b5c3ebbaf269b77"
+            "sha256": "ce807c231968251f0ff37c53c5008385e34c3cb88e211d3470e45661832a1e59"
           },
           {
             "bytes": 23,
@@ -777,13 +777,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue207-controls-v2-build-googletest-byte",
+        "attempt": "issue207-controls-v3-build-googletest-byte",
         "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 2.0416612409972004,
+        "elapsed_seconds": 2.039752259006491,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -793,7 +793,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v2-build-googletest-byte"
+          "ISSUE199_COMPILE_ATTEMPT=issue207-controls-v3-build-googletest-byte"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -818,9 +818,9 @@
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
-  "positive_attempt": "issue207-compile-v3",
-  "positive_proof_sha256": "e6d83badf796aa9db61d99caeaea640cbcb353d84e71af7660b41e1ff89dc142",
-  "private_original_sha256": "1f549868c0ac50e362877e96e77764ff58a3be1119b8354419e0c5b7fe6fd86c",
+  "positive_attempt": "issue207-compile-v4",
+  "positive_proof_sha256": "5b4b0259c4ad9895a93251ea1d363882554e03ce22f784e3d28aa4bf002f00b0",
+  "private_original_sha256": "c438ceac481c809526ff30667696f07154070f844fc04336ff6ef08633f03f19",
   "public_copy_policy": "Complete normalized request pairs retained with checkout root replaced by {worktree}; full input inventories retained privately under out/",
   "schema": "issue199-closed-input-controls-v2",
   "scope": "strict snapshot single-file mutations; no compiler/worker/device execution in negatives"

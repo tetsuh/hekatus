@@ -304,7 +304,7 @@ def generated_inventory(execution, output):
 
 def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
-    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([0-9]+)/brisc)/", tokens[0])
+    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
     if not build:
         return None
     directory, key = build.groups()
@@ -314,7 +314,7 @@ def _echo_csv_identity(line, name):
             or len(definitions) != 1 or len(arguments) != 1
             or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
             or arguments[0] not in ("ARGS=0", "ARGS=1")
-            or any(re.fullmatch(r"[0-9]+", token) for token in tokens[1:])):
+            or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
 

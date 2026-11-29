@@ -184,6 +184,16 @@ def test_compile_each_evidence_field_is_mandatory(field):
         rtt.compile_inventory(bad)
 
 
+def test_echo_build_keys_remain_ascii_only():
+    name = "cache/build/kernels/kernel_args.csv"
+    line = '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0'
+    assert rtt._echo_csv_identity(line, name) == (0, "cache/build/kernels/echo/123/brisc")
+    # A non-ASCII decimal key is not a pinned JIT identity.
+    assert rtt._echo_csv_identity(line.replace("123", "\u0661\u0662\u0663"), name) is None
+    with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
+        rtt._echo_csv_identity(line + ", 3", name)
+
+
 def test_compiler_control_refuses_second_request_factor():
     good = compile_report("test")
     rtt.compile_inventory(good)

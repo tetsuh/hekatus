@@ -7,25 +7,25 @@
     "missing_api_single_factor": true,
     "official_cases": 24,
     "path": "docs/measurements/issue199/compile-proof-v8.json",
-    "sha256": "78f10e9e2499499c96462e9eeba7617f3b2876558c7234ce1c49cfd07f8bb0fe"
+    "sha256": "33d38690ed68d14823e787100a0f9e24e66f2897727d70278912816c6f773462"
   },
   "controls": {
     "bootstrap": {
       "all_passed": true,
       "cases": 3,
       "path": "docs/measurements/issue199/bootstrap-controls-v2.json",
-      "sha256": "03df41d3aa9dc156316a2bd9c44aa90ae370f9b9e54a5ec6e6b5afe69c374a7a"
+      "sha256": "36432df94044563d0e779944a44b2bb2df446ddd4f1fc1061e61ab1820385336"
     },
     "snapshot": {
       "all_passed": true,
       "cases": 4,
       "path": "docs/measurements/issue199/snapshot-controls-v2.json",
-      "sha256": "a75abf70ee363a664ccd4c84c97a3cfe25e4372943575e4524e7312685216e21"
+      "sha256": "f5b384dcd010cd96a0b40597e6e21a069c3139a6ccb291d8d85cb17c68311940"
     }
   },
   "cpu": {
     "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue207_208.py",
-    "passed": 100
+    "passed": 101
   },
   "execution_authorized": false,
   "issues": [
@@ -33,7 +33,7 @@
     208
   ],
   "no_hardware_operation": true,
-  "prior_qualification": "Historical v7/v18 remain immutable; intermediate local compile-v1/v2 and controls-v1 preceded final compile-v3/controls-v2, renewing qualification after behavior-preserving helper extraction; source-flush boundaries and complete compiler-request comparison are retained",
+  "prior_qualification": "Historical v7/v18 remain immutable; intermediate local compile-v1/v2/v3 and controls-v1/v2 preceded final compile-v4/controls-v3, renewing qualification after source-flush preservation, helper extraction and behavior-preserving Sonar cleanup; complete compiler-request comparison is retained",
   "red": {
     "classification": "Behavioral counterexamples plus new-helper absence; raw log retained under out/issue207/red.txt",
     "command": "uv run pytest -q tests/test_issue207_208.py",

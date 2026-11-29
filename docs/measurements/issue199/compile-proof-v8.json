@@ -1,6 +1,6 @@
 {
   "all_passed": true,
-  "attempt": "issue207-compile-v3",
+  "attempt": "issue207-compile-v4",
   "binary_sha256": "5bd53f295604da38bbd45a64a95dae3738f8c58ccdaeae2a52ec9981e2fba2c4",
   "compiler_sha256": "f13c2418084b18b5a7cac7bc1d0bab3c1b43db2163f2a803b2f5487f55e28e7f",
   "dependency_verification": {
@@ -586,7 +586,7 @@
           "DEBIAN_FRONTEND": "noninteractive",
           "HOME": "/scratch",
           "HOSTNAME": "{sandbox}",
-          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v3",
+          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v4",
           "LC_CTYPE": "C.UTF-8",
           "LD_BIND_NOW": "1",
           "LD_LIBRARY_PATH": "/opt/openmpi-v5.0.7-ulfm/lib",
@@ -607,7 +607,7 @@
         "generated_include": "#include \"{kernel}\"\n",
         "source": "// SPDX-License-Identifier: Apache-2.0\n// Finite worker echo instrumentation; the persistent ERISC is unmodified.\n#include \"api/dataflow/dataflow_api.h\"\n#include \"fabric/fabric_edm_packet_header.hpp\"\n#include \"tt_metal/fabric/hw/inc/edm_fabric/edm_fabric_worker_adapters.hpp\"\n#include \"tt_metal/fabric/hw/inc/noc_addr.h\"\n#include \"tt_metal/fabric/hw/inc/tt_fabric_api.h\"\n#include \"tt_metal/fabric/hw/inc/packet_header_pool.h\"\n#include \"clock.hpp\"\n\nnamespace {\nconstexpr uint32_t role = get_compile_time_arg_val(0);\nconstexpr uint32_t exchanges = 18, overhead_pairs = 32, payload_words = 16;\nconstexpr uint64_t tick_limit = 80000000;\n\nissue199::Clock clock;\ninline uint64_t stamp() {\n    asm volatile(\"\" ::: \"memory\");\n    const uint64_t t = clock.extend(get_timestamp_32b());\n    asm volatile(\"\" ::: \"memory\");\n    return t;\n}\ninline void put(volatile uint32_t* p, uint64_t t) {\n    p[0] = static_cast<uint32_t>(t);\n    p[1] = static_cast<uint32_t>(t >> 32);\n}\ninline uint32_t expected(uint32_t seq, uint32_t i) {\n    return 0x19900000u ^ (seq * 0x10203u) ^ (i * 0x9e3779b9u);\n}\ninline bool receive(volatile uint32_t* counter, volatile uint32_t* payload,\n                    volatile uint32_t* result, uint32_t seq) {\n    const uint64_t start = stamp();\n    while (true) {\n        invalidate_l1_cache();\n        const uint32_t observed = *counter;\n        if (observed > seq) { result[3] = 4; return false; }\n        if (observed == seq) { break; }\n        if (stamp() - start >= tick_limit) { result[3] = 3; return false; }\n    }\n    invalidate_l1_cache();\n    for (uint32_t i = 0; i < payload_words; ++i) {\n        if (payload[i] != expected(seq, i)) { result[3] = 5; return false; }\n    }\n    return true;\n}\n}  // namespace\n\nvoid kernel_main() {\n    using namespace tt::tt_fabric;\n    set_l1_data_cache<false>();\n    size_t arg = 0;\n    const uint32_t result_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t send_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t receive_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t semaphore_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t peer_x = get_arg_val<uint32_t>(arg++);\n    const uint32_t peer_y = get_arg_val<uint32_t>(arg++);\n    auto connection = WorkerToFabricEdmSender::build_from_args<ProgrammableCoreType::TENSIX>(arg);\n    auto* result = reinterpret_cast<volatile uint32_t*>(result_addr);\n    auto* outgoing = reinterpret_cast<volatile uint32_t*>(send_addr);\n    auto* incoming = reinterpret_cast<volatile uint32_t*>(receive_addr);\n    auto* counter = reinterpret_cast<volatile uint32_t*>(semaphore_addr);\n    for (uint32_t i = 0; i < 314; ++i) { result[i] = 0; }\n    result[0] = 0x199ec001; result[1] = 2; result[2] = role; result[7] = payload_words;\n    clock.initialize(get_timestamp_32b());\n    for (uint32_t i = 0; i < overhead_pairs; ++i) {\n        const uint64_t a = stamp(), b = stamp();\n        put(result + 8 + 4 * i, a); put(result + 10 + 4 * i, b);\n    }\n    if (clock.ambiguous) { result[3] = 6; result[5]++; return; }\n    connection.open();\n    // Connection setup can block; begin a fresh epoch outside measured exchanges.\n    clock.initialize(get_timestamp_32b());\n    auto* header = PacketHeaderPool::allocate_header();\n    fabric_set_unicast_route<false>(header, 1);\n    header->to_noc_fused_unicast_write_atomic_inc(\n        NocUnicastAtomicIncFusedCommandHeader{\n            safe_get_noc_addr(peer_x, peer_y, receive_addr, 0),\n            safe_get_noc_addr(peer_x, peer_y, semaphore_addr, 0), 1, true}, 64);\n    for (uint32_t seq = 1; seq <= exchanges; ++seq) {\n        if constexpr (role == 1) {\n            if (!receive(counter, incoming, result, seq)) { result[5]++; return; }\n        } else {\n            for (uint32_t i = 0; i < payload_words; ++i) { outgoing[i] = expected(seq, i); }\n        }\n        const uint64_t start = stamp();\n        while (!connection.edm_has_space_for_packet()) {\n            if (stamp() - start >= tick_limit) { result[3] = 2; result[5]++; return; }\n        }\n        const uint64_t credit = stamp();\n        connection.send_payload_without_header_non_blocking_from_address(role == 0 ? send_addr : receive_addr, 64);\n        connection.send_payload_flush_non_blocking_from_address(reinterpret_cast<uint32_t>(header), sizeof(PACKET_HEADER_TYPE));\n        const uint64_t submitted = stamp();\n        while (!ncrisc_noc_nonposted_writes_sent(noc_index)) {\n            if (stamp() - start >= tick_limit) { result[3] = 3; result[5]++; return; }\n        }\n        if constexpr (role == 0) {\n            if (!receive(counter, incoming, result, seq)) { result[5]++; return; }\n        }\n        const uint64_t done = stamp();\n        if (clock.ambiguous) { result[3] = 6; result[5]++; return; }\n        auto* row = result + 136 + (seq - 1) * 9;\n        row[0] = seq; put(row + 1, start); put(row + 3, credit);\n        put(row + 5, submitted); put(row + 7, done);\n        result[4] = seq; result[6] = *counter;\n    }\n    for (uint32_t i = 0; i < payload_words; ++i) { result[298 + i] = incoming[i]; }\n    connection.close();\n    noc_async_full_barrier();\n    result[3] = 1;\n}\n"
       },
-      "object_sha256": "cb2d6e0e152a5609c987eb9dc7eb69740aa6541badb1a86450f610acc5478296",
+      "object_sha256": "e8ee644d9f3e2228e21836a512f1420b5ff37504bcc5a7b07eff0aded7eba736",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
@@ -1155,7 +1155,7 @@
           "DEBIAN_FRONTEND": "noninteractive",
           "HOME": "/scratch",
           "HOSTNAME": "{sandbox}",
-          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v3",
+          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v4",
           "LC_CTYPE": "C.UTF-8",
           "LD_BIND_NOW": "1",
           "LD_LIBRARY_PATH": "/opt/openmpi-v5.0.7-ulfm/lib",
@@ -1176,7 +1176,7 @@
         "generated_include": "#include \"{kernel}\"\n",
         "source": "// SPDX-License-Identifier: Apache-2.0\n// Finite worker echo instrumentation; the persistent ERISC is unmodified.\n#include \"api/dataflow/dataflow_api.h\"\n#include \"fabric/fabric_edm_packet_header.hpp\"\n#include \"tt_metal/fabric/hw/inc/edm_fabric/edm_fabric_worker_adapters.hpp\"\n#include \"tt_metal/fabric/hw/inc/noc_addr.h\"\n#include \"tt_metal/fabric/hw/inc/tt_fabric_api.h\"\n#include \"tt_metal/fabric/hw/inc/packet_header_pool.h\"\n#include \"clock.hpp\"\n\nnamespace {\nconstexpr uint32_t role = get_compile_time_arg_val(0);\nconstexpr uint32_t exchanges = 18, overhead_pairs = 32, payload_words = 16;\nconstexpr uint64_t tick_limit = 80000000;\n\nissue199::Clock clock;\ninline uint64_t stamp() {\n    asm volatile(\"\" ::: \"memory\");\n    const uint64_t t = clock.extend(get_timestamp_32b());\n    asm volatile(\"\" ::: \"memory\");\n    return t;\n}\ninline void put(volatile uint32_t* p, uint64_t t) {\n    p[0] = static_cast<uint32_t>(t);\n    p[1] = static_cast<uint32_t>(t >> 32);\n}\ninline uint32_t expected(uint32_t seq, uint32_t i) {\n    return 0x19900000u ^ (seq * 0x10203u) ^ (i * 0x9e3779b9u);\n}\ninline bool receive(volatile uint32_t* counter, volatile uint32_t* payload,\n                    volatile uint32_t* result, uint32_t seq) {\n    const uint64_t start = stamp();\n    while (true) {\n        invalidate_l1_cache();\n        const uint32_t observed = *counter;\n        if (observed > seq) { result[3] = 4; return false; }\n        if (observed == seq) { break; }\n        if (stamp() - start >= tick_limit) { result[3] = 3; return false; }\n    }\n    invalidate_l1_cache();\n    for (uint32_t i = 0; i < payload_words; ++i) {\n        if (payload[i] != expected(seq, i)) { result[3] = 5; return false; }\n    }\n    return true;\n}\n}  // namespace\n\nvoid kernel_main() {\n    using namespace tt::tt_fabric;\n    set_l1_data_cache<false>();\n    size_t arg = 0;\n    const uint32_t result_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t send_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t receive_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t semaphore_addr = get_arg_val<uint32_t>(arg++);\n    const uint32_t peer_x = get_arg_val<uint32_t>(arg++);\n    const uint32_t peer_y = get_arg_val<uint32_t>(arg++);\n    auto connection = WorkerToFabricEdmSender::build_from_args<ProgrammableCoreType::TENSIX>(arg);\n    auto* result = reinterpret_cast<volatile uint32_t*>(result_addr);\n    auto* outgoing = reinterpret_cast<volatile uint32_t*>(send_addr);\n    auto* incoming = reinterpret_cast<volatile uint32_t*>(receive_addr);\n    auto* counter = reinterpret_cast<volatile uint32_t*>(semaphore_addr);\n    for (uint32_t i = 0; i < 314; ++i) { result[i] = 0; }\n    result[0] = 0x199ec001; result[1] = 2; result[2] = role; result[7] = payload_words;\n    clock.initialize(get_timestamp_32b());\n    for (uint32_t i = 0; i < overhead_pairs; ++i) {\n        const uint64_t a = stamp(), b = stamp();\n        put(result + 8 + 4 * i, a); put(result + 10 + 4 * i, b);\n    }\n    if (clock.ambiguous) { result[3] = 6; result[5]++; return; }\n    connection.open();\n    // Connection setup can block; begin a fresh epoch outside measured exchanges.\n    clock.initialize(get_timestamp_32b());\n    auto* header = PacketHeaderPool::allocate_header();\n    fabric_set_unicast_route<false>(header, 1);\n    header->to_noc_fused_unicast_write_atomic_inc(\n        NocUnicastAtomicIncFusedCommandHeader{\n            safe_get_noc_addr(peer_x, peer_y, receive_addr, 0),\n            safe_get_noc_addr(peer_x, peer_y, semaphore_addr, 0), 1, true}, 64);\n    for (uint32_t seq = 1; seq <= exchanges; ++seq) {\n        if constexpr (role == 1) {\n            if (!receive(counter, incoming, result, seq)) { result[5]++; return; }\n        } else {\n            for (uint32_t i = 0; i < payload_words; ++i) { outgoing[i] = expected(seq, i); }\n        }\n        const uint64_t start = stamp();\n        while (!connection.edm_has_space_for_packet()) {\n            if (stamp() - start >= tick_limit) { result[3] = 2; result[5]++; return; }\n        }\n        const uint64_t credit = stamp();\n        connection.send_payload_without_header_non_blocking_from_address(role == 0 ? send_addr : receive_addr, 64);\n        connection.send_payload_flush_non_blocking_from_address(reinterpret_cast<uint32_t>(header), sizeof(PACKET_HEADER_TYPE));\n        const uint64_t submitted = stamp();\n        while (!ncrisc_noc_nonposted_writes_sent(noc_index)) {\n            if (stamp() - start >= tick_limit) { result[3] = 3; result[5]++; return; }\n        }\n        if constexpr (role == 0) {\n            if (!receive(counter, incoming, result, seq)) { result[5]++; return; }\n        }\n        const uint64_t done = stamp();\n        if (clock.ambiguous) { result[3] = 6; result[5]++; return; }\n        auto* row = result + 136 + (seq - 1) * 9;\n        row[0] = seq; put(row + 1, start); put(row + 3, credit);\n        put(row + 5, submitted); put(row + 7, done);\n        result[4] = seq; result[6] = *counter;\n    }\n    for (uint32_t i = 0; i < payload_words; ++i) { result[298 + i] = incoming[i]; }\n    connection.close();\n    noc_async_full_barrier();\n    result[3] = 1;\n}\n"
       },
-      "object_sha256": "5f14469fc1965e48f90e4638a834419363164d79025bd065227d6a64640b8dc1",
+      "object_sha256": "7a65009e205506955a9421feba7502de612a5c8a86d7a785dad591443ce6b8b4",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
@@ -1259,7 +1259,7 @@
     },
     {
       "path": "enodia/tt/bench/issue199_sources.py",
-      "sha256": "ef7e65ca20e64127bd23dc975e6eedfdff7d743dd5f495fc10f26ec8b653dd6e"
+      "sha256": "755afda43068155985a06a6437a7ddd86fd5cb76e295ab215bd0734e2129f321"
     },
     {
       "path": "enodia/tt/bench/issue199/runtime.py",
@@ -1893,7 +1893,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_dispatch.cpp",
-      "object_sha256": "f9451a793c51266621db34df867fed2ff31353186e330967a18422e5e7cd638d",
+      "object_sha256": "1958706b7577433ad88e6c32ae20144c47be6edf2744791f4f5e078323ee3c16",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "brisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2360,7 +2360,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_dispatch_subordinate.cpp",
-      "object_sha256": "e0dd17862dcc8cc8725f6b8f4f2c2dd4086165a75a565a2ce9e0af0cae4aa1a4",
+      "object_sha256": "fda4fd2ecd5dd2522ad5bb4ff5b415843a3101772199cf47333f7ef3da327ece",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "ncrisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2839,7 +2839,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_dispatch_subordinate_compute.cpp",
-      "object_sha256": "8f15ef83f98dfc44388f812d8c7fe121ca91559c1a8248968deb733dcdd22ba6",
+      "object_sha256": "10d1765663ca53c566ac479d09d0bc67175ccfd3d13bc778ea5f35970b667d1f",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "trisc0",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3502,7 +3502,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_dispatch_subordinate_compute.cpp",
-      "object_sha256": "18b8a61b5a6c2ce5b1e6e2b3a4a581ba4a06ca7db851361fa2e44bfbb4395ef6",
+      "object_sha256": "c0deb2f5dc86bfbe45cf5e27c8b33d242fbeab2a0d77215f9d3cb727aff08278",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "trisc1",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3865,7 +3865,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_dispatch_subordinate_compute.cpp",
-      "object_sha256": "e2d1ebe5d50e46973442a797531e39831e3469c42af532210c7f66c32e30cbd1",
+      "object_sha256": "7cac3c764bacf01961a4ab1892d6644ce04f35143d2f549184734603af007e17",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "trisc2",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -4467,7 +4467,7 @@
         }
       ],
       "kernel": "tt_metal/impl/dispatch/kernels/cq_prefetch.cpp",
-      "object_sha256": "991717a174a6bd95c516de7b0795e8eb0ed71d142fdf9a3b364c0c92e0e3ea62",
+      "object_sha256": "105c53ba8e921f33317644158c56d493fb86b04ef60c85d3128dd77aa5742580",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "brisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -5032,7 +5032,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "dd26ad79b775dffcb334323e7ca4d21f3b024c5c69bc0536f4d997b81243512d",
+      "object_sha256": "360e8fbcc95b28ba538067811bf0f71dffbca99526578e67b415932f6ee06537",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -5597,7 +5597,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "f209a4ae754c82f6638db34fb48f1980f125358cc34bdd3a1ddda45e312d4b32",
+      "object_sha256": "e4529e125fad76ca1215382ac6eb3d9e70976f6b8cc530daa07a3bf36cba176a",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -6163,7 +6163,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "ef18d86d470a79203ada52a0fbf6eb610eb365cb932aba12d25b42d954f5d643",
+      "object_sha256": "82fd94cd26467d16799b4747f72c62a457ced9ccd8a2395e0bb0b3297695eecf",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -6728,7 +6728,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "baf7f068ba12945243846fa6c54a270800957ddccb2a6ba382f3a09b51216c71",
+      "object_sha256": "2302c809fc9807367eef061059851fe6acafbc1bbd8c739c1be09a5f962fc393",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -7294,7 +7294,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "a44460642e3d46e8092f0699f949ecc53946390b9e5c4a3c58743f21ec5e7e48",
+      "object_sha256": "d0078cc949db277713101d7de43e62d5294f0e4c85428a51681384671cab840a",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -7859,7 +7859,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "d3a0917c602db44fdcccb5e5e77f1038b384de52d74804073c08e475b26c6d60",
+      "object_sha256": "ac05b4c2d244db0a82fb321cba476a5607488d120a777a64b78bd4a19bba6993",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -8425,7 +8425,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "558ef786e825ad2d61712445c26e0d9bd23fba136dd51c2b22171027e7e3ce5f",
+      "object_sha256": "4364fc296ce27f66523fd88ccb7692f585e1026f12afaa4abe901ca00308c834",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -8991,7 +8991,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "2b5045d2045088ddd0ff0779f38304845cb3baa4584bb6e782950d424e1ae233",
+      "object_sha256": "0c2efab09fbb02dc219e5692239c9c1cdb531887b1c292c88d69b5e3eb12bb1c",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -9556,7 +9556,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "7cacd2c4505a759785760737bc0974aec4ec2a5cb9b515e3e2adb43c8bd38c15",
+      "object_sha256": "f61ed1dc37c096eceb131eea566e52f9dd779f5ed6f77e48cf2489ad45be5c01",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -10121,7 +10121,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "35d3dd013d6a49476698a7458ac3c6e9b235310f6b959c47c643a3fc8dcb3bdf",
+      "object_sha256": "6754b442ca2cf2ce2582257a0b8863d6e1501fd2482f66b863f95183581ac7e9",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -10687,7 +10687,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "6a4e7f2a8041476cde5b1c6784c9d1e62cfa12377badebddce88004f049a2925",
+      "object_sha256": "72c898b69f5fd623f18231a52444d9f664a968cf48b1c22ccb7ec7acd7bbb09f",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -11253,7 +11253,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "6010a58b0af20cafb44a4af76c93318b75de1c0de698b312e46e048dcaee13b1",
+      "object_sha256": "ef304eac21311d20b1526f355c274b59da96c48668b6b317749c67295307f3f4",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -11819,7 +11819,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "c49a13e02a36d4e6f0352b1750d28efe62b2bcfb03709b0613c897e0354d8e84",
+      "object_sha256": "7f2c4fb521c69d1454731f6f4fb5b58fab6b11c9de8ecab14463caf0712c4db4",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -12384,7 +12384,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "629bf58977bfedf69c5efbb3ab7293c49abd9ebb70ac59c76c3f0612c761817d",
+      "object_sha256": "66ae3305d6b01db28387866bc7c4fb6d97525de7c088f7230c0daddea0e1179c",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -12949,7 +12949,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "22bd6eb0bb733dd91af370dadb761ea6272e38eb4541a267ad22d51a57913f4c",
+      "object_sha256": "457f184109b778ad573d6dec905e488da01efd826c4dcd56ba631c0856097907",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "subordinate_active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -13515,7 +13515,7 @@
         }
       ],
       "kernel": "tt_metal/fabric/impl/kernels/edm_fabric/fabric_erisc_router.cpp",
-      "object_sha256": "1eb1275068abd4139b46e4f5e003d50e3554232ac7874b3cbaca24f00b54fdbd",
+      "object_sha256": "f636d49c2b173d7a00907e68cecb7cc8940f16d07f8d229e57d779036685a242",
       "origin": "saved B v1 kernel_args.csv and generated headers; source-derived HAL flags",
       "processor": "active_erisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -13964,7 +13964,7 @@
         }
       ],
       "kernel": "tests/tt_metal/tt_metal/perf_microbenchmark/routing/kernels/tt_fabric_1d_rx.cpp",
-      "object_sha256": "e2e366f2661130d24aa09824ff379b617870716072b3b034ed2e927614b26a86",
+      "object_sha256": "f6c3fd62195f1210e034fb66416c6c41c2dfb55fb9808d72b0e4c8f65f39908e",
       "origin": "exact captured RX argv",
       "processor": "brisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -14449,14 +14449,14 @@
         }
       ],
       "kernel": "tests/tt_metal/tt_metal/perf_microbenchmark/routing/kernels/tt_fabric_1d_tx.cpp",
-      "object_sha256": "31352cbdbaed76f8f0d3fddf7c56d493171aed1780cc885ff37a61ff69ffa894",
+      "object_sha256": "b6f068d0b8f0878b21d1b46a12dfef06fbdfd8d38656abb4ae36b173b031ef1e",
       "origin": "official smoke shared RX/TX CTA vector and DataMovementConfig; TX compile not reached in Bv1, generated kernel cache name is a role surrogate",
       "processor": "brisc",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
-  "private_original_sha256": "e6d83badf796aa9db61d99caeaea640cbcb353d84e71af7660b41e1ff89dc142",
+  "private_original_sha256": "5b4b0259c4ad9895a93251ea1d363882554e03ce22f784e3d28aa4bf002f00b0",
   "public_copy_policy": "Only sandbox HOSTNAME normalized; complete raw original retained under worktree out/",
   "schema": "issue199-board-free-compile-v1",
   "scope": "object compilation and host link only; no dispatch, ELF firmware link or timing claim",
@@ -14618,7 +14618,7 @@
           "DEBIAN_FRONTEND": "noninteractive",
           "HOME": "/scratch",
           "HOSTNAME": "{sandbox}",
-          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v3",
+          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v4",
           "LC_CTYPE": "C.UTF-8",
           "LD_BIND_NOW": "1",
           "LD_LIBRARY_PATH": "/opt/openmpi-v5.0.7-ulfm/lib",
@@ -14720,7 +14720,7 @@
           "DEBIAN_FRONTEND": "noninteractive",
           "HOME": "/scratch",
           "HOSTNAME": "{sandbox}",
-          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v3",
+          "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v4",
           "LC_CTYPE": "C.UTF-8",
           "LD_BIND_NOW": "1",
           "LD_LIBRARY_PATH": "/opt/openmpi-v5.0.7-ulfm/lib",
@@ -14829,7 +14829,7 @@
         "DEBIAN_FRONTEND": "noninteractive",
         "HOME": "/scratch",
         "HOSTNAME": "{sandbox}",
-        "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v3",
+        "ISSUE199_COMPILE_ATTEMPT": "issue207-compile-v4",
         "LC_CTYPE": "C.UTF-8",
         "LD_BIND_NOW": "1",
         "LD_LIBRARY_PATH": "/opt/openmpi-v5.0.7-ulfm/lib",

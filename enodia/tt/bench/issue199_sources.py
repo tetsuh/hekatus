@@ -194,9 +194,8 @@ def _closed_snapshot(root, rows, *, graft=None):
     parents = _snapshot_parents(root, allowed, graft)
     for parent, directories, files in os.walk(root, followlinks=False):
         directory = type(root)(parent)
-        for name in list(directories):
-            if _snapshot_directory(directory / name, root, allowed, parents, graft):
-                directories.remove(name)
+        directories[:] = [name for name in directories
+                          if not _snapshot_directory(directory / name, root, allowed, parents, graft)]
         if any((directory / name).relative_to(root).as_posix() not in allowed for name in files):
             raise ValueError("rtt_source_extra")
 
