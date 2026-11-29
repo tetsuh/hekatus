@@ -102,7 +102,7 @@ Thus the checker demonstrates object compilation under its recorded layout and
 inputs, not a verbatim original invocation, full linking or hardware dispatch.
 No immutable compile proof, original argv or official source was edited for this
 addendum. Current host qualification is selected by
-[G0 receipt v16](../issue30-g0/receipt-v16.json); earlier v8/v9 evidence below is
+[G0 receipt v17](../issue30-g0/receipt-v17.json); earlier v8/v9 evidence below is
 historical native/layout qualification reused only as explicitly documented.
 
 **Limits:** TX uses the official shared RX/TX CTA vector and unchanged config;

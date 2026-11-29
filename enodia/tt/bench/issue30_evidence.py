@@ -166,8 +166,10 @@ def _sample_clock(group, boundary, offset, before):
 
 def _clock_bounds(clock, execution, native, before=None, after=None):
     fields = ('start_wall', 'end_wall', 'start_monotonic', 'end_monotonic')
-    formats.fields(clock, ('schema', 'attempt', *fields),
-                   ('create_wall', 'create_monotonic', 'launch_wall', 'launch_monotonic'), 'dram_capture_clock')
+    requests = ('create_wall', 'create_monotonic', 'launch_wall', 'launch_monotonic')
+    required = requests if 'create_status' in execution else ()
+    formats.fields(clock, ('schema', 'attempt', *fields, *required),
+                   requests, 'dram_capture_clock')
     if (type(clock) is not dict or clock.get('schema') != 'issue30-capture-clock-v1'
             or clock.get('attempt') != execution.get('attempt')
             or any(not formats.finite(clock[k]) for k in fields)):
@@ -212,6 +214,8 @@ def capture_window(xml, execution, clock=ABSENT_CLOCK, before=None, after=None):
     if not formats.finite(elapsed) or not 0 <= elapsed <= 60:
         raise ValueError('dram_capture_window')
     lower, upper = native - elapsed, native + elapsed
+    if clock is ABSENT_CLOCK and 'create_status' in execution:
+        raise ValueError('dram_capture_clock')
     if clock is not ABSENT_CLOCK:
         lower, upper = _clock_bounds(clock, execution, native, before, after)
     return native, lower, upper

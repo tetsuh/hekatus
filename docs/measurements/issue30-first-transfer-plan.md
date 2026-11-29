@@ -24,7 +24,7 @@ training success claim, latency measurement, or selection of the FPGA protocol.
 
 ## Host-only corrections after completion (Issues 200/201)
 
-Current qualification is [G0 receipt v16](issue30-g0/receipt-v16.json). See the
+Current qualification is [G0 receipt v17](issue30-g0/receipt-v17.json). See the
 [format/type/time inventory](issue200-201-validation.md) and
 [incomplete replay procedure](issue30-evidence-replay.md). Restored original
 captures can be audited, but the renewed unit's twenty original raw telemetry

@@ -24,6 +24,11 @@ CASES = (("A", "issue30-a-discovery-watcher-v1-789de6a8faf8"),
          ("B", "issue30-b-fabric1d-smoke-watcher-v2-c1f49b70"))
 DISCOVERY_FILE = 'discovery.json'
 NATIVE_XML_FILE = 'native/gtest.xml'
+WATCHER_FILE = 'logs/generated/watcher/watcher.log'
+CORRECTION_NEGATIVES = {'topology_retrain_double_tab': 'retrain',
+                        'topology_retrain_duplicate': 'retrain',
+                        'topology_retrain_orphan': 'retrain',
+                        'watcher_host_id_domain': 'watcher'}
 CONCLUSIONS = ({'verdict': 'accepted_discovery', 'reason': 'accepted'},
                {'verdict': 'rejected', 'reason': 'execution'},
                {'verdict': 'accepted_discovery', 'reason': 'accepted'},
@@ -156,6 +161,8 @@ def _coherent_capture(path, output, inputs):
     entry.update({'bytes': path.stat().st_size, 'sha256': m.digest(path.read_bytes())})
     execution_path.write_text(json.dumps(execution))
     review['execution_sha256'] = m.digest(execution_path.read_bytes())
+    if name == WATCHER_FILE:
+        review['watcher_sha256'] = m.digest(path.read_bytes())
     review_path.write_text(json.dumps(review))
     return saved
 
@@ -196,23 +203,41 @@ def _identity_negative(label, expected):
             'derived_fingerprints_updated': label == 'warning_bus'}
 
 
-def _finding_negative(label, expected):
-    phase, identity = CASES[2] if label in ('down_diagnostic', 'native_xml_cdata_A') else CASES[3]
-    output, inputs = m._slots(identity, True)
-    names = {'watcher_completion': 'logs/generated/watcher/watcher.log',
-             'native_xml_exactness': NATIVE_XML_FILE,
-             'native_xml_cdata_A': NATIVE_XML_FILE, 'native_xml_cdata_B': NATIVE_XML_FILE,
-             'down_diagnostic': m.STDOUT_FILE,
-             'canonical_json_types': 'observations-before.json'}
-    path = output / names[label]
-    saved = {path: path.read_bytes()}
-    raw = saved[path]
-    required = {'watcher_completion': 'watcher', 'native_xml_exactness': 'test_result',
-                'native_xml_cdata_A': 'test_result', 'native_xml_cdata_B': 'test_result',
-                'down_diagnostic': 'diagnostic',
-                'canonical_json_types': 'captured before observation mismatch'}[label]
+def _negative_watcher_binding(label, inputs, changed):
+    if label not in ('watcher_completion', 'watcher_host_id_domain'):
+        return {}
+    review = formats.load((inputs / 'review.json').read_bytes())
+    matches = review['watcher_sha256'] == m.digest(changed)
+    if not matches:
+        raise ValueError('replay Watcher review binding')
+    detail = ('removed_completion_lines' if label == 'watcher_completion' else 'mutated_host_id_tokens')
+    return {'watcher_review_digest_matches': matches, detail: 1}
+
+
+def _correction_mutation(label, raw):
+    if label == 'watcher_host_id_domain':
+        changed, count = re.subn(rb' h_id: {0,2}\d{1,10} ', b' h_id:9999999999 ', raw,
+                                 count=1, flags=re.ASCII)
+        if count != 1:
+            raise ValueError('missing positive Watcher host ID')
+        return changed
+    target = b'\tRetrain count: 0\n'
+    if target not in raw:
+        raise ValueError('missing positive retrain row')
+    if label == 'topology_retrain_orphan':
+        return target + raw
+    replacement = b'\t' + target if label == 'topology_retrain_double_tab' else target + target
+    return raw.replace(target, replacement, 1)
+
+
+def _finding_mutation(label, raw):
+    if label in CORRECTION_NEGATIVES:
+        return _correction_mutation(label, raw)
     if label == 'watcher_completion':
-        changed = b'Dump #1 at 0.919s\n'
+        changed, count = re.subn(rb'^Dump #1 completed at \d+\.\d{3}s\n', b'', raw,
+                                 count=1, flags=re.MULTILINE)
+        if count != 1:
+            raise ValueError('missing positive Watcher completion')
     elif label in ('native_xml_cdata_A', 'native_xml_cdata_B'):
         changed = raw.replace(b'</testsuites>', b'<![CDATA[ \t\n]]></testsuites>', 1)
     elif label == 'native_xml_exactness':
@@ -225,10 +250,34 @@ def _finding_negative(label, expected):
         value = formats.load(raw)
         value['cards'][0]['aiclk_mhz'] = float(value['cards'][0]['aiclk_mhz'])
         changed = json.dumps(value).encode()
+    return changed
+
+
+def _finding_negative(label, expected):
+    discovery = label in ('down_diagnostic', 'native_xml_cdata_A') or label.startswith('topology_retrain_')
+    phase, identity = CASES[2] if discovery else CASES[3]
+    output, inputs = m._slots(identity, True)
+    names = {'watcher_completion': WATCHER_FILE, 'watcher_host_id_domain': WATCHER_FILE,
+             'native_xml_exactness': NATIVE_XML_FILE,
+             'native_xml_cdata_A': NATIVE_XML_FILE, 'native_xml_cdata_B': NATIVE_XML_FILE,
+             'down_diagnostic': m.STDOUT_FILE,
+             'canonical_json_types': 'observations-before.json',
+             'topology_retrain_double_tab': m.STDOUT_FILE,
+             'topology_retrain_duplicate': m.STDOUT_FILE, 'topology_retrain_orphan': m.STDOUT_FILE}
+    path = output / names[label]
+    saved = {path: path.read_bytes()}
+    raw = saved[path]
+    reasons = {'watcher_completion': 'watcher', 'native_xml_exactness': 'test_result',
+               'native_xml_cdata_A': 'test_result', 'native_xml_cdata_B': 'test_result',
+               'down_diagnostic': 'diagnostic',
+               'canonical_json_types': 'captured before observation mismatch'} | CORRECTION_NEGATIVES
+    required = reasons[label]
+    changed = _finding_mutation(label, raw)
     if changed == raw:
         raise ValueError('missing positive mutation target')
     path.write_bytes(changed)
     saved.update(_coherent_capture(path, output, inputs))
+    binding = _negative_watcher_binding(label, inputs, changed)
     try:
         try:
             reason = _judge(phase, identity)['reason']
@@ -242,7 +291,7 @@ def _finding_negative(label, expected):
     if not formats.equal(_conclusion(_judge(phase, identity)), expected[identity]):
         raise ValueError('restored finding positive failed: ' + label)
     return {'mutation': label, 'expected_refusal': required, 'actual_refusal': reason,
-            'derived_fingerprints_updated': True, 'original_data_copy': True}
+            'derived_fingerprints_updated': True, 'original_data_copy': True} | binding
 
 
 def _legacy_live_negative(phase, identity, expected):
@@ -349,8 +398,12 @@ def replay(source, snapshots, output, baseline):
                                for phase, identity in CASES[:2]]
         final_fix_negatives += [_finding_negative(label, expected)
                                for label in ('native_xml_cdata_A', 'native_xml_cdata_B')]
+        correction_negatives = [_finding_negative(label, expected) for label in CORRECTION_NEGATIVES]
         record = {'schema': 'issue30-offline-audit-v2', 'results': results, 'negatives': negatives,
                   'final_fix_negatives': final_fix_negatives,
+                  'correction_pass_negatives': correction_negatives,
+                  'create_spawn_proof': 'Synthetic board-free capture controls only; historical captures '
+                  'cannot supply observations of a never-started curl process.',
                   'validation_complete': snapshots is not None, 'eligible_for_admission': False,
                   'unavailable_dram': UNAVAILABLE_DRAM if snapshots is None else None,
                   'unavailable_negatives': ['Raw role-swap unavailable; launch freshness uses synthetic fixtures']
@@ -380,6 +433,7 @@ def main():
     record = replay(args.source.absolute(), args.snapshots.absolute() if args.snapshots else None, args.output.absolute(),
                     _baseline(args.baseline))
     print(json.dumps({'matches': len(record['results']), 'refused_negatives': len(record['negatives']),
+                      'correction_pass_refusals': len(record['correction_pass_negatives']),
                       'validation_complete': record['validation_complete'], 'eligible_for_admission': False}))
     return 0 if record['validation_complete'] else 3
 

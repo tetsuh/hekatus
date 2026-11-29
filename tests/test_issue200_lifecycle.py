@@ -21,6 +21,7 @@ def test_lost_create_response_is_explicitly_unknown_not_clean(tmp_path, monkeypa
     def api(method, path, *args, **kwargs):
         calls.append((method, path))
         if path.startswith('containers/create'):
+            kwargs['before_request']()
             if lost[0]:
                 raise subprocess.TimeoutExpired('synthetic lost response', 1)
             return {'Id': 'a' * 64}

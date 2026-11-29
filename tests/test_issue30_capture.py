@@ -45,14 +45,16 @@ def test_cli_defaults_to_the_receipted_assets(tmp_path, monkeypatch, capsys):
     assert m.main() == 0
     assert json.loads(capsys.readouterr().out)["Image"] == m.IMAGE
     assert observed == [m.ASSETS.as_posix()]
-    assert m.CURRENT_RECEIPT.name == "receipt-v16.json"
+    assert m.CURRENT_RECEIPT.name == "receipt-v17.json"
     assert m.CURRENT_RECEIPT.parent == m.ROOT / "docs/measurements/issue30-g0"
 
 
 def test_capture_preserves_bytes_and_direct_exit(tmp_path, monkeypatch):
     calls = []
 
-    def api(method, path, body=None, timeout=5):
+    def api(method, path, body=None, timeout=5, *, before_request=None):
+        if before_request is not None:
+            before_request()
         calls.append((method, path, timeout))
         if path == "containers/json?all=1":
             return []
@@ -103,7 +105,9 @@ def test_timeout_kills_named_container_then_client_before_cleanup(tmp_path, monk
     process.wait.side_effect = wait
     monkeypatch.setattr(m.subprocess, "Popen", popen)
 
-    def api(method, path, body=None, timeout=5):
+    def api(method, path, body=None, timeout=5, *, before_request=None):
+        if before_request is not None:
+            before_request()
         actions.append((method, path, timeout))
         if path.startswith("containers/create"):
             return {"Id": "a" * 64}
@@ -122,19 +126,49 @@ def test_timeout_kills_named_container_then_client_before_cleanup(tmp_path, monk
 
 
 def test_collision_does_not_delete_existing_container(tmp_path, monkeypatch):
-    calls = []
+    calls, collision = [], [False]
+    process = Mock(wait=Mock(return_value=0))
+    popen = Mock(return_value=process)
 
-    def api(method, path, body=None, timeout=5):
-        calls.append(method)
+    def api(method, path, body=None, timeout=5, *, before_request=None):
+        if before_request is not None:
+            before_request()
+        calls.append((method, path))
         if path.startswith("containers/create"):
-            raise subprocess.CalledProcessError(22, "curl")
+            if collision[0]:
+                raise subprocess.CalledProcessError(22, "curl", stderr=b"Conflict: name is in use")
+            return {"Id": "a" * 64}
+        if path.endswith("/json"):
+            return {"State": {"ExitCode": 0, "Running": False}}
         return []
 
     monkeypatch.setattr(m, "_api", api)
-    state = m.capture("A", "synthetic", tmp_path, tmp_path / "attempt")
+    monkeypatch.setattr(m.subprocess, "Popen", popen)
+    positive = m.capture("A", "synthetic", tmp_path, tmp_path / "positive")
+    assert positive["exit"] == 0
+    assert positive["client_exit"] == 0
+    assert positive["started"]
+    assert positive["terminated"]
+    assert positive["create_status"] == "identified"
+    assert positive["containers_clean"]
+    assert "error_type" not in positive
+    assert ("DELETE", "containers/" + "a" * 64 + "?force=1") in calls
+    popen.assert_called_once()
+
+    # Only the daemon's create response changes; all launch/cleanup fakes stay fixed.
+    collision[0] = True
+    calls.clear()
+    state = m.capture("A", "synthetic", tmp_path, tmp_path / "negative")
+    assert state["error_type"] == "CalledProcessError"
+    assert state["create_status"] == "unknown"
     assert state["exit"] is None
+    assert "client_exit" not in state
     assert not state["started"]
-    assert "DELETE" not in calls
+    assert not state["terminated"]
+    assert not state["containers_clean"]
+    assert ("POST", "containers/create?name=issue30-synthetic") in calls
+    assert not any(method == "DELETE" for method, _ in calls)
+    popen.assert_called_once()
 
 
 def approval_inputs(tmp_path):
