@@ -38,9 +38,11 @@ unchanged from #30. T paths below are immutable source references.
 - `tt_metal/hw/inc/internal/tt-1xx/risc_common.h:245-251`: get_timestamp reads
   the low register, latching the high register, then combines both into uint64.
   Blackhole addresses are defined in `internal/tt-1xx/blackhole/tensix.h:228-229`.
-- `tt_metal/fabric/hw/inc/edm_fabric/fabric_edm_packet_transmission.hpp:190-212`:
-  fused payload write with flush=true waits for NoC writes before atomic notify.
-  This is card-local receive ordering, NOT B5 host DMA ordering.
+- `tt_metal/fabric/hw/inc/edm_fabric/fabric_edm_packet_transmission.hpp:96-125,190-212`:
+  fused payload write with flush=true flushes transaction IDs into the NoC
+  pipeline before issuing the atomic notify. Pipeline/source flush is not by
+  itself proof of destination completion or B5 host DMA ordering. The RX
+  boundary independently requires the expected counter AND every payload word.
 - `tt_metal/fabric/hw/inc/edm_fabric/edm_fabric_worker_adapters.hpp:285-307,317-328,597`:
   slot/credit polling, payload/header submission and connection close.
 
