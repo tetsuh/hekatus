@@ -100,7 +100,7 @@
     "tests/test_issue200_lifecycle.py": "e99009c86edb020de1fc4f214dc384837a5d6f003ff7ef20c8fe922d6f571f2e",
     "tests/test_issue201_sweep.py": "565702f6b7ef484f39ff98b7ca1ca25bb6c141545862f24c246cd5bcdaf50cb6",
     "tests/test_issue202_final_fix.py": "f89008a79dae04cd9877c27d0b19c8058130f78a694e6b5d7dc3e19d4766eca0",
-    "tests/test_issue203.py": "8b9bf2e010ca4e9bc8cc258d02735c7385142d10c924d25df10ad8cb0cd1ddd4",
+    "tests/test_issue203.py": "87f55d398a990151615834d5603f6b68181914c86b41ba034503681c7cc2b57f",
     "tests/test_issue30.py": "4bd05ed5064826f0fb5783c49d43fa90e258f0d3f9e899fda705ca30d7395692",
     "tests/test_issue30_admission.py": "3c4b45c967cb089aa5115a5d10e1ac6a52cceb96bbd8d24e49be3d36039fea8c",
     "tests/test_issue30_capture.py": "9f7dacbbbf52502d7aef55c876ad1bfb41ada0338feebbb6084aac23c394fa3d",
@@ -114,12 +114,12 @@
     "tests/test_issue30_topology.py": "6c9a7054bb1ddfa157615a2f071545b439b1780cf23446ee517d29f7f1c73f59",
     "tools/build_issue30.py": "4d66359150bc5355472c12e6e0b7d6ec8673d35ebab653f88e31cddd07a61e17",
     "tools/check_issue196_device_kernels.py": "6c52a16e8d63b0efd5de4751960363d47e9595d5662551a9331c16696ecc03c5",
-    "tools/replay_issue30_evidence.py": "1619301219cae98d24993756cfa22c362b09320e7699d8dfbfd5677e510639a0",
+    "tools/replay_issue30_evidence.py": "920c440a06849f544447b7c492a4dc762b91ca166620ef7efe9f3b0aea3aba03",
     "uv.lock": "38280f1eb5db500af067b776d0fa2608a827c688ec69cefeef49539c967f7b63"
   },
   "host_input_qualification": {
     "path": "docs/measurements/issue30-g0/host-input-qualification-v17.json",
-    "sha256": "bb32b3badff9a9c0b9d89154e5b4a1c6993bf46156037332eab41481be239d6a"
+    "sha256": "fe4f6af89eac67f819c750ceff8f2054f31eca64486cfe1572c8cbc44c7a30c2"
   },
   "host_snapshot_sha256": "e2ae91f24dc3bfa4a12c9055a4036e27ad9c78e73ea3365b4ec4f85c5ccd6712",
   "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -154,7 +154,7 @@
     "uid": "non-root"
   },
   "schema": "issue30-g0-v1",
-  "scope": "Successor host-only requalification for the operator-approved Issue203 correction pass; historical native evidence and numeric values unchanged",
+  "scope": "Successor host-only requalification for the bounded Issue203 correction and ASCII-equivalent S6353 cleanup; historical native evidence and numeric values unchanged",
   "source_commit": "d9a68815f5fcf08a5bfbffb6f1f811823fba8edd",
   "supersedes": "receipt-v16.json",
   "wrapper_probe_binding": "V17 strict format/type/time, loop1/loop2 regression and mocked lifecycle/publication/sysfs qualification. Intentional transport changes are enumerated, not claimed AST-identical. Renewed historical DRAM raw proof is unavailable, not passed."

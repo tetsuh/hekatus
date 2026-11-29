@@ -216,7 +216,8 @@ def _negative_watcher_binding(label, inputs, changed):
 
 def _correction_mutation(label, raw):
     if label == 'watcher_host_id_domain':
-        changed, count = re.subn(rb' h_id: {0,2}[0-9]{1,10} ', b' h_id:9999999999 ', raw, count=1)
+        changed, count = re.subn(rb' h_id: {0,2}\d{1,10} ', b' h_id:9999999999 ', raw,
+                                 count=1, flags=re.ASCII)
         if count != 1:
             raise ValueError('missing positive Watcher host ID')
         return changed

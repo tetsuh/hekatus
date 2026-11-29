@@ -401,3 +401,34 @@ def test_review_correction_replay_binds_mutated_bytes(tmp_path, monkeypatch, lab
     assert seen == ['bound mutation']
     assert path.read_bytes() == original
     assert checked(phase, identity)['reason'] == 'accepted'
+
+
+ZERO_HOST_ID_FIELD = b' h_id:  0 '
+
+
+def recorded_host_id_row():
+    raw = recorded_member('docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz',
+                          replay.WATCHER_FILE)
+    return next(line for line in raw.splitlines(keepends=True) if ZERO_HOST_ID_FIELD in line)
+
+
+def test_replay_host_id_mutation_has_explicit_ascii_flag(monkeypatch):
+    row = recorded_host_id_row()
+    original_subn, flags_seen = re.subn, []
+    def checked_subn(pattern, replacement, raw, **kwargs):
+        flags_seen.append(kwargs.get('flags', 0))
+        return original_subn(pattern, replacement, raw, **kwargs)
+    monkeypatch.setattr(replay.re, 'subn', checked_subn)
+    changed = replay._correction_mutation('watcher_host_id_domain', row)
+    assert changed == row.replace(ZERO_HOST_ID_FIELD, b' h_id:9999999999 ', 1)
+    assert len(flags_seen) == 1
+    assert flags_seen[0] & re.ASCII
+
+
+@pytest.mark.parametrize('non_ascii_id', ['０', '١', '०', '²', '0０', '0١'])
+def test_replay_host_id_mutation_refuses_non_ascii_digits(non_ascii_id):
+    row = recorded_host_id_row()
+    assert replay._correction_mutation('watcher_host_id_domain', row) != row
+    changed = row.replace(ZERO_HOST_ID_FIELD, (' h_id:  ' + non_ascii_id + ' ').encode(), 1)
+    with pytest.raises(ValueError, match='^missing positive Watcher host ID$'):
+        replay._correction_mutation('watcher_host_id_domain', changed)

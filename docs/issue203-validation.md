@@ -79,6 +79,23 @@ observation of a process that never started. Raw20 loss remains unavailable.
 One push is reserved for the completed pass and its validation records. There
 is no further formal review or MERGE_READY claim; the owner decides any merge.
 
+## Separately approved Sonar S6353 syntax cleanup
+
+After the single correction pass, the operator explicitly permits one additional
+push for S6353, outside the correction-round count, and no formal review. The
+host-ID mutation selector is a bytes regex: its existing ASCII digit language
+must not widen. Confirm/add explicit `re.ASCII` before replacing `[0-9]` with
+`\d`. A historical single-row positive is changed only at its host-ID field;
+full-width, Arabic-Indic, Devanagari, superscript and mixed ASCII/non-ASCII digit
+tokens must remain refused as `missing positive Watcher host ID`, at this exact
+selector rather than by an unrelated downstream parser. A call-site flag guard
+requires explicit `re.ASCII`. Those negative behaviors already hold with the
+old bytes pattern; only the explicit-flag guard is expected to be RED before
+cleanup, not a newly discovered Unicode-acceptance defect. All original-data
+replay results must remain identical, including the four conclusions and all
+existing/current refusal and binding proofs. Native parameters/assets and
+historical receipts are not modified.
+
 ## Dispositions and evidence
 
 All production findings and the two test-isolation findings are corrected in
