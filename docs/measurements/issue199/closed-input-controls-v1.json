@@ -1,0 +1,169 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "before_any_compile": true,
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/tools/check_issue199.py"
+        ],
+        "artifacts": [
+          {
+            "bytes": 395,
+            "path": "capture-clock.json",
+            "sha256": "012e81ce54d17bbdc760c0e885fb14ed0cf72c886688de328ed584eec5cf6485"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 906,
+            "path": "stderr.bin",
+            "sha256": "0be6d62a4123ea88173fe5bb0aad8d8150e9b6d8f02854cef05a475e497fb6b1"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue199-g0-fix2-v2-build-ignored-shadow",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 1.3388480159992469,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_COMPILE_ATTEMPT=issue199-g0-fix2-v2-build-ignored-shadow"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "ignored-shadow",
+      "qualified": true,
+      "reason": "rtt_source_extra",
+      "stderr_sha256": "0be6d62a4123ea88173fe5bb0aad8d8150e9b6d8f02854cef05a475e497fb6b1",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "before_any_compile": true,
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/tools/check_issue199.py"
+        ],
+        "artifacts": [
+          {
+            "bytes": 396,
+            "path": "capture-clock.json",
+            "sha256": "2284add9fe92b5938e009422b2eb67833fbe5c9e548cef5f53b8130ccbc4d46b"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1122,
+            "path": "stderr.bin",
+            "sha256": "0017ddee57f8e4b7c6e8b2238c76db6c2db495fd89143edd9e3dc32cc3875648"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue199-g0-fix2-v2-build-googletest-byte",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 1.8783713009979692,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_COMPILE_ATTEMPT=issue199-g0-fix2-v2-build-googletest-byte"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "googletest-byte",
+      "qualified": true,
+      "reason": "rtt_source_bytes",
+      "stderr_sha256": "0017ddee57f8e4b7c6e8b2238c76db6c2db495fd89143edd9e3dc32cc3875648",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "positive_attempt": "compile-v7",
+  "positive_proof_sha256": "2141e9ffdd0b826aca3e34f6bba93ea960ec3fa1994c751d9cb262b86e94b567",
+  "schema": "issue199-closed-input-controls-v1",
+  "scope": "readonly snapshot single-mutation refusal; no compiler/worker/device execution in negatives"
+}

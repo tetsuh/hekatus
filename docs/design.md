@@ -460,6 +460,33 @@ needs separate scope. #13 is a distinct same-card port loopback topology, not
 this two-card unicast/echo; no recabling is implied. #105 stage 3 still needs
 real-rate frame input, B5/B6 resolution and its own prewritten acceptance criteria.
 
+**Issue #199 board-free preparation:** the [RTT plan](measurements/issue199-rtt-plan.md)
+precommits a64-byte, one-outstanding echo with2 warmups/16 measured exchanges,
+full uint64 initiating-worker counters and32 adjacent timestamp pairs per card.
+TX begins before local credit polling; RX ends after complete echoed-content
+validation on that same worker. Queue/NoC/turnaround/polling/validation remain
+included, not wire attribution. Nominal800MHz is not calibrated frequency.
+[ADR-0023](adr/0023-defined-boundary-rtt-phase.md) separates the new phase's
+qualification/approval from consumed smoke authority. No B4 hardware result,
+latency distribution, overhead value, B5 ordering or B6 calibration is established
+by preparation; each discovery, B4-L0 or later control still needs its own approval.
+
+**First approved B4-L0 attempt,2026-11-29:** the fresh A was accepted as H1;
+B4-L0 at6c1bda3 stopped with native/client1 at host.cpp:37:the first initialized
+device's get_clock_rate_mhz() returned1350 against the precommitted800 guard.
+This precedes echo kernel creation/compilation/launch. Observed exchanges0,
+RTT samples0,timestamp/overhead data unavailable;no distribution or latency claim.
+All20 pre/post snapshots across A/B were DRAMtrue/raw0x5555,uncorrectables0,
+idle800MHz with advancing ARC;both containers terminated/removed. Those snapshots
+are not in-run frequency measurements. The clock API/counter-domain meaning is
+unresolved,not permission to remove the guard or assume1350MHz counter ticks.
+Watcher had four complete clean initialization dumps,not echo-worker evidence.
+Both one-use approvals are consumed;no retry/reset/settings change occurred.
+See the [bounded-stop record](measurements/2026-11-29-issue199-a-b4-l0/README.md)
+and [Issue207](https://github.com/tetsuh/hekatus/issues/207). Investigate clock
+semantics board-free before any separately approved new measurement candidate;
+B4 numerical RTT,jitter,B5/B6 and #105 stage3 remain open.
+
 ---
 
 ## 4. Probes

@@ -180,7 +180,7 @@ def manifest(entries):
         seen.add(path)
 
 
-def execution(value):
+def execution(value, *, rtt_identity=None):
     fields(value, ('schema', 'attempt', 'exit', 'client_exit', 'started', 'elapsed_seconds',
                   'timed_out', 'terminated', 'device_free', 'watcher_clean', 'containers_clean',
                   'image', 'binary_sha256', 'argv', 'environment', 'artifacts'),
@@ -195,14 +195,25 @@ def execution(value):
     pairs = [x.split('=', 1) for x in items]
     allowed = {'TT_METAL_WATCHER', 'HOME', 'LD_BIND_NOW', 'TMPDIR', 'TT_METAL_RUNTIME_ROOT',
                'TT_METAL_KERNEL_PATH', 'TT_METAL_CACHE', 'TT_METAL_LOGS_PATH', 'TT_VISIBLE_DEVICES'}
+    if rtt_identity is not None:
+        _rtt_execution_identity(value, rtt_identity)
+        allowed.add('ISSUE199_ATTEMPT')
     if len({k for k, _ in pairs}) != len(pairs) or {k for k, _ in pairs} != allowed:
         raise ValueError('execution_provenance')
     expected = {'TT_METAL_WATCHER': '1', 'HOME': '/scratch', 'LD_BIND_NOW': '1', 'TMPDIR': '/scratch',
                 'TT_METAL_KERNEL_PATH': '/source', 'TT_METAL_CACHE': '/capture/cache',
                 'TT_METAL_LOGS_PATH': '/capture/logs', 'TT_VISIBLE_DEVICES': '0000:06:00.0,0000:09:00.0'}
+    if rtt_identity is not None:
+        expected['ISSUE199_ATTEMPT'] = rtt_identity
     observed = dict(pairs)
     if (any(observed[k] != v for k, v in expected.items()) or observed['TT_METAL_RUNTIME_ROOT']
             not in ('/capture/runtime', '/opt/venv/lib/python3.12/site-packages/ttnn')):
+        raise ValueError('execution_provenance')
+
+
+def _rtt_execution_identity(value, identity):
+    if (type(identity) is not str or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,79}', identity)
+            or value['attempt'] != identity):
         raise ValueError('execution_provenance')
 
 
