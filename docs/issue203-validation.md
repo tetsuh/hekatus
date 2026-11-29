@@ -57,6 +57,14 @@ Issue203 test file to the source inventory.
   stdlib recursive scanner explicitly. One failure was an incorrect assumption
   that the final historical inventory still had 46 sources; it actually has 47,
   so this is a factual inventory correction, not an invented production RED.
+- Same-item topology prefix RED: `uv run --no-sync pytest -q
+  tests/test_issue203.py -k prefix_` reported 3 failed / 72 deselected before
+  correction. Candidate classification now uses the first row marker, including
+  extra-token prefixes, without misclassifying an UP row's peer Unique ID.
+  The existing unresolved-peer positive caught that intermediate regression.
+- Corrected decode retrospective reproduction against unchanged main in an
+  external checkout reported 2 failures with `RecursionError`; this confirmation
+  followed implementation, and is not claimed as pre-implementation RED.
 - Existing-refusal controls (including partial clock-pair removal and malformed
   mode/NOC/state) are regression coverage, not newly discovered failures.
 - Watcher replay now deletes exactly the first completion line, retaining its

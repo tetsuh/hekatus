@@ -1,8 +1,8 @@
 {
   "cpu_tests": {
     "command": "uv run --no-sync pytest -q tests/test_issue203.py tests/test_issue30*.py tests/test_issue200*.py tests/test_issue201_sweep.py tests/test_issue202_final_fix.py tests/test_issue196.py",
-    "log_sha256": "4a562b4e1413104aba2c170655e62cca38ffb2473ae4848da4703401fa82c2e9",
-    "outcome": "604 passed"
+    "log_sha256": "759af4a1443290a62830e4a0650d263b0e481ce51b9c86845518ce60b5916b90",
+    "outcome": "607 passed in 2.49s"
   },
   "decode_red": {
     "log_sha256": "797e19d130fd41fbd5b7787ed1e081be79d0ffec3338b2c66f11ba0b8fb3709b",
@@ -11,7 +11,7 @@
   },
   "invariant_inventory": {
     "path": "docs/issue203-validation.md",
-    "sha256": "462fb6395b8da05e2e6664ac5c50e25ef44d148305c834b4b05341d90f487f04"
+    "sha256": "32aa1778d010b4589a42d99cb5089f67e589d91a39d7201c883d942661c594ee"
   },
   "lint": {
     "command": "uv run --no-sync ruff check .",
@@ -50,7 +50,7 @@
     "final_fix_negatives": 4,
     "original_files_unchanged": 78,
     "path": "docs/measurements/issue30-g0/evidence-replay-v17.json",
-    "sha256": "be250359871b12b28d9f1f6e2e5cc82beaf9a721a9ca9b6250e4cbfe9f4245e7",
+    "sha256": "79059efffe4abd92202896a236206632dade163f512833cec94ffb2494966757",
     "validation_complete": false
   },
   "prior_receipt": {
@@ -83,7 +83,7 @@
     "enodia/tt/bench/issue120_runtime.py": "210afd012839f381297904c8fb13a059d6273a0280ac647141a08dcce8dc7d7a",
     "enodia/tt/bench/issue196_compile.py": "ce6e5d1d51c66d5a03079aa2461f028a225197eef1850e762a65c82c53f5d509",
     "enodia/tt/bench/issue196_compile_manifest.json": "e77efc50ff27209ed04e57918e0b331db2fd28b8952ad94397162be737c96a70",
-    "enodia/tt/bench/issue30.py": "6f47acc8b20b37ef873d2c41f28e68f348a86279e175fe8340c69119183319cb",
+    "enodia/tt/bench/issue30.py": "17102c30e1cd83571b5b30a4c1a9d8e3469c8e117baae8e95896933be374e35b",
     "enodia/tt/bench/issue30_admission.py": "9c6d9eb321b55c70f9bb9e6d1b3cca99f014c158ba145d07ceede48f80ef3738",
     "enodia/tt/bench/issue30_build/CMakeLists.txt": "39ff5eae166f87e0d2b7d631d9fe3ba0871e8eea9b880ddcc589dccb07bf1ce2",
     "enodia/tt/bench/issue30_diagnostics.py": "bbd50353ef91d15e87d286135c9e82b0f957413ddffdb24b8f5b0a54410b8417",
@@ -99,7 +99,7 @@
     "tests/test_issue200_lifecycle.py": "e99009c86edb020de1fc4f214dc384837a5d6f003ff7ef20c8fe922d6f571f2e",
     "tests/test_issue201_sweep.py": "7168c083d664a97be5235ade9ecece9fd885561b3a8409af929f16b82ee6d880",
     "tests/test_issue202_final_fix.py": "f89008a79dae04cd9877c27d0b19c8058130f78a694e6b5d7dc3e19d4766eca0",
-    "tests/test_issue203.py": "ac08aa8c9922e6332bd4796f17d9630d4317dee88bfa3c621e17655e79995e42",
+    "tests/test_issue203.py": "e499096e223de1a676dfa3df38d314c8a9b2b5d7f4e1791c34aa94fad18d8dda",
     "tests/test_issue30.py": "4bd05ed5064826f0fb5783c49d43fa90e258f0d3f9e899fda705ca30d7395692",
     "tests/test_issue30_admission.py": "3c4b45c967cb089aa5115a5d10e1ac6a52cceb96bbd8d24e49be3d36039fea8c",
     "tests/test_issue30_capture.py": "3d9d9af48f4b689f5198722ab81d03299ae7ff84300fcf8d7af65f3744cf5f08",
@@ -113,7 +113,12 @@
     "tests/test_issue30_topology.py": "a35ba639540ad4cc5981157c0ec528eec3a7d58bf25876830b2d79a846f2b1e7",
     "tools/build_issue30.py": "4d66359150bc5355472c12e6e0b7d6ec8673d35ebab653f88e31cddd07a61e17",
     "tools/check_issue196_device_kernels.py": "6c52a16e8d63b0efd5de4751960363d47e9595d5662551a9331c16696ecc03c5",
-    "tools/replay_issue30_evidence.py": "2cbab89d971a786faf957efd05cf6d6b41028351b0edb66222288559f1437d95",
+    "tools/replay_issue30_evidence.py": "4d62738798beeefebf9cf21e79061be44cba3437ca7ec4afcad0bd742b728cc5",
     "uv.lock": "38280f1eb5db500af067b776d0fa2608a827c688ec69cefeef49539c967f7b63"
+  },
+  "topology_prefix_red": {
+    "command": "uv run --no-sync pytest -q tests/test_issue203.py -k prefix_",
+    "log_sha256": "47c2f686c5cccef69714e931d6ae058eb84468b588f7589437410b0b1a6777f9",
+    "outcome": "3 failed / 72 deselected before candidate-prefix correction"
   }
 }

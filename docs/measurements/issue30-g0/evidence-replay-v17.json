@@ -45,7 +45,9 @@
       "derived_fingerprints_updated": true,
       "expected_refusal": "watcher",
       "mutation": "watcher_completion",
-      "original_data_copy": true
+      "original_data_copy": true,
+      "removed_completion_lines": 1,
+      "watcher_review_digest_matches": true
     },
     {
       "actual_refusal": "test_result",

@@ -80,7 +80,8 @@ def test_replay_watcher_negative_is_coherently_bound(tmp_path, monkeypatch):
     ('wrapped_retrain', 'retrain'), ('tab_header', 'chip_identity'),
     ('tab_link', 'peer_links'), ('extra_header', 'chip_identity'),
     ('extra_link', 'peer_links'), ('extra_retrain', 'retrain'),
-    ('vertical_tab', 'peer_links'),
+    ('prefix_header', 'chip_identity'), ('prefix_link', 'peer_links'),
+    ('prefix_retrain', 'retrain'), ('vertical_tab', 'peer_links'),
 ])
 def test_topology_candidate_classification(mutation, reason):
     before, raw = env(), report(records())
@@ -99,6 +100,8 @@ def test_topology_candidate_classification(mutation, reason):
     elif mutation.startswith('extra'):
         # Append an extra candidate row, preserving the complete original inventory.
         changed = target + b'\n' + target + b' extra'
+    elif mutation.startswith('prefix'):
+        changed = target + b'\nextra ' + target
     else:
         changed = target.replace(b'eth channel', b'eth\vchannel')
     assert target in raw

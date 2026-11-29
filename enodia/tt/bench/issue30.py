@@ -438,21 +438,22 @@ def _diagnostic_lines(raw):
 
 def _topology_candidate(line, body):
     stripped = body.lstrip()
-    candidates = ((r'Chip\b', 'chip_identity', _chip),
-                  (r'eth\s+channel\b', 'peer_links', _link),
-                  (r'Retrain\s+count\b', 'retrain', None))
-    for prefix, reason, parser in candidates:
-        if not re.match(prefix, stripped, re.IGNORECASE):
-            continue
-        # Topology rows are direct output, not arbitrary logger payloads.
-        direct = line.lstrip('\t') if reason == 'retrain' else line.lstrip(' ')
-        if direct != stripped or formats.logger(line) is not None:
-            raise ValueError(reason)
-        if parser is not None:
-            parser(direct)
-        elif direct != 'Retrain count: 0':
-            raise ValueError(reason)
+    candidate = re.search(r'(?P<chip>\b(?:Chip|PCIe|Unique\s+ID)\s*:)|'
+                          r'(?P<link>\beth\s+channel\b)|(?P<retrain>\bRetrain\s+count\b)',
+                          stripped, re.IGNORECASE)
+    if candidate is None:
         return
+    reason, parser = {'chip': ('chip_identity', _chip), 'link': ('peer_links', _link),
+                      'retrain': ('retrain', None)}[candidate.lastgroup]
+    # The first marker identifies the row: an UP row may itself name a peer UID.
+    # Topology rows are direct output, not arbitrary logger payloads.
+    direct = line.lstrip('\t') if reason == 'retrain' else line.lstrip(' ')
+    if direct != stripped or formats.logger(line) is not None:
+        raise ValueError(reason)
+    if parser is not None:
+        parser(direct)
+    elif direct != 'Retrain count: 0':
+        raise ValueError(reason)
 
 
 def _down_envelope(body, level, transfer):

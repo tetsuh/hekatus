@@ -234,6 +234,13 @@ def _finding_negative(label, expected):
         raise ValueError('missing positive mutation target')
     path.write_bytes(changed)
     saved.update(_coherent_capture(path, output, inputs))
+    binding = {}
+    if label == 'watcher_completion':
+        review = formats.load((inputs / 'review.json').read_bytes())
+        binding = {'watcher_review_digest_matches': review['watcher_sha256'] == m.digest(changed),
+                   'removed_completion_lines': 1}
+        if not binding['watcher_review_digest_matches']:
+            raise ValueError('replay Watcher review binding')
     try:
         try:
             reason = _judge(phase, identity)['reason']
@@ -247,7 +254,7 @@ def _finding_negative(label, expected):
     if not formats.equal(_conclusion(_judge(phase, identity)), expected[identity]):
         raise ValueError('restored finding positive failed: ' + label)
     return {'mutation': label, 'expected_refusal': required, 'actual_refusal': reason,
-            'derived_fingerprints_updated': True, 'original_data_copy': True}
+            'derived_fingerprints_updated': True, 'original_data_copy': True} | binding
 
 
 def _legacy_live_negative(phase, identity, expected):
