@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 
 COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199/host.cpp",
@@ -15,13 +16,27 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
                   "enodia/tt/bench/issue196_compile.py", "enodia/tt/bench/issue196_compile_manifest.json",
                   "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
                   "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp",
-                  "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py")
+                  "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
+                  "enodia/tt/bench/issue199/runtime.py",
+                  "docs/measurements/issue196/offline-inputs.tar.gz",
+                  "docs/measurements/issue196/official-smoke-source.txt",
+                  "docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz")
 SOURCE_BYTES_REASON = "rtt_source_bytes"
+COMPILE_SOURCES_REASON = "rtt_compile_sources"
 PINS = {
     "metal": ("d9a68815f5fcf08a5bfbffb6f1f811823fba8edd",
               "ebfbe2a183d8d70c9e698279c70118db216bd4c8113642a6d5aa05e1b004b010"),
     "umd": ("bc77ac2f7382ffeb9fa5430055f0854d53979489",
             "6a385957e0c4e604e86a8aad7d66bd272090fe5cb80945c2246d4ad0f3c47eda")}
+
+DEPENDENCY_PINS = {
+    "enchantum": ("8ca5b0eb7e7ebe0252e5bc6915083f1dd1b8294e", "8a664ced131188c0545592601aad2c986a0098b226a624a7a4954f3bc9ee5e0f"),
+    "fmt": ("123913715afeb8a437e6388b4473fcc4753e1c9a", "a3a096cc3135bbb534a27e0fffa6d399d9b4282e5cb6f8bebcf30b2ab00df2c1"),
+    "googletest": ("b796f7d44681514f58a683a3a71ff17c94edb0c1", "ba7eeea8f2de06e65d2b424d3a089422c87cfdad80f7735662a497d899b216f0"),
+    "json": ("9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03", "2a9391f4fb9775e87ae994395672831d29d8496026a536031f6deab453cd07a8"),
+    "reflect": ("1dbce7ae71fc1d32ad786642d9f1e1994a3efafe", "8d5b6c6e8d39896cb0059f5e1ee1b94824e3ebb966a84f549b5258c7d90625d5"),
+    "spdlog": ("48bcf39a661a13be22666ac64db8a7f886f2637e", "a37bf6ebd29b3c76ca11ad6135edb0353f869939df7378072f0b541253364b05"),
+    "tt-logger": ("359183f6549c65f8b1a4aee7940fa9d966c2b626", "a91c04366aed14a90e57399ca2ca81c2273738f9d65c7c04c1b9f618f9c5cd32")}
 
 
 def validate_attempt(value):
@@ -39,19 +54,26 @@ def git_tree(path, pin):
 
 
 def export_inventory(metal, umd, output):
-    roots = {"metal": metal, "umd": umd}
+    return _export({"metal": metal, "umd": umd}, PINS, output)
+
+
+def export_dependencies(deps, output):
+    return _export({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS, output)
+
+
+def _export(roots, pins, output):
     for role, root in roots.items():
-        if (git(root, "rev-parse", "HEAD") != PINS[role][0]
+        if (git(root, "rev-parse", "HEAD") != pins[role][0]
                 or git(root, "status", "--porcelain", "--untracked-files=all")):
             raise ValueError("rtt_source_clean")
-    output.mkdir(mode=0o700)
+    output.mkdir(mode=0o700, exist_ok=True)
     for role, root in roots.items():
-        raw = git_tree(root, PINS[role][0])
-        if hashlib.sha256(raw).hexdigest() != PINS[role][1]:
+        raw = git_tree(root, pins[role][0])
+        if hashlib.sha256(raw).hexdigest() != pins[role][1]:
             raise ValueError("rtt_source_inventory")
         with (output / (role + ".tree")).open("xb") as stream:
             stream.write(raw)
-    return verify_inventory(metal, umd, output)
+    return _verify(roots, pins, output)
 
 
 def _blob(root, row):
@@ -77,11 +99,89 @@ def _blob(root, row):
 
 
 def verify_inventory(metal, umd, inventory):
+    return _verify({"metal": metal, "umd": umd}, PINS, inventory)
+
+
+def verify_dependencies(deps, inventory):
+    return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS, inventory)
+
+
+def _verify(roots, pins, inventory):
     result = {}
-    for role, root in (("metal", metal), ("umd", umd)):
+    for role, root in roots.items():
         raw = (inventory / (role + ".tree")).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != PINS[role][1] or not raw.endswith(b"\0"):
+        if hashlib.sha256(raw).hexdigest() != pins[role][1] or not raw.endswith(b"\0"):
             raise ValueError("rtt_source_inventory")
-        count = sum(_blob(root, row) for row in raw[:-1].split(b"\0"))
-        result[role] = {"commit": PINS[role][0], "tree_sha256": PINS[role][1], "verified_files": count}
+        rows = raw[:-1].split(b"\0")
+        count = sum(_blob(root, row) for row in rows)
+        _closed_tree(root, rows)
+        result[role] = {"commit": pins[role][0], "tree_sha256": pins[role][1], "verified_files": count}
     return result
+
+
+def _closed_tree(root, rows):
+    allowed = {os.fsdecode(row.split(b"\t", 1)[1]) for row in rows}
+    skipped = {os.fsdecode(row.split(b"\t", 1)[1]) for row in rows if row.startswith(b"160000 ")}
+    skipped.add(".git")
+    for parent, directories, files in os.walk(root, followlinks=False):
+        directory = type(root)(parent)
+        directories[:] = [name for name in directories if (directory / name).relative_to(root).as_posix() not in skipped]
+        links = [name for name in directories if (directory / name).is_symlink()]
+        for name in files + links:
+            relative = (directory / name).relative_to(root).as_posix()
+            if relative not in allowed and relative not in skipped:
+                raise ValueError("rtt_source_extra")
+
+
+def copy_tree(root, inventory, output):
+    output.mkdir(mode=0o700, parents=True)
+    for row in inventory.read_bytes()[:-1].split(b"\0"):
+        metadata, name = row.split(b"\t", 1)
+        if metadata.startswith(b"160000 "):
+            continue
+        source, target = root / os.fsdecode(name), output / os.fsdecode(name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_symlink():
+            target.symlink_to(os.readlink(source))
+        else:
+            shutil.copy2(source, target)
+
+
+def copy_harness(root, output, names=COMPILE_INPUTS):
+    output.mkdir(mode=0o700)
+    for name in names:
+        source, target = root / name, output / name
+        if source.is_symlink() or not source.is_file() or not source.resolve().is_relative_to(root.resolve()):
+            raise ValueError(COMPILE_SOURCES_REASON)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    if input_digests(root, names) != input_digests(output, names):
+        raise ValueError(COMPILE_SOURCES_REASON)
+
+
+def verify_harness(root):
+    names = {path.relative_to(root).as_posix() for path in root.rglob("*")
+             if path.is_file() or path.is_symlink()}
+    if names != set(COMPILE_INPUTS):
+        raise ValueError("rtt_source_extra")
+
+
+def input_digests(root, names=COMPILE_INPUTS):
+    return [{"path": name, "sha256": hashlib.sha256((root / name).read_bytes()).hexdigest()} for name in names]
+
+
+def validate_provenance(proof, root):
+    if proof.get("inputs") != input_digests(root) or proof.get("include_roots_closed") is not True:
+        raise ValueError(COMPILE_SOURCES_REASON)
+    _verification_field(proof.get("source_verification"), PINS, COMPILE_SOURCES_REASON)
+    _verification_field(proof.get("dependency_verification"), DEPENDENCY_PINS, "rtt_compile_dependencies")
+
+
+def _verification_field(value, pins, reason):
+    if type(value) is not dict or set(value) != set(pins):
+        raise ValueError(reason)
+    for role, (pin, tree) in pins.items():
+        row = value[role]
+        if (type(row) is not dict or row.get("commit") != pin or row.get("tree_sha256") != tree
+                or type(row.get("verified_files")) is not int or row["verified_files"] <= 0):
+            raise ValueError(reason)

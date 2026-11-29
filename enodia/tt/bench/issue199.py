@@ -14,7 +14,7 @@ import statistics
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue30_formats as formats
-from enodia.tt.bench.issue199_sources import COMPILE_INPUTS
+from enodia.tt.bench import issue199_sources as build_sources
 
 MAGIC = 0x199EC001
 TICK_LIMIT = 80_000_000
@@ -32,7 +32,8 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v5.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v7.json"
+COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
 def payload_word(seq, index):
@@ -138,6 +139,7 @@ def request(identity, output, *, uid, gid):
     payload = base.request("B", identity, base.ASSETS, output, uid=uid, gid=gid)
     payload["Cmd"] = ["timeout", "--signal=KILL", "40s", "python3",
                       "/harness/enodia/tt/bench/issue199/runtime.py", identity]
+    payload["Env"] += ["ISSUE199_ATTEMPT=" + identity]
     return payload
 
 
@@ -205,15 +207,7 @@ def _compile_qualification(receipt):
             or proof.get("binary_sha256") != expected["binary_sha256"]):
         raise ValueError("rtt_compile_binding")
     compile_inventory(proof)
-    bound = [{"path": name, "sha256": base.digest((base.ROOT / name).read_bytes())} for name in COMPILE_INPUTS]
-    if not formats.equal(proof.get("inputs"), bound):
-        raise ValueError("rtt_compile_sources")
-    from enodia.tt.bench.issue199_sources import PINS
-    for role, (pin, tree_digest) in PINS.items():
-        verified = proof.get("source_verification", {}).get(role, {})
-        if (verified.get("commit") != pin or verified.get("tree_sha256") != tree_digest
-                or type(verified.get("verified_files")) is not int or verified["verified_files"] <= 0):
-            raise ValueError("rtt_compile_sources")
+    build_sources.validate_provenance(proof, base.ROOT)
 
 
 def compile_inventory(proof):
@@ -290,7 +284,7 @@ def judge_phase(identity):
     review = base._load(inputs / "review.json")
     formats.review(review)
     execution = formats.load(base._verified(output / "execution.json", output, {"sha256": review["execution_sha256"]}))
-    formats.execution(execution)
+    formats.execution(execution, rtt_identity=identity)
     if (execution["attempt"] != identity or review["attempt"] != identity
             or execution.get("create_status") != "identified"
             or execution["schema"] != "issue30-execution-v1" or review["schema"] != "issue30-review-v1"

@@ -7,12 +7,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from enodia.tt.bench import issue30_runtime as runtime
+from enodia.tt.bench.issue199_sources import validate_attempt
 
 
 def main():
-    from enodia.tt.bench.issue30 import _identity
-    identity = _identity(sys.argv[1])
-    root = runtime.prepare()
+    try:
+        if len(sys.argv) != 2:
+            raise ValueError("one identity argument required")
+        identity = validate_attempt(sys.argv[1])
+        if identity != validate_attempt(os.environ.get("ISSUE199_ATTEMPT", "")):
+            raise ValueError("identity differs from sealed request")
+    except ValueError as exc:
+        raise ValueError("rtt_runtime_identity") from exc
+    try:
+        root = runtime.prepare()
+    except (OSError, ValueError) as exc:
+        raise ValueError("rtt_runtime_dependency") from exc
     os.environ["TT_METAL_RUNTIME_ROOT"] = str(root)
     directory = runtime.CAPTURE / ("native-" + identity) / "result"
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)

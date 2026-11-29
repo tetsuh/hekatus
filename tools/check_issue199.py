@@ -8,6 +8,10 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
+UMD_RELATIVE = "tt_metal/third_party/umd"
+KERNEL_OBJECT = "kernel.o"
+KERNEL_DEPENDENCY = "kernel.d"
+DEPENDENCIES = Path("/deps")
 HARNESS = Path("/harness")
 sys.path.insert(0, str(HARNESS))
 from enodia.tt.bench import issue30_runtime as runtime
@@ -47,31 +51,31 @@ def new_compile(value, case, root, inputs, *, negative=False):
     (directory / "kernel_includes.hpp").write_text('#include "' + str(kernel) + '"\n')
     working = directory / "brisc"
     working.mkdir()
-    command = [old.COMPILER, *old.options(value, case, root), "-c", "-o", str(working / "kernel.o"),
-               str(root / old.driver(case)), "-MF", str(working / "kernel.d")]
+    command = [old.COMPILER, *old.options(value, case, root), "-c", "-o", str(working / KERNEL_OBJECT),
+               str(root / old.driver(case)), "-MF", str(working / KERNEL_DEPENDENCY)]
     result = run_step("compile", command, working, timeout=40)
     result |= {"id": case["id"], "kernel_sha256": old.sha(kernel.read_bytes()), "dependencies": []}
     if result["exit"] == 0:
-        text = (working / "kernel.d").read_text().replace("\\\n", " ").partition(":")[2]
+        text = (working / KERNEL_DEPENDENCY).read_text().replace("\\\n", " ").partition(":")[2]
         for name in sorted(set(text.split())):
             path = (Path(name) if Path(name).is_absolute() else working / name).resolve()
             if not any(path.is_relative_to(p) for p in (HARNESS, Path("/capture"), Path("/source"), runtime.IMAGE_ROOT, Path("/opt/tenstorrent/sfpi"))):
                 raise ValueError("compile_dependency_escape")
             result["dependencies"].append({"path": name, "sha256": old.sha(path.read_bytes())})
-        result["object_sha256"] = old.sha((working / "kernel.o").read_bytes())
+        result["object_sha256"] = old.sha((working / KERNEL_OBJECT).read_bytes())
     else:
         result["missing_api_control"] = b"issue199_missing_api" in (working / "compile.stderr").read_bytes()
     return result
 
 
 def compile_inputs():
-    return [{"path": name, "sha256": old.sha((HARNESS / name).read_bytes())} for name in sources.COMPILE_INPUTS]
+    return sources.input_digests(HARNESS)
 
 
 def compile_official(value, case, root, inputs):
     working = inputs / case["id"] / case["processor"]
     working.mkdir()
-    obj, dep = working / "kernel.o", working / "kernel.d"
+    obj, dep = working / KERNEL_OBJECT, working / KERNEL_DEPENDENCY
     command = [old.COMPILER, *old.options(value, case, root), "-c", "-o", str(obj),
                str(root / old.driver(case)), "-MF", str(dep)]
     result = run_step("compile", command, working, timeout=40)
@@ -89,7 +93,9 @@ def main():
     if os.getuid() == 0:
         raise ValueError("non-root sandbox required")
     inventory = runtime.CAPTURE / "source-inventory"
-    verified = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / "tt_metal/third_party/umd", inventory)
+    verified = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / UMD_RELATIVE, inventory)
+    dependencies = sources.verify_dependencies(DEPENDENCIES, inventory)
+    sources.verify_harness(HARNESS)
     identity = os.environ.get("ISSUE199_COMPILE_ATTEMPT", "")
     sources.validate_attempt(identity)
     inputs_before = compile_inputs()
@@ -109,20 +115,27 @@ def main():
     new = [new_compile(value, role_case(value, role), root, inputs) for role in (0, 1)]
     negative_case = role_case(value, 0) | {"id": "echo-missing-api"}
     negative = new_compile(value, negative_case, root, inputs, negative=True)
+    # Check closed readonly snapshot roots again at the host-build boundary.
+    sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / UMD_RELATIVE, inventory)
+    sources.verify_dependencies(DEPENDENCIES, inventory)
     configure = run_step("configure", ["cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host", "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"], runtime.CAPTURE)
     build = run_step("build", ["cmake", "--build", "/capture/host", "--target", "issue199_rtt", "--parallel", "2"], runtime.CAPTURE)
     passed = (all(r["exit"] == 0 for r in results + new) and negative["exit"] != 0
               and negative.get("missing_api_control") is True and configure["exit"] == build["exit"] == 0)
     report = {"schema": "issue199-board-free-compile-v1", "attempt": identity,
               "device_free": True, "all_passed": passed, "source_verification": verified,
+              "dependency_verification": dependencies, "include_roots_closed": True,
               "inputs": inputs_before, "inputs_unchanged": inputs_before == compile_inputs(),
               "official_cases": results, "echo_cases": new, "single_mutation": negative,
               "host_configure": configure, "host_build": build,
               "compiler_sha256": old.sha(Path(old.COMPILER).read_bytes()),
               "binary_sha256": old.sha(Path("/capture/host/issue199_rtt").read_bytes()) if build["exit"] == 0 else None,
               "scope": "object compilation and host link only; no dispatch, ELF firmware link or timing claim"}
-    source_after = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / "tt_metal/third_party/umd", inventory)
-    report["all_passed"] = passed and report["inputs_unchanged"] and verified == source_after
+    source_after = sources.verify_inventory(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / UMD_RELATIVE, inventory)
+    dependencies_after = sources.verify_dependencies(DEPENDENCIES, inventory)
+    sources.verify_harness(HARNESS)
+    report["all_passed"] = (passed and report["inputs_unchanged"]
+                            and verified == source_after and dependencies == dependencies_after)
     with (runtime.CAPTURE / "compile-report.json").open("x") as output:
         json.dump(report, output, indent=2); output.write("\n")
     return 0 if report["all_passed"] else 2

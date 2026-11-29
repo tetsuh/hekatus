@@ -1,0 +1,257 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue199-g0-fix2-v2-boot-positive"
+        ],
+        "artifacts": [
+          {
+            "bytes": 389,
+            "path": "capture-clock.json",
+            "sha256": "4a5c37cf58d0bd08da3fd5ed4dee61ec455c50543372c94b442cc88225b63323"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 691,
+            "path": "native/gtest.xml",
+            "sha256": "cb804971911e4ba5df72df6efb681538b632851eb60d721003b15b783562edce"
+          },
+          {
+            "bytes": 337,
+            "path": "runtime-layout.json",
+            "sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526"
+          },
+          {
+            "bytes": 0,
+            "path": "stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 5960,
+            "path": "stdout.bin",
+            "sha256": "f0a6ea149817fc95585ab0be9432746c311f8b6dc9ab10dc7835b1ccd552a276"
+          }
+        ],
+        "attempt": "issue199-g0-fix2-v2-boot-positive",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.4740849789995991,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue199-g0-fix2-v2-boot-positive"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "positive",
+      "qualified": true,
+      "reason": "actual native zero-chip refusal after successful production bootstrap",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f0a6ea149817fc95585ab0be9432746c311f8b6dc9ab10dc7835b1ccd552a276"
+    },
+    {
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue199-g0-fix2-v2-boot-missing-library"
+        ],
+        "artifacts": [
+          {
+            "bytes": 395,
+            "path": "capture-clock.json",
+            "sha256": "45138910cad405ee9605d1e2ded5b8b6ae38e9a8ade1b2b4227ae8a8773d10bd"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1417,
+            "path": "stderr.bin",
+            "sha256": "ec14055193f38c652adec3bfe7b34a91fa71d6db7d534fb4533dc3b22cad214d"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue199-g0-fix2-v2-boot-missing-library",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.4765367139989394,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue199-g0-fix2-v2-boot-missing-library"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "missing-library",
+      "qualified": true,
+      "reason": "rtt_runtime_dependency",
+      "stderr_sha256": "ec14055193f38c652adec3bfe7b34a91fa71d6db7d534fb4533dc3b22cad214d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue199-g0-fix2-v2-boot-identity-mismatch-foreign"
+        ],
+        "artifacts": [
+          {
+            "bytes": 396,
+            "path": "capture-clock.json",
+            "sha256": "6d09ebe7d20b038d84aef714db42a666ed2b75bf7963d4a11028d46f81a2842f"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 569,
+            "path": "stderr.bin",
+            "sha256": "9efcbce28435b1783b6f1d9cb1701cce3c477a4c9f681c661302832a982d949d"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue199-g0-fix2-v2-boot-identity-mismatch",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.27495616899977904,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue199-g0-fix2-v2-boot-identity-mismatch"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "identity-mismatch",
+      "qualified": true,
+      "reason": "rtt_runtime_identity",
+      "stderr_sha256": "9efcbce28435b1783b6f1d9cb1701cce3c477a4c9f681c661302832a982d949d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "schema": "issue199-production-bootstrap-controls-v1",
+  "scope": "exact production argv/environment; no mapped devices/discovery, no device dispatch or timing"
+}

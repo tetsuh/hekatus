@@ -237,7 +237,7 @@ def test_successor_source_count_matches_documentation_and_sources():
     receipt = m._load(m.CURRENT_RECEIPT, m.ROOT)
     sources = receipt['current_wrapper_sources']
     assert sources == m.program_sources()
-    assert len(sources) == 60
+    assert len(sources) == 62
     historical = m._load(m.CURRENT_RECEIPT.with_name('receipt-v17.json'), m.ROOT)
     assert len(historical['current_wrapper_sources']) == 48
     documentation = (m.ROOT / 'docs/issue203-validation.md').read_text()

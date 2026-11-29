@@ -1,0 +1,68 @@
+{
+  "schema": "issue199-host-qualification-v3",
+  "scope": "Second bounded operator pass: production bootstrap and closed build provenance; no physical device or timing authority",
+  "starting_revision": "7678347d9d3511a4924052ce282a1e03ae2cdf83",
+  "issues": [
+    199,
+    206
+  ],
+  "red": {
+    "command": "uv run --locked pytest -q tests/test_issue199_fix2.py",
+    "failed": 12,
+    "classification": "Six behavior failures (bootstrap/ignored header), six missing-new-helper failures; not all claimed behavioral counterexamples",
+    "actual_production_bootstrap": "Original fixed production command failed in the unchanged pinned no-device image for missing defusedxml; raw request/streams/cleanup retained under out/issue199/fix2 and canonical checks",
+    "integration": "Adding sealed identity initially caused ten existing synthetic-chain failures in the strict legacy execution format. An explicit RTT-only identity branch restores new-phase acceptance without allowing extra keys in historical A/B; the additional regression is co-developed."
+  },
+  "cpu": {
+    "passed": 763,
+    "issue199_tests": 73,
+    "command": "uv run --locked pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue30*.py tests/test_issue196.py tests/test_issue20*.py"
+  },
+  "compile": {
+    "path": "docs/measurements/issue199/compile-proof-v7.json",
+    "all_passed": true,
+    "official_cases": 24,
+    "echo_roles": 2,
+    "host_link": true,
+    "missing_api_negative": true,
+    "harness_inputs": 16,
+    "metal_files": 19021,
+    "umd_files": 515,
+    "dependency_files": 1738,
+    "googletest_files": 244,
+    "googletest_commit": "b796f7d44681514f58a683a3a71ff17c94edb0c1",
+    "sha256": "2141e9ffdd0b826aca3e34f6bba93ea960ec3fa1994c751d9cb262b86e94b567"
+  },
+  "bootstrap": {
+    "path": "docs/measurements/issue199/bootstrap-controls-v1.json",
+    "all_passed": true,
+    "cases": [
+      "actual native zero-chip refusal after production bootstrap",
+      "rtt_runtime_dependency",
+      "rtt_runtime_identity"
+    ],
+    "scope": "All three observed exit1, no devices/discovery and confirmed cleanup; no replaced bootstrap or hardware-success claim",
+    "sha256": "a3913afa01ad7c7f2278e1b6d293207bc29361fe115c1389663c535bb8161ab5"
+  },
+  "closed_input_controls": {
+    "path": "docs/measurements/issue199/closed-input-controls-v1.json",
+    "all_passed": true,
+    "cases": [
+      "Git-ignored fixture shadow refuses rtt_source_extra",
+      "GoogleTest header byte edit refuses rtt_source_bytes"
+    ],
+    "before_any_compile": true,
+    "sha256": "3369a4169d5c7af8c7a75b16233570261ca95b7bac8e2bcb85a5f9e2ccfc1485"
+  },
+  "earlier_stop": {
+    "attempt": "compile-v6",
+    "reason": "Explicit harness snapshot omitted historical compile support archives; stopped before compiler launch. Three necessary inputs added to the bound allowlist, not original include roots reopened.",
+    "retained_under": "out/issue199/compile-v6"
+  },
+  "limits": [
+    "Compile/link and actual bootstrap zero-chip refusal only, not device JIT execution, dispatch or timing",
+    "Pinned image unchanged, no packages installed in it",
+    "No board telemetry, reset, firmware/cable/host change, formal review or merge",
+    "Fresh A and first Watcher B4-L0 remain separate owner-approved one-use units"
+  ]
+}

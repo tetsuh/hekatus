@@ -9,10 +9,28 @@ from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue199 as rtt
 from enodia.tt.bench import issue199_sources as sources
 
+SOURCE_SNAPSHOT = "source"
+HARNESS_SNAPSHOT = "harness"
+DEPS_SNAPSHOT = "deps"
+
 
 def stage_source_inventory(output):
-    return sources.export_inventory(base.SOURCE_ROOT, base.SOURCE_ROOT / "tt_metal/third_party/umd",
-                                    output / "source-inventory")
+    inventory = output / "source-inventory"
+    umd_relative = "tt_metal/third_party/umd"
+    sources.export_inventory(base.SOURCE_ROOT, base.SOURCE_ROOT / umd_relative, inventory)
+    deps = base.ROOT / "out/issue199/deps"
+    sources.export_dependencies(deps, inventory)
+    snapshot = output.with_name(output.name + "-inputs")
+    snapshot.mkdir(mode=0o700)
+    sources.copy_tree(base.SOURCE_ROOT, inventory / "metal.tree", snapshot / SOURCE_SNAPSHOT)
+    sources.copy_tree(base.SOURCE_ROOT / umd_relative, inventory / "umd.tree", snapshot / SOURCE_SNAPSHOT / umd_relative)
+    for role in sources.DEPENDENCY_PINS:
+        sources.copy_tree(deps / role, inventory / (role + ".tree"), snapshot / DEPS_SNAPSHOT / role)
+    sources.copy_harness(base.ROOT, snapshot / HARNESS_SNAPSHOT)
+    sources.verify_inventory(snapshot / SOURCE_SNAPSHOT, snapshot / SOURCE_SNAPSHOT / umd_relative, inventory)
+    sources.verify_dependencies(snapshot / DEPS_SNAPSHOT, inventory)
+    sources.verify_harness(snapshot / HARNESS_SNAPSHOT)
+    return snapshot
 
 
 def validate_completion(state, client_exit, output, identity):
@@ -32,6 +50,7 @@ def validate_completion(state, client_exit, output, identity):
             or report.get("inputs_unchanged") is not True):
         raise ValueError("rtt_compile_report")
     rtt.compile_inventory(report)
+    sources.validate_provenance(report, base.ROOT)
     if base.digest(base._read(output / "host/issue199_rtt", output, limit=64 * 1024 * 1024)) != report.get("binary_sha256"):
         raise ValueError("rtt_compile_binary")
     return 0
@@ -44,13 +63,16 @@ def main():
     identity = base._identity(args.attempt)
     output = base.ROOT / "out/issue199" / identity
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
-    stage_source_inventory(output)
+    snapshot = stage_source_inventory(output)
     assets = base.ROOT / "out/issue199/assets"
     assets.mkdir(exist_ok=True)
     payload = base.request("B", identity, assets, output, uid=os.getuid(), gid=os.getgid())
     payload["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
     payload["Env"] += ["ISSUE199_COMPILE_ATTEMPT=" + identity]
-    payload["HostConfig"]["Binds"] += [f"{base.ROOT / 'out/issue199/deps'}:/deps:ro"]
+    binds = payload["HostConfig"]["Binds"]
+    payload["HostConfig"]["Binds"] = [binding for binding in binds
+                                      if not binding.endswith((":/source:ro", ":/harness:ro"))]
+    payload["HostConfig"]["Binds"] += [f"{snapshot / role}:/{role}:ro" for role in (SOURCE_SNAPSHOT, HARNESS_SNAPSHOT, DEPS_SNAPSHOT)]
     assert payload["HostConfig"]["Devices"] == []
     base.publish(output / "sandbox-request.json", payload)
     name = "issue199-board-free-" + identity

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from enodia.tt.bench import issue199 as rtt
+from enodia.tt.bench import issue199_sources as sources
 from tests.test_issue199 import phase_chain, rebind_phase, record
 from tools import check_issue199 as checker
 from tools import prepare_issue199 as launcher
@@ -168,14 +169,23 @@ def compile_report(identity):
             "official_cases": [{"id": key, "exit": 0} for key in old.EXPECTED_IDS],
             "echo_cases": [{"id": "echo-role-" + str(i), "exit": 0} for i in (0, 1)],
             "single_mutation": {"exit": 1, "missing_api_control": True},
-            "host_configure": {"exit": 0}, "host_build": {"exit": 0}}
+            "host_configure": {"exit": 0}, "host_build": {"exit": 0},
+            "inputs": sources.input_digests(rtt.base.ROOT), "include_roots_closed": True,
+            "source_verification": {role: {"commit": pin, "tree_sha256": tree, "verified_files": 1}
+                                    for role, (pin, tree) in sources.PINS.items()},
+            "dependency_verification": {role: {"commit": pin, "tree_sha256": tree, "verified_files": 1}
+                                        for role, (pin, tree) in sources.DEPENDENCY_PINS.items()}}
 
 
 def launch_fixture(tmp_path, monkeypatch):
+    for name in sources.COMPILE_INPUTS:
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((rtt.base.ROOT / name).read_bytes())
     monkeypatch.setattr(launcher.base, "ROOT", tmp_path)
     monkeypatch.setattr(launcher.os, "getuid", lambda: 1000)
     monkeypatch.setattr(launcher.os, "getgid", lambda: 1000)
-    monkeypatch.setattr(launcher, "stage_source_inventory", lambda *a: None, raising=False)
+    monkeypatch.setattr(launcher, "stage_source_inventory", lambda *a: tmp_path / "verified", raising=False)
     state = {"Status": "exited", "Running": False, "ExitCode": 0}
     options = {"client_exit": 0, "stale": False, "missing": False, "publish_error": False,
                "failed_report": False, "binary": False}

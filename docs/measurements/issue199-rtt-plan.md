@@ -149,10 +149,16 @@ unchanged official dispatch/router/smoke cases. Retain argv, generated headers,
 object/dependency hashes and raw compiler streams. Object compilation
 is not device dispatch, full firmware linking or physical correctness.
 Host build uses the official fixture and pinned library. Before any compilation,
-require clean pinned TT-Metal/UMD on the host and verify every tracked source
-blob against SHA256-anchored Git tree inventories inside the readonly sandbox.
-Both trees are checked again after the build. Edited fixture/UMD headers refuse
-before runtime preparation or compiler launch, not just at later board admission.
+require clean pinned TT-Metal/UMD and all seven mounted dependency trees, including
+GoogleTest at b796f7d44681514f58a683a3a71ff17c94edb0c1. Verify tracked blobs AND
+reject extra files, including ignored headers. Build only from separately mounted
+readonly snapshots containing those verified trees and an explicit16-file harness/
+support-input list. Original include roots, Git metadata and unused gitlinks are
+not exposed to compilation. Recheck snapshot closure/bytes inside the sandbox,
+at host configure and after build. An ignored root fabric_fixture.hpp or edited
+GoogleTest header refuses before any compiler/preparation, not at later admission.
+Completion and receipt qualification share mandatory exact input/source/dependency
+provenance checks; closed-input flags or missing fields never imply success.
 Compiler streams open before spawn and remain on timeout. The launcher requires
 confirmed exited state, successful attach, an attempt-bound passing report and
 matching binary bytes; created/nonrunning/exit0 alone refuses. CPU tests use only
@@ -169,25 +175,27 @@ Coherent role deletion refuses even after all enclosing hashes are rebound.
 Overhead output retains raw arrays plus per-card min/median/max, without RTT
 subtraction. Clean-checkout full tests must not depend on retained `out/`.
 
-## Proposed approval unit (one screen; DO NOT EXECUTE)
+## Proposed approval units (one screen; DO NOT EXECUTE)
 
-**Suspended pending [Issue206](https://github.com/tetsuh/hekatus/issues/206):**
-the unchanged production bootstrap imports an XML dependency absent from the
-pinned image. Correct and qualify that separate blocker before seeking run
-approval; the seven-finding pass does not authorize or silently repair it.
-
-**B4-L0 / first new kernel / one invocation / Watcher=1.** Both named cards,
-unchanged cables, strict 1D, one 64-byte echo payload, 2 warmups +16 samples,
-32 adjacent timestamp pairs/card. New exact-head/boot/image/binary/receipt owner
-approval; current reciprocal H1 evidence and five fresh raw DRAM readings/card
-at >=5 s spacing, <=60 s old at admission/create/start; ARC advancing, 800 MHz,
-zero uncorrectables, quiet host, daemon AND CLI container count zero. Fresh named
-non-root sandbox, process40s/container50s/cleanup60s. Before/after five-read series
-adds at least40s outside the <=60s native capture unit; preparation/validation
-adds time. Both JITs complete before either worker starts, within the same fresh
-attempt; cold compilation can still exhaust the external cap. Prediction: complete18 valid
-exchanges or a retained bounded stop, not a promised latency. Stop on any
-identity/health/freshness/diagnostic/Watcher/content/sequence/timeout/cleanup
-failure. If either card is unresponsive, stop without reset or further telemetry.
-No retry, A refresh, control, Watcher-off, fallback or cable/firmware/host change;
-any such action is a separate approval unit. No hardware authority in this PR.
+Two separate exact-head/boot/image/binary/receipt/date/identity-bound one-use approvals:
+1. **Fresh A / Watcher=1 / once:** Cluster.ReportSystemHealth, both established
+   cards/cables,40s process/50s container/60s cleanup. Predict accepted canonical
+   reciprocal H1 discovery and reviewable Watcher evidence, or retained refusal.
+2. **B4-L0 / first new kernel / Watcher=1 / once:** only after fresh accepted A
+   and its manual evidence review; same40/50/60s caps. Strict1D one-hop64-byte
+   echo,2 warmups+16 measured exchanges,32 adjacent timestamp pairs/card.
+   Both JITs finish before either worker starts inside this fresh attempt; cold
+   compilation may exhaust the cap. Predict18 valid exchanges or bounded stop,
+   not a latency value. The actual production bootstrap is qualified device-free,
+   not a claim of dispatch or success on either physical card.
+For EACH unit: five raw DRAM readings/card before/after,>=5s spacing,<=60s age at
+admission/create/start; ARC advancing,800MHz,zero uncorrectables,quiet host,
+daemon AND CLI containers0,new named non-root sandbox,all inherited provenance.
+Telemetry adds>=40s/unit outside capture; budget roughly2-4min for both plus
+owner/manual review and preparation, with no promised completion time.
+A failure/expiry means NO B4-L0; any required new A needs another approval.
+Stop on identity/health/freshness/Watcher/content/sequence/diagnostic/timeout/
+cleanup anomaly. New kernel may hang or make a card unresponsive: stop without
+reset or further telemetry. No retry/control/Watcher-off/fallback,firmware/cable/
+host changes or automatic A refresh. No overhead subtraction,RTT/2,B5/B6 claim.
+This is a proposal only; no execution or merge authority.

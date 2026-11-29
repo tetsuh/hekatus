@@ -105,16 +105,35 @@ compile failure starts neither worker; the real host is independently linked
 against the pinned API. Compilation stays inside the one approved attempt, not
 a previous invocation's cache prewarm, and outside RTT/worker receive deadlines.
 
-Build qualification verifies clean pinned T/UMD Git state on the host and their
-actual tracked bytes against SHA256-anchored frozen Git tree inventories inside
-the readonly sandbox, before any compilation and again after the host build.
+Build qualification verifies clean pinned T/UMD and all seven mounted dependency
+trees, then checks tracked bytes AND rejects extra/ignored files. Copy only
+verified inputs into separately readonly-mounted source/dependency snapshots;
+the harness snapshot is an explicit16-file allowlist, including the historical
+compile support archives. No original include root, Git metadata or unused
+Gitlink content is used by the compiler. Recheck closure/bytes inside the sandbox
+before compilation, before host configure and after build. GoogleTest uses the
+existing build-receipt pin b796f7d44681514f58a683a3a71ff17c94edb0c1; all244
+tracked blobs are verified. An ignored fixture or changed dependency refuses
+before preparation/compile, even if ordinary Git status does not list it.
 Git blob SHA-1 is used solely for Git object-format compatibility, with
 usedforsecurity=false, not as a newly selected security primitive. Inventories
 and verification counts remain in the attempt-owned capture/proof. The launcher
 requires confirmed exited status, successful attach and this attempt's passing
-report/binary. It saves the validated ID before publication inside cleanup's
+report/binary. Both completion and receipt qualification require exact inputs,
+source_verification, dependency_verification and include_roots_closed=true;
+missing fields cannot produce a successful launcher result. It saves the validated ID before publication inside cleanup's
 try/finally. All compiler/CMake raw streams open exclusively before spawning,
 including the reused official cases; timeout bytes remain evidence, not success.
+
+The production B4 bootstrap imports only stdlib helpers before exec. Its original
+identity grammar is preserved; ISSUE199_ATTEMPT is sealed in the B4 request and
+must equal the single argv identity before preparation. The execution format
+allows that exact marker only with the explicit RTT identity; historical A/B
+still reject extra environment keys. Missing image assets refuse as
+rtt_runtime_dependency. Device-free bootstrap-controls-v1 runs the actual fixed
+production argv/environment, reaches the real native zero-chip refusal, and
+rejects one missing-library mask and one foreign argv identity. It is startup/
+refusal proof, not an echo result or evidence that either physical card is healthy.
 
 No reset/retry/fallback or unresponsive-card telemetry is authorized. A missing
 asset, new generated configuration, stale link evidence or missing fresh raw

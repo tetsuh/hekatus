@@ -87,7 +87,8 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "tools/prepare_issue199.py",
                  "tests/test_issue199.py", "docs/adr/0023-defined-boundary-rtt-phase.md",
                  "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
-                 "tests/test_issue199_fix.py")
+                 "tests/test_issue199_fix.py", "tests/test_issue199_fix2.py",
+                 "tools/check_issue199_controls.py")
 
 
 def digest(data: bytes) -> str:
