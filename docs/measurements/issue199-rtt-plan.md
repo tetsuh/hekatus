@@ -171,6 +171,11 @@ subtraction. Clean-checkout full tests must not depend on retained `out/`.
 
 ## Proposed approval unit (one screen; DO NOT EXECUTE)
 
+**Suspended pending [Issue206](https://github.com/tetsuh/hekatus/issues/206):**
+the unchanged production bootstrap imports an XML dependency absent from the
+pinned image. Correct and qualify that separate blocker before seeking run
+approval; the seven-finding pass does not authorize or silently repair it.
+
 **B4-L0 / first new kernel / one invocation / Watcher=1.** Both named cards,
 unchanged cables, strict 1D, one 64-byte echo payload, 2 warmups +16 samples,
 32 adjacent timestamp pairs/card. New exact-head/boot/image/binary/receipt owner
