@@ -69,7 +69,7 @@
     "validation_complete": false
   },
   "operator_collision_followup": {
-    "authorized_against": "00e2f31610c48af213c0ae55eb322e71bf027eb2",
+    "starting_revision": "00e2f31610c48af213c0ae55eb322e71bf027eb2",
     "boundary": "tests/test_issue30_capture.py only; successor qualification/receipt fingerprints updated; no production code change",
     "file_survey": {
       "command": "uv run --no-sync python collision-survey.py (private observation-only wrapper)",
