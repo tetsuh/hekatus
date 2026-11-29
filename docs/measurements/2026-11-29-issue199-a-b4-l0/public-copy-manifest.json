@@ -1,0 +1,482 @@
+{
+  "files": [
+    {
+      "member": "A/stdout.bin",
+      "original_bytes": 6139,
+      "original_sha256": "e689310a6efcf9c82ffd3ef776eb2d5f3b143e82df48f15658ec389b0b22fe9c",
+      "privacy_reduced": false,
+      "public_bytes": 6139,
+      "public_sha256": "e689310a6efcf9c82ffd3ef776eb2d5f3b143e82df48f15658ec389b0b22fe9c",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/stderr.bin",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/native/gtest.xml",
+      "original_bytes": 562,
+      "original_sha256": "32ad62e6f6316a7aad7850eb6b3e31cbf026140252e09d3556f6e8b20bbdd287",
+      "privacy_reduced": true,
+      "public_bytes": 566,
+      "public_sha256": "9b2d516b684d4a4b323a7bc6703941130ed95c768f28e4b9c2e13d32ddca032e",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/execution.json",
+      "original_bytes": 2610,
+      "original_sha256": "7f8a670669d47344a5789a75ae1c05b06fd53803039e1bec47fa82e739e26d26",
+      "privacy_reduced": true,
+      "public_bytes": 2634,
+      "public_sha256": "790786d1d7af56f516f14dbb312e137b8d02b43b35ab3d4dfae83eb672204b36",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/capture-clock.json",
+      "original_bytes": 394,
+      "original_sha256": "46031def23016ae07f9d5074d267363f64b6abdc6a5c732ffaa04ba55f96e58a",
+      "privacy_reduced": false,
+      "public_bytes": 394,
+      "public_sha256": "46031def23016ae07f9d5074d267363f64b6abdc6a5c732ffaa04ba55f96e58a",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/docker-before.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "privacy_reduced": false,
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/docker-before.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/docker-after.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "privacy_reduced": false,
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/docker-after.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/runtime-layout.json",
+      "original_bytes": 337,
+      "original_sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526",
+      "privacy_reduced": true,
+      "public_bytes": 353,
+      "public_sha256": "6e62b37fd4ec59fc7c4e9c0cf27eba24b28f816c9b10bd4808d31e7d2918f96e",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/result.json",
+      "original_bytes": 3212,
+      "original_sha256": "ee581124e8799cf065015146754958c052cc4c5aada58a6a3d256dacba65980c",
+      "privacy_reduced": false,
+      "public_bytes": 3212,
+      "public_sha256": "ee581124e8799cf065015146754958c052cc4c5aada58a6a3d256dacba65980c",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/before.json",
+      "original_bytes": 9149,
+      "original_sha256": "6233dde47b082946e2732c64d233d7a9f2568b3ebcaedf1b1a806994c49930ac",
+      "privacy_reduced": true,
+      "public_bytes": 9157,
+      "public_sha256": "afd3d5c3bb802b3cae9dec2e881bfec1f03ffef3171a34cb84fe6c5fef5815b7",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/after.json",
+      "original_bytes": 9147,
+      "original_sha256": "67f233c09eb39fbae4f4bd3006ea0a772acc25595331e072b247e7b132cb58cb",
+      "privacy_reduced": true,
+      "public_bytes": 9155,
+      "public_sha256": "c17d2354d6011c4053c210bca10b7b382b68e732d1c2bacf3db4af21a4eb494d",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/approval.json",
+      "original_bytes": 940,
+      "original_sha256": "ea9e91a5473eba16d7ef86189b02f7d467d2b364ae6ccc89e30667065d67fd33",
+      "privacy_reduced": false,
+      "public_bytes": 940,
+      "public_sha256": "ea9e91a5473eba16d7ef86189b02f7d467d2b364ae6ccc89e30667065d67fd33",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "A/review.json",
+      "original_bytes": 727,
+      "original_sha256": "a876e7c66f4e05b4a1e08e782b3962fb5c63874e5f3c60ba492fca82fabeaa93",
+      "privacy_reduced": false,
+      "public_bytes": 727,
+      "public_sha256": "a876e7c66f4e05b4a1e08e782b3962fb5c63874e5f3c60ba492fca82fabeaa93",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-A/snapshot1.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "42083deecb9fe78a606aa9d3ba32f8dd8e09e40da5000e7e4e52cd124304d376",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "ab16fd26b4393a5ff3cdffba73976924f02d5f91f34f62c66ce50fac5c025350",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-A/snapshot2.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "69985d9e777e0191f92125186fbeaed143c33041851b604c8a42cdf3791b3c83",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "42e2ccd648ec19d5cf22a02841d63be521c49bb6570ef88ad457646ca2d7769a",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-A/snapshot3.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "cbec809caa254189f90cf5f7380629d38940ad1761acb200597dafd4b23fc9e6",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "d82aee70d66741201524aacdf1a2cbf94334af963db2d0e002e9464f60330ccd",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-A/snapshot4.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "5b6ba9fbf285e3a89e464a86990da5d7a601dcf0b47b2c70f1a884024031b473",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "0a8e76c18302c6e3b17a453f103a1c8c61400792c3785f241eea45c6dae13663",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-A/snapshot5.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "441774d426c87353f82cc6532e27308ba4e4a7d3effa2d9d13d3355dd944a4a2",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "e071f6226637de35d9606e300f49d5ccddff6681744f3d9986a43506c279c475",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-A/snapshot1.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "b66724f782dbc670354cce91d3e293fac32a6e5851788a9ad602ac0f41c71b60",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "5609580c0246bea4e297098ec3af357500f979452aa472600a762c1f613e6b10",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-A/snapshot2.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "d0b6e2a881bac89ba84c9ddfd7d8231d7fe765a378d62b719d2ce2382dd2c7ef",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "1806d6cdb32f5fcbf37893068a322978a7c1ba27a0303855473882fd51e26ba3",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-A/snapshot3.public.json",
+      "original_bytes": 9607,
+      "original_sha256": "65339afd14cb1e4c81ce9971c2d24cd53ca735fcc0f5d5cb7fe558599c89ea7a",
+      "privacy_reduced": true,
+      "public_bytes": 6938,
+      "public_sha256": "635f3822e337e63f3ce3481226e7b89fdd4a8d0d2d9f53ee5e0dd15e74fadbaf",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-A/snapshot4.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "a9e38ee1b58d8dc5cbb635ecbc497f306e8cdc785ed1c94cceb9563fc9d2b651",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "87fd2f871ef66cb0989a59b2e052f15cc9b4c05f19e7c528980220a3c2bca1d4",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-A/snapshot5.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "2589bdd069a8dddc0b682fcd7438178d798ba8a9cd29b4172ef5f2293f4f5a44",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "782cafafd848c88ecb413f3db8d4007a54988a6ee0f3b3ffd6dd8c8d993b425c",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/stdout.bin",
+      "original_bytes": 9619,
+      "original_sha256": "2877cd86935244187648f7e2d3ee8d043ac13976c2988baf86357ce7ad6f7a98",
+      "privacy_reduced": true,
+      "public_bytes": 9627,
+      "public_sha256": "41f233ac8627e0c95529253fd4bedcf2ed91a7f09ad3956101965381550f971e",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/stderr.bin",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/native/gtest.xml",
+      "original_bytes": 899,
+      "original_sha256": "e6c69df92fdc24f22136747adc92980f10504469d3e2e8b4b7df059dc76eb6e8",
+      "privacy_reduced": true,
+      "public_bytes": 911,
+      "public_sha256": "055b05e3af5be3369590def741f6079e53cd0b5fec4efa0ce480a66f58308047",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/execution.json",
+      "original_bytes": 77013,
+      "original_sha256": "82b074c31761d5412e5c61bb8162042a778ed17e391156c404c16610446ee950",
+      "privacy_reduced": true,
+      "public_bytes": 77037,
+      "public_sha256": "21d13df71a837c210cfb5ce1d70bf8ebbe4d4298677f24179b8b578908885461",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/capture-clock.json",
+      "original_bytes": 389,
+      "original_sha256": "665f727937d3e8e6c6f0e9650e5aa71756340d4b60e8c8e234747bdaff29f99a",
+      "privacy_reduced": false,
+      "public_bytes": 389,
+      "public_sha256": "665f727937d3e8e6c6f0e9650e5aa71756340d4b60e8c8e234747bdaff29f99a",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/docker-before.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "privacy_reduced": false,
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/docker-before.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/docker-after.json",
+      "original_bytes": 23,
+      "original_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "privacy_reduced": false,
+      "public_bytes": 23,
+      "public_sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/docker-after.txt",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "privacy_reduced": false,
+      "public_bytes": 0,
+      "public_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/runtime-layout.json",
+      "original_bytes": 337,
+      "original_sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526",
+      "privacy_reduced": true,
+      "public_bytes": 353,
+      "public_sha256": "6e62b37fd4ec59fc7c4e9c0cf27eba24b28f816c9b10bd4808d31e7d2918f96e",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/logs/generated/watcher/watcher.log",
+      "original_bytes": 146731,
+      "original_sha256": "976b5780e6fed6ed5cf28e52ef7d719e729a902aea4215529aaa75d3f188790d",
+      "privacy_reduced": false,
+      "public_bytes": 146731,
+      "public_sha256": "976b5780e6fed6ed5cf28e52ef7d719e729a902aea4215529aaa75d3f188790d",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/logs/generated/watcher/kernel_names.txt",
+      "original_bytes": 1560,
+      "original_sha256": "a46369162798d71666a1535ee9b2e410cd9fb00783c4e66da328891ef6e20479",
+      "privacy_reduced": false,
+      "public_bytes": 1560,
+      "public_sha256": "a46369162798d71666a1535ee9b2e410cd9fb00783c4e66da328891ef6e20479",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/before.json",
+      "original_bytes": 9142,
+      "original_sha256": "b81fb0f2e4b3c0e61ba5c780e5d1abb1f5a8a9cf54dc808491e678f81cfdb570",
+      "privacy_reduced": true,
+      "public_bytes": 9150,
+      "public_sha256": "779421289de7f6429df61416d010cbfebf3f82c03541ff6869356687bb43e756",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/after.json",
+      "original_bytes": 9143,
+      "original_sha256": "4432ce2b0807f706c5f4a61f5c21ac1df2bffab8e1093385c43fd01a33768495",
+      "privacy_reduced": true,
+      "public_bytes": 9151,
+      "public_sha256": "23491d8f13598e856c47c42c88dc31ecf63f417aa333c98d8c2e942678d0ce49",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/approval.json",
+      "original_bytes": 966,
+      "original_sha256": "4dba11a7a10163e4e8973f9348e2a6c3b87083eaeee4876354a74f5d9a791ae1",
+      "privacy_reduced": false,
+      "public_bytes": 966,
+      "public_sha256": "4dba11a7a10163e4e8973f9348e2a6c3b87083eaeee4876354a74f5d9a791ae1",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B/review.json",
+      "original_bytes": 911,
+      "original_sha256": "f4811ad1c8d0a5a5ca37e1579984003370a1c809a6a2cf5ebe912ba5e9dc3879",
+      "privacy_reduced": false,
+      "public_bytes": 911,
+      "public_sha256": "f4811ad1c8d0a5a5ca37e1579984003370a1c809a6a2cf5ebe912ba5e9dc3879",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-B/snapshot1.public.json",
+      "original_bytes": 9607,
+      "original_sha256": "4b17e99a6c6e5ab4263688cd66c1fb60fc718c398fc7bb17b3a852da668a6cdf",
+      "privacy_reduced": true,
+      "public_bytes": 6938,
+      "public_sha256": "a75d80af7d5be459926057945bbf4f176c33faf1bfa2afce8a8f0130bae98071",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-B/snapshot2.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "6748c7f8a39e6714e1e7ab9a236831036dd635ecfe796b68214220e221d8842e",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "617f22570b1bed096d295f761641449013fb8f76ca03b98c896fa66d3e61bc5a",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-B/snapshot3.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "6dc2e1558dc366c8982822b4e9279f7b1b60600253dc2c3a1e12f1192f6569ae",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "19c68b8c8602a1d0c13ac6ffae494aa8ecbecc6827f83cee0d473edaeb3b8dda",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-B/snapshot4.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "81ecc21ac8cfb6c1e7a15db6eebcd07a14918e25e3100d00d18262fae6d9b861",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "fb0dccb5077caefbad74144bfb0e6c18b2ba6785b00a47f00371678d27a433bb",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "before-B/snapshot5.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "3843a4d2a1f890282225e8680c7d71499752f24ec3cb0e6ddd55b3df8af1b374",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "eba8a1def0e73fb931457158fc97b73fc6631b902b0c5c081b0ca48107616dae",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-B/snapshot1.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "fbd1506cc8b0c6011b202a34fa9f706f9932467d975a5f05299314560e6a3dfe",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "298aacddbf48858debee13b6c2bf58f52cb644442885d6f523d9de72f80d10da",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-B/snapshot2.public.json",
+      "original_bytes": 9607,
+      "original_sha256": "8b667883c37ca167fd9354ad95bae78950f4f4e266b47275e6c8abd72c25c05d",
+      "privacy_reduced": true,
+      "public_bytes": 6938,
+      "public_sha256": "c415b9f0b8cd6b51fe0fe3fcea9fd16a4fffa86014271c375b7c1d035226e817",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-B/snapshot3.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "7d8b8b99536cc9dca710187d48df3bfd3b0baddc0b47e8154ce09b4fb9d5254d",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "22f7e94ceed993ed0ac70c9c8c5b596c8f2abec71a8d22f2c2f996a610ea9b19",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-B/snapshot4.public.json",
+      "original_bytes": 9599,
+      "original_sha256": "e7ad39370c3dd6910b02056ce75de09851f6af115037335651af31e162b1d609",
+      "privacy_reduced": true,
+      "public_bytes": 6930,
+      "public_sha256": "66db299ae158f7455232e71eb7f730e6c04fde2e6f0d9f8a760416743d92b72f",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "after-B/snapshot5.public.json",
+      "original_bytes": 9607,
+      "original_sha256": "41da3ece179fd4184e688c81063c9eb6f648ee398121a0ec052d28cf8a1f3e63",
+      "privacy_reduced": true,
+      "public_bytes": 6938,
+      "public_sha256": "82b9cd54eef03c7b4363f5544a2934972cdec26724466126c6fc83d013f56ab4",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "watcher-scan-B.json",
+      "original_bytes": 162,
+      "original_sha256": "bc57c6c7c770cdeb08daa9fa239ce3d359a910619336a91591fa60ba7f1890f6",
+      "privacy_reduced": false,
+      "public_bytes": 162,
+      "public_sha256": "bc57c6c7c770cdeb08daa9fa239ce3d359a910619336a91591fa60ba7f1890f6",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    },
+    {
+      "member": "B-rejection.json",
+      "original_bytes": 433,
+      "original_sha256": "8393996f98fbff48a556d60fc3be3d5070335bd51d03910a84551a9031e3d776",
+      "privacy_reduced": false,
+      "public_bytes": 433,
+      "public_sha256": "8393996f98fbff48a556d60fc3be3d5070335bd51d03910a84551a9031e3d776",
+      "scope": "Public inspection copy only; originals remain private, never substitute in admission/replay"
+    }
+  ],
+  "schema": "issue199-public-copy-manifest-v1"
+}

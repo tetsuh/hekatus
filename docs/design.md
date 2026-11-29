@@ -471,6 +471,22 @@ qualification/approval from consumed smoke authority. No B4 hardware result,
 latency distribution, overhead value, B5 ordering or B6 calibration is established
 by preparation; each discovery, B4-L0 or later control still needs its own approval.
 
+**First approved B4-L0 attempt,2026-11-29:** the fresh A was accepted as H1;
+B4-L0 at6c1bda3 stopped with native/client1 at host.cpp:37:the first initialized
+device's get_clock_rate_mhz() returned1350 against the precommitted800 guard.
+This precedes echo kernel creation/compilation/launch. Observed exchanges0,
+RTT samples0,timestamp/overhead data unavailable;no distribution or latency claim.
+All20 pre/post snapshots across A/B were DRAMtrue/raw0x5555,uncorrectables0,
+idle800MHz with advancing ARC;both containers terminated/removed. Those snapshots
+are not in-run frequency measurements. The clock API/counter-domain meaning is
+unresolved,not permission to remove the guard or assume1350MHz counter ticks.
+Watcher had four complete clean initialization dumps,not echo-worker evidence.
+Both one-use approvals are consumed;no retry/reset/settings change occurred.
+See the [bounded-stop record](measurements/2026-11-29-issue199-a-b4-l0/README.md)
+and [Issue207](https://github.com/tetsuh/hekatus/issues/207). Investigate clock
+semantics board-free before any separately approved new measurement candidate;
+B4 numerical RTT,jitter,B5/B6 and #105 stage3 remain open.
+
 ---
 
 ## 4. Probes

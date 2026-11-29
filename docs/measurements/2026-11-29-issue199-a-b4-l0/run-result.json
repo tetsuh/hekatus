@@ -1,0 +1,2483 @@
+{
+  "drop_count": null,
+  "exchanges": [
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 1,
+      "warmup": true
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 2,
+      "warmup": true
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 3,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 4,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 5,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 6,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 7,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 8,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 9,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 10,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 11,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 12,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 13,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 14,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 15,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 16,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 17,
+      "warmup": false
+    },
+    {
+      "observed": false,
+      "reason": "host clock assertion before worker creation/launch",
+      "requested_sequence": 18,
+      "warmup": false
+    }
+  ],
+  "hardware_invocations": {
+    "A": 1,
+    "B4-L0": 1
+  },
+  "harness_head": "6c1bda375bbe2c701fce5a0426bf4205b6d0a104",
+  "health_scope": "All20 post/pre raw telemetry invocations healthy/800MHz/ARC advancing, identity/bundle stable; no persistent-health assertion or in-run clock measurement",
+  "no_retry_reset_settings_changes": true,
+  "overhead": [
+    {
+      "card_index": 0,
+      "expected_pairs": 32,
+      "max": null,
+      "median": null,
+      "min": null,
+      "observed_pairs": 0
+    },
+    {
+      "card_index": 1,
+      "expected_pairs": 32,
+      "max": null,
+      "median": null,
+      "min": null,
+      "observed_pairs": 0
+    }
+  ],
+  "owner_unit": {
+    "A": "issue199-a-discovery-watcher-20261129-v1",
+    "B": "issue199-b4-l0-watcher-20261129-v1",
+    "date": "2026-11-29"
+  },
+  "phases": {
+    "A": {
+      "attempt": "issue199-a-discovery-watcher-20261129-v1",
+      "capture_clock": {
+        "attempt": "issue199-a-discovery-watcher-20261129-v1",
+        "create_monotonic": 28761.625710305,
+        "create_wall": 1795941311.681718,
+        "end_monotonic": 28762.786841113,
+        "end_wall": 1795941312.8428516,
+        "launch_monotonic": 28761.646080579,
+        "launch_wall": 1795941311.702088,
+        "schema": "issue30-capture-clock-v1",
+        "start_monotonic": 28761.609036129,
+        "start_wall": 1795941311.6650448
+      },
+      "errors_path_normalized": [],
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "PATH/harness/enodia/tt/bench/issue30_runtime.py",
+          "A"
+        ],
+        "artifacts": [
+          {
+            "bytes": 394,
+            "path": "capture-clock.json",
+            "sha256": "46031def23016ae07f9d5074d267363f64b6abdc6a5c732ffaa04ba55f96e58a"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 562,
+            "path": "native/gtest.xml",
+            "sha256": "32ad62e6f6316a7aad7850eb6b3e31cbf026140252e09d3556f6e8b20bbdd287"
+          },
+          {
+            "bytes": 9149,
+            "path": "observations-before.json",
+            "sha256": "6233dde47b082946e2732c64d233d7a9f2568b3ebcaedf1b1a806994c49930ac"
+          },
+          {
+            "bytes": 337,
+            "path": "runtime-layout.json",
+            "sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526"
+          },
+          {
+            "bytes": 0,
+            "path": "stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6139,
+            "path": "stdout.bin",
+            "sha256": "e689310a6efcf9c82ffd3ef776eb2d5f3b143e82df48f15658ec389b0b22fe9c"
+          }
+        ],
+        "attempt": "issue199-a-discovery-watcher-20261129-v1",
+        "binary_sha256": "10acd9257a39ab5bf8998bcdd87a1a926d3d9bbc5d9b0545b4368f85d43cc741",
+        "client_exit": 0,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": false,
+        "elapsed_seconds": 1.177804983999522,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=PATH/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=PATH/scratch",
+          "TT_METAL_RUNTIME_ROOT=PATH/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=PATH/capture/cache",
+          "TT_METAL_LOGS_PATH=PATH/capture/logs",
+          "TT_VISIBLE_DEVICES=0000:06:00.0,0000:09:00.0"
+        ],
+        "exit": 0,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "health": {
+        "after": {
+          "boot": "4d55b508-b43e-44d4-971f-495039fc3fa5",
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 47971,
+                "second": 48007
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/0",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 56.3,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 47973,
+                "second": 48010
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/1",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 59.6,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "first_wall": 1795941313.051376,
+          "kmd": "2.12.0",
+          "last_wall": 1795941334.920432,
+          "minimum_raw_spacing": 5.465210914611816,
+          "raw_sample_count": 5
+        },
+        "before": {
+          "boot": "4d55b508-b43e-44d4-971f-495039fc3fa5",
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 47930,
+                "second": 47966
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/0",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 56.2,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 47932,
+                "second": 47969
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/1",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 59.4,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "first_wall": 1795941288.527173,
+          "kmd": "2.12.0",
+          "last_wall": 1795941310.400433,
+          "minimum_raw_spacing": 5.4633941650390625,
+          "raw_sample_count": 5
+        }
+      },
+      "milestones_verbatim": [
+        "[ RUN      ] Cluster.ReportSystemHealth",
+        "[       OK ] Cluster.ReportSystemHealth (417 ms)",
+        "2026-11-29 08:35:12.492 | info     |             UMD | Closing devices in cluster (cluster.cpp:1061)",
+        "2026-11-29 08:35:12.750 | info     |             UMD | Closing devices in cluster completed. (cluster.cpp:1070)"
+      ],
+      "native_xml_sha256": "32ad62e6f6316a7aad7850eb6b3e31cbf026140252e09d3556f6e8b20bbdd287",
+      "stderr_bytes": 0,
+      "verdict": {
+        "attempt": "issue199-a-discovery-watcher-20261129-v1",
+        "baseline_sha256": "d5aa7ad31945061010594f0abeca55914f791eefba2b85ac8eddec8e76c12ec3",
+        "evidence_sha256": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "e689310a6efcf9c82ffd3ef776eb2d5f3b143e82df48f15658ec389b0b22fe9c",
+          "xml": "32ad62e6f6316a7aad7850eb6b3e31cbf026140252e09d3556f6e8b20bbdd287"
+        },
+        "firmware_observation": {
+          "diagnostic_lines": [
+            "2026-11-29 08:35:12.082 | info     |             UMD | Established firmware bundle version: 19.6.0 (topology_discovery.cpp:574)"
+          ],
+          "erisc_health": "unknown",
+          "eth_heartbeat_health": "unknown",
+          "per_core_versions": [],
+          "reported_versions": [],
+          "truncated": false
+        },
+        "observed_qsfp": [
+          {
+            "channel": 4,
+            "chip": 1,
+            "core": "0-4",
+            "peer": 0,
+            "peer_core": "0-4",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 5,
+            "chip": 1,
+            "core": "0-5",
+            "peer": 0,
+            "peer_core": "0-5",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 6,
+            "chip": 1,
+            "core": "0-6",
+            "peer": 0,
+            "peer_core": "0-6",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 7,
+            "chip": 1,
+            "core": "0-7",
+            "peer": 0,
+            "peer_core": "0-7",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 8,
+            "chip": 1,
+            "core": "0-8",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 9,
+            "chip": 1,
+            "core": "0-9",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 10,
+            "chip": 1,
+            "core": "0-10",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 11,
+            "chip": 1,
+            "core": "0-11",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 4,
+            "chip": 0,
+            "core": "0-4",
+            "peer": 1,
+            "peer_core": "0-4",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 5,
+            "chip": 0,
+            "core": "0-5",
+            "peer": 1,
+            "peer_core": "0-5",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 6,
+            "chip": 0,
+            "core": "0-6",
+            "peer": 1,
+            "peer_core": "0-6",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 7,
+            "chip": 0,
+            "core": "0-7",
+            "peer": 1,
+            "peer_core": "0-7",
+            "retrain_count": 0,
+            "state": "UP"
+          },
+          {
+            "channel": 8,
+            "chip": 0,
+            "core": "0-8",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 9,
+            "chip": 0,
+            "core": "0-9",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 10,
+            "chip": 0,
+            "core": "0-10",
+            "state": "DOWN/unconnected"
+          },
+          {
+            "channel": 11,
+            "chip": 0,
+            "core": "0-11",
+            "state": "DOWN/unconnected"
+          }
+        ],
+        "packet_observation": null,
+        "phase": "A",
+        "reason": "accepted",
+        "schema": "issue30-verdict-v3",
+        "scope": "one discovery",
+        "topology": {
+          "hypothesis": "H1",
+          "outcome": "accepted",
+          "reason": "accepted"
+        },
+        "verdict": "accepted_discovery",
+        "xml_present": true
+      },
+      "warnings_verbatim": [
+        "2026-11-29 08:35:12.196 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 1 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 136617591976192) (cpuset_lib.cpp:440)",
+        "2026-11-29 08:35:12.196 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 1 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 08:35:12.254 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 0 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 136617591976192) (cpuset_lib.cpp:440)",
+        "2026-11-29 08:35:12.254 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 0 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 8 core 0-8 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 9 core 0-9 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 10 core 0-10 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 1 PCIe: 1 Unique ID: 806632282480 eth channel 11 core 0-11 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 8 core 0-8 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 9 core 0-9 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 10 core 0-10 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)",
+        "2026-11-29 08:35:12.492 | warning  |            Test | Chip: 0 PCIe: 0 Unique ID: 806632282380 eth channel 11 core 0-11 link DOWN/unconnected (QSFP) (test_system_health.cpp:361)"
+      ]
+    },
+    "B": {
+      "attempt": "issue199-b4-l0-watcher-20261129-v1",
+      "capture_clock": {
+        "attempt": "issue199-b4-l0-watcher-20261129-v1",
+        "create_monotonic": 28854.228273351,
+        "create_wall": 1795941404.284281,
+        "end_monotonic": 28859.300801245,
+        "end_wall": 1795941409.3568113,
+        "launch_monotonic": 28854.249089983,
+        "launch_wall": 1795941404.3050978,
+        "schema": "issue30-capture-clock-v1",
+        "start_monotonic": 28854.211165971,
+        "start_wall": 1795941404.2671747
+      },
+      "errors_path_normalized": [
+        "PATH/harness/enodia/tt/bench/issue199/host.cpp:37: Failure",
+        "[  FAILED  ] Issue199Fabric.TestEchoRTT (0 ms)",
+        "[  FAILED  ] 1 test, listed below:",
+        "[  FAILED  ] Issue199Fabric.TestEchoRTT",
+        " 1 FAILED TEST"
+      ],
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "PATH/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue199-b4-l0-watcher-20261129-v1"
+        ],
+        "artifacts": [
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/.build_state",
+            "sha256": "1c59bcdaca2df84445aad077f7495163d63c339648460a7de3b68114ee610c61"
+          },
+          {
+            "bytes": 10308,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc-crt0.o",
+            "sha256": "a13a07a0a8ebbf4b3df49a7d12f9102c03d35bd577899172d3acc539295ba460"
+          },
+          {
+            "bytes": 93,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc-crt0.o.dephash",
+            "sha256": "8c92e61c4a633465e4f2705cf92c6fd0c9cf63e3257b6c84729e2325ff207714"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc-crt0.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 186372,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.elf",
+            "sha256": "fff0125666d7f87a5c875e56a9fb92fc5ca7d84de2d05ee3277fe83e06962ff7"
+          },
+          {
+            "bytes": 94,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.elf.dephash",
+            "sha256": "2567cb7607f919162b81c74ebf5e6c947ec9bd9529c0c94db0ed87663b882d81"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 227540,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.o",
+            "sha256": "89f94fabef5344d2b6c888c66df1b706776b4233ed61998e91e44d05f8461181"
+          },
+          {
+            "bytes": 6581,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.o.dephash",
+            "sha256": "48960325819327aa0008515399a169d6c7976451d1288371742076f5bde76afa"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 186372,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/active_erisc/active_erisc_weakened.elf",
+            "sha256": "5608e1fd056225b0457e8027d1b4ae166a1ca66edde64dc242716d9a44ad5c26"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/.build_state",
+            "sha256": "5a0fe6be215ebdbeeb9b6a1b596148d24b9d4ef112442d61f9ef94c17f79ea4d"
+          },
+          {
+            "bytes": 160088,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.elf",
+            "sha256": "eb9eb34567ac3dafb53f1364ae26713b7525bfa84f9c7b4070b74007ad1ce439"
+          },
+          {
+            "bytes": 89,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.elf.dephash",
+            "sha256": "fcca6aa77235c2ad3ef643a80127c9ab9eeaabf9035d77d88af7af972613550d"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 277116,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.o",
+            "sha256": "b4ebb1a5c245d05b1187b6799b31ae678a602d2dbd42aa4ff073e4ab0ee82a59"
+          },
+          {
+            "bytes": 6731,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.o.dephash",
+            "sha256": "83c4ef9795c5c115d62d8e6b6b818450a8c83540d4e6126954b3c459bb438cd0"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 160088,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/brisc/brisc_weakened.elf",
+            "sha256": "d1a1f954cce999e2d11b1f5cfb9c1426384af0a49257d9516aa72222f75cac78"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/.build_state",
+            "sha256": "2c1310a0283972a7d71b89a9ad9db625efcab79edcad1576d592d850af70afa4"
+          },
+          {
+            "bytes": 227820,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.elf",
+            "sha256": "4b20908bebcce7741215fe0a7c9956f3d453e70f9cb601864d04690983e1c8bf"
+          },
+          {
+            "bytes": 89,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.elf.dephash",
+            "sha256": "89c3445a401ac0e1fb4c758512c1995f4dc43fe34983e4ebf6db59c090edc7a6"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 167424,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.o",
+            "sha256": "d204d3508f5bb8a9569b7e39a5c97ed522345591b682f050954edb8d2d8e3ab8"
+          },
+          {
+            "bytes": 6407,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.o.dephash",
+            "sha256": "c43c582378f4133c229b400ce9a48ef89037ad466dadb685790080c1bc8f7858"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 227820,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/idle_erisc/idle_erisc_weakened.elf",
+            "sha256": "44355f71ced1135b380443daac17f964cf74bc3d9f4384307fd73c8f5270870e"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/.build_state",
+            "sha256": "0b2f08869412eb9e84dbe65beb6899faa52a7595ab0c4ffa080999ba408ec00b"
+          },
+          {
+            "bytes": 64468,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.elf",
+            "sha256": "4e7c1cf99aa19e84bdd8effa31750a668754752b64bc3d40ccfba475a7a53fb7"
+          },
+          {
+            "bytes": 90,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.elf.dephash",
+            "sha256": "30b9ead03279d329f675147f325e154e2225ea3cde41758d010b6aba8dcd63f7"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 163400,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.o",
+            "sha256": "0b2d560344188a1637327832a4fbb135032e4cbf8e9ed417a29a1faa2d1d906b"
+          },
+          {
+            "bytes": 6030,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.o.dephash",
+            "sha256": "9e86f2d5840d796ab8f5bf365ebcdfb73be01a80c7771cd098cd9348a734ad54"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 64468,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/ncrisc/ncrisc_weakened.elf",
+            "sha256": "9e741f853380532629eb83ccecb442f34cb04f72fc6b2cbefe82b3f54f515037"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/.build_state",
+            "sha256": "acc438d73a59f38edb53b176fa6783b175d3ea709b6118ff7738e55e3b8c3d87"
+          },
+          {
+            "bytes": 203604,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "6ba47202c1954fe621131b3f190afbf3cba1d329181c91c1c8383bc49e274dfc"
+          },
+          {
+            "bytes": 101,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "a6488bd1c84639e60058da0afafa6090d3cf0080c2d925383018e6917fdeed14"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 203604,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_active_erisc_weakened.elf",
+            "sha256": "acec5bd9666714956bb3b01157144b894a8a68525bca2b6f5dd32f64a690c016"
+          },
+          {
+            "bytes": 145436,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_erisc.o",
+            "sha256": "65138649988fbefac126fd11c59f331cd4eabcbd5ba1a1c0bdcdaf2f4566ab04"
+          },
+          {
+            "bytes": 5680,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_erisc.o.dephash",
+            "sha256": "2c1383d2017a08d8c5651432376d714142f0fc5cc31439e82ea030a842eb12b6"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_active_erisc/subordinate_erisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/.build_state",
+            "sha256": "0920228ab9a4aa9535661f188a44999c9dffc0791b2fd306015415ce621f0653"
+          },
+          {
+            "bytes": 142576,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_erisc.o",
+            "sha256": "40bb4cf02a9902a6fc56177cb50ea359f14c4f6b4fc2c534872c6a478d702b8c"
+          },
+          {
+            "bytes": 5680,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_erisc.o.dephash",
+            "sha256": "c4cbcb597173ed156c10d8f2c4dec1c96a6a8a44ea94156ce126fd50cc5a6b0f"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_erisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 202680,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_idle_erisc.elf",
+            "sha256": "f189b2f8c4977bb08e082c0a877296537610eca78192ee4797fde13dcb3076f8"
+          },
+          {
+            "bytes": 102,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_idle_erisc.elf.dephash",
+            "sha256": "02b1bdec21a2fd636f98e7a4293d0490e62101f4757e9704811e9e6465620047"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_idle_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 202680,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/subordinate_idle_erisc/subordinate_idle_erisc_weakened.elf",
+            "sha256": "cc47913cd7992a77ab77269c5dece3c0f3007afc7bdf289160d981d172e39039"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/.build_state",
+            "sha256": "28f5138e9faa5ebe516c45f2f17eb1381bfc3de2ebdef2259e8b1b69bf558b5f"
+          },
+          {
+            "bytes": 121884,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc.o",
+            "sha256": "5bbcd7b3ca684615761c7057f28e3802466d08cee48d4243f69d5ec4fd5ed2a8"
+          },
+          {
+            "bytes": 5587,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc.o.dephash",
+            "sha256": "02f3b032e20e9fe7f38dd05900bc8d37e5df8e3cdf83e5f79341719f83b7909d"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 57180,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc0.elf",
+            "sha256": "111a639942247abe2699f3c2d367d4e2b53ce2cb0253458d3371188b5065c55c"
+          },
+          {
+            "bytes": 90,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc0.elf.dephash",
+            "sha256": "ed6fdb3627e6ccaadb2a8c0e350419e113dbfdd945a60ac3c516fee81560135c"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc0.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 57180,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc0/trisc0_weakened.elf",
+            "sha256": "71948442c1efdb8bac9dc36b76d73fd24987429d3a983ece61955e92628c134f"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/.build_state",
+            "sha256": "6327f8f6eb2efd34c5640ace52f9bb53d7079178b8015fbc1b833e86864ca31c"
+          },
+          {
+            "bytes": 101096,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc.o",
+            "sha256": "45d15d19a4fc733ba91ad815c52f4a751f26cf002bae9f3ed8b27cfa56b0394f"
+          },
+          {
+            "bytes": 5254,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc.o.dephash",
+            "sha256": "7e0fc938c485840108ca1696ade9dcc8f1535e10bd6e003c8e0d52236c6a6d35"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 47616,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc1.elf",
+            "sha256": "d7e2ac460748c13e25dae9742b7e0d76f5b16b238f895abe35c49747277a056f"
+          },
+          {
+            "bytes": 89,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc1.elf.dephash",
+            "sha256": "54ffdd0bbf058a0cb219fbb56c9771d4ec242f41cd5741dcaaa830f10ae4d131"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc1.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 47616,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc1/trisc1_weakened.elf",
+            "sha256": "ad4fcd8dde78bffe35b21d951ed3ef29c87d00408d66a0331c1bf748f33591cd"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/.build_state",
+            "sha256": "e68e4ab8c7f0d95047d7e832c704354bc09633d0b94792f5130a0d7382661e31"
+          },
+          {
+            "bytes": 121212,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc.o",
+            "sha256": "7e50dd5215eda3f29e525510b6fc434864df37ecd534b3beec5cfb856dec433d"
+          },
+          {
+            "bytes": 5587,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc.o.dephash",
+            "sha256": "02f3b032e20e9fe7f38dd05900bc8d37e5df8e3cdf83e5f79341719f83b7909d"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 57136,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc2.elf",
+            "sha256": "6c56ac582bfcf3fb03d73b1ac79e2d16b9fb44b3557f472ec90fd763255d360d"
+          },
+          {
+            "bytes": 89,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc2.elf.dephash",
+            "sha256": "0e1f66f79eb95b9c46ca92d7c654ed134cfd1c6b27093ba76fb22986d643a0e5"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc2.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 57136,
+            "path": "cache/tt-metal-cache7394061245831188638/firmware/trisc2/trisc2_weakened.elf",
+            "sha256": "420c4deb7177d396ae6ef0647d6c83ee07e67492cda3882a99701f31573e3a6f"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/.build_state",
+            "sha256": "edb4fb977e435e92023c21793069c95393c9cd6d90fae132959c4a53f23e0c93"
+          },
+          {
+            "bytes": 1708424,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisc.elf",
+            "sha256": "91f4f42b018bf45897007e19ad874b8940e133c0afa4ed386760f5608db2da2d"
+          },
+          {
+            "bytes": 191,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisc.elf.dephash",
+            "sha256": "694d133a4b61a578514a4a4792785c7ce731795bc112bd5f27cfd835f8c0f772"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1708424,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisc.elf.xip.elf",
+            "sha256": "1d96aa83554aaac4b310237edee5a31c53aa93f92e7cc3ce746dcd85e4793635"
+          },
+          {
+            "bytes": 665248,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisck.o",
+            "sha256": "c908adafdb64b0a43264c6ee44679767d325b52a75ca08f9fc04928cf4b74f40"
+          },
+          {
+            "bytes": 10620,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisck.o.dephash",
+            "sha256": "774ad661738ddb10f6de181dd1d02a9f914eae0332c80cb980728c155300528c"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/brisc/brisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 66,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch/8308248331068705616/kernel_includes.hpp",
+            "sha256": "fc9c0280b2cfe78d8a0f1f24778c37221724c5514805cd6bb38cba1dffb49578"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 78,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/kernel_includes.hpp",
+            "sha256": "8302e9d7b98fa91710ebb1b9e74746b8a069092a85593d52f300f717f8896278"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/.build_state",
+            "sha256": "4db31e9df7711af8bfb274cbcf7c55a5b024242ed06844871c4de7a010bc2ee7"
+          },
+          {
+            "bytes": 553704,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisc.elf",
+            "sha256": "16aa643000e0e48745c9e8ee908eb57d982416ff48a2691f330b6d5de9687ad2"
+          },
+          {
+            "bytes": 195,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisc.elf.dephash",
+            "sha256": "e306fb7eb629f9f15a3a95deb297d6a18694bcc0667fe6f4e2dfd719a5c480dc"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 553704,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisc.elf.xip.elf",
+            "sha256": "fd20352a2be484be358e2cd5ce691a36b7fe7e8d9c794e68d81bc3b3d556f8a6"
+          },
+          {
+            "bytes": 262296,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisck.o",
+            "sha256": "57527944b0465d2ac7db9b60fa45c203b9ac1d415a64aad91ebff4739915445e"
+          },
+          {
+            "bytes": 7923,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisck.o.dephash",
+            "sha256": "c42e36b615062b9de6de328392916d0f3f1f78a603fb3ec1f7cdaae47b6a9f8f"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate/1961181804766480989/ncrisc/ncrisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6269,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/chlkc_descriptors.h",
+            "sha256": "bc45d6e7348ad9a214aa6084bce56a7dadade3192d2ea6e0b8221a51b2e20398"
+          },
+          {
+            "bytes": 144,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/chlkc_isolate_sfpu.cpp",
+            "sha256": "5464167b02baf93ea566093fcc82f3de5abba51b3632aa790a6dbc805c23ce17"
+          },
+          {
+            "bytes": 136,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/chlkc_math.cpp",
+            "sha256": "7d5cf6dcf43a3e2f3b222f0a2d134e1a167c1fb8e1d1b36f7ddadae80627f15d"
+          },
+          {
+            "bytes": 136,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/chlkc_pack.cpp",
+            "sha256": "c2c1792547d5eb41619e2f4d14c3d70aa79f0938243f330663227e9279c92df5"
+          },
+          {
+            "bytes": 138,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/chlkc_unpack.cpp",
+            "sha256": "dc3a681ee6ee609c98d124f069f848e6fe915cd832986b15867388b329f92e68"
+          },
+          {
+            "bytes": 276,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/defines_generated.h",
+            "sha256": "578e7e5f8fe39cfcd6fe8281e08df8aa0058a8ba9c8cbcfab18847bd98ec8969"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/.build_state",
+            "sha256": "9f465f1ba34aea13a63384795630a36ab2148e09689286a112c224b6471a951f"
+          },
+          {
+            "bytes": 137752,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisc0.elf",
+            "sha256": "1b0760decedc1561ad612cc6e7f68978938a579fd216c163646fd6de1f171915"
+          },
+          {
+            "bytes": 194,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisc0.elf.dephash",
+            "sha256": "28f48055e582583a39358028ef0addeae6b67f5e78166b12c608e68b2bcc9277"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisc0.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 137752,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisc0.elf.xip.elf",
+            "sha256": "fdfa0cdcec61414d843c8233164afe10ca4f24c333d9a7e3d63d1cbaf47374ba"
+          },
+          {
+            "bytes": 117396,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisck.o",
+            "sha256": "a6f26774069b234e759969158292b56b1178d7606a0e448a100f5b0cf54ca5f1"
+          },
+          {
+            "bytes": 9508,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisck.o.dephash",
+            "sha256": "e374d1ea3fce4aad3664925052a6cf28f703057ee0ef79b445b9282bc9c9981a"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc0/trisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/.build_state",
+            "sha256": "32ab730ecc8fab03fae69ad7f438c8cbe9736599bd28e92092d853d5d1b3eac8"
+          },
+          {
+            "bytes": 264776,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisc1.elf",
+            "sha256": "50923ad24f0c95db468c44275221927bdffb7f3984a9c90e3d976e729f44ab23"
+          },
+          {
+            "bytes": 195,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisc1.elf.dephash",
+            "sha256": "f25ec80f946763f57524089933334c5c3a995dc11323ec258bb0377a03ed7f8a"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisc1.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 264776,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisc1.elf.xip.elf",
+            "sha256": "9d7e21364e5703ad2d4425f98e5677eb58b6973f7908e7c750606f8dad303d56"
+          },
+          {
+            "bytes": 182712,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisck.o",
+            "sha256": "b03aaf82a4acfde29346645c0cf0475546fa01ba3e694c199c0cd537eb5cd106"
+          },
+          {
+            "bytes": 14654,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisck.o.dephash",
+            "sha256": "88887caf722f6967d4453008513106ce922cec5516b94779924fcedf1c32df9c"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc1/trisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/.build_state",
+            "sha256": "7ef3d99eb70c9f4a0cfc2106cbe1c031133ea795b8bf485ebff455950b259662"
+          },
+          {
+            "bytes": 90944,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisc2.elf",
+            "sha256": "061c65d3c041a0b25c552d2159e7eeec0ba5f3c24477059e48d55c7ff2233b00"
+          },
+          {
+            "bytes": 196,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisc2.elf.dephash",
+            "sha256": "b6f7f602f386e4b260ec81d97df460739562ea6cd5ef18570d7e75c44579e410"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisc2.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 90944,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisc2.elf.xip.elf",
+            "sha256": "2c27b37b2c171c9953c9ceaadd565006eb49c8992089a7503735945270aa285c"
+          },
+          {
+            "bytes": 98908,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisck.o",
+            "sha256": "c1cabce1cac27c9152376dd19c5e082e947fb7449f07d14c93b36056d047eb15"
+          },
+          {
+            "bytes": 6618,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisck.o.dephash",
+            "sha256": "ce4fa82048d0e01abdc7ef71e7f2c207b8e7187897030ab99ed6626f5f5567a1"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_dispatch_subordinate_compute/4704827859555529763/trisc2/trisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 19,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/.build_state",
+            "sha256": "edb4fb977e435e92023c21793069c95393c9cd6d90fae132959c4a53f23e0c93"
+          },
+          {
+            "bytes": 2274632,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisc.elf",
+            "sha256": "1517f53952d67eefdf51ff80cd24d3489e404141b10c819de6fa04ad3bdc96aa"
+          },
+          {
+            "bytes": 191,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisc.elf.dephash",
+            "sha256": "694d133a4b61a578514a4a4792785c7ce731795bc112bd5f27cfd835f8c0f772"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 2274632,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisc.elf.xip.elf",
+            "sha256": "16cd1270c085385f47e8f3ca8ec374feeaca88ace54e201d2d0976bd63f0c217"
+          },
+          {
+            "bytes": 968420,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisck.o",
+            "sha256": "417509bd3ca718e2140d0625a6929e8a8aa094fd8e2322ee96bd6e109bb5dc05"
+          },
+          {
+            "bytes": 10528,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisck.o.dephash",
+            "sha256": "f2f3d5c38ed43d77af63a421aa61c39f6e2d9a5c33a79ace1491922704daeccc"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/brisc/brisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 66,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/cq_prefetch/9751002081697123464/kernel_includes.hpp",
+            "sha256": "571a09022bdf85df2e27e02652b785387b85e877b834e1d3ad9829a682787392"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701252,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/active_erisck.o",
+            "sha256": "834c2bfa4a6b8d2a5fb590f203ed3d8daeb436115b4e1307e00f336e6065eb47"
+          },
+          {
+            "bytes": 11537,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "719a84b3be7b61605c9c448e8204a2a3869c9da4c071c0a1c81d10102f45f518"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "11294fce4ff356b2d6f545143b50b6eea799e6ea75a684d5e5aab1b6e55106cd"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/10028067056092255835/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "018d6aa13bd324142597db1dc77e8ce90d31453cfbea62a27d3129431fb9c6e1"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701316,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/active_erisck.o",
+            "sha256": "99a9cf7595efc09b9dcf39000b78d75ac2e9dbb0b5e1730b8e542e9705f2401d"
+          },
+          {
+            "bytes": 11537,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "26c86dd4c7f5dbbe347694db4a0d2c5de9dc3d59c4d59e94e8048184a31ad3a1"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "8f9bf49e0c5b9a96bf19eb4afa1c92a2c577316f7d212a549645c1ab5f8527f1"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11418580774417426766/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "8cc604e6ab9bf734a963c2f68407582033169a6bef8f0c8b7d1e957c24bb0b6d"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1383284,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisc.elf",
+            "sha256": "5c631ce037d5bfe6fb74913542abc464b9063ccf840ac6dbb6fb2d102e6b11bf"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1383284,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "f88f529b2090c5192edb02f33a9b8b877f41fd835c3d164e333bbd5b9d653bd4"
+          },
+          {
+            "bytes": 735816,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisck.o",
+            "sha256": "95b28d4981e35c250dcf0aed7b7a479db7038aa3bddaa8775bf4851eb3093a80"
+          },
+          {
+            "bytes": 11513,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisck.o.dephash",
+            "sha256": "3ab1c5292ae05bb40aa28548c2950ebd7f71877a9319f07f7530467feac3de13"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11477964975756331311/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701280,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/active_erisck.o",
+            "sha256": "2425a8f924b261502905fc395cdf52dec16ef2155cd39884c2ff5b829d43f81b"
+          },
+          {
+            "bytes": 11537,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "cf59cdcd88efddc9771f3891fd3e9ff60d37265cd58cdb7217a6587fa6cb374e"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "0966fefddc0f547599e64d830f0d809c98c36305604b99fde2a49da5763bfc19"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/11677759904681565287/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "d7ef083f071d4ae3de8e0070a69334be1c62db297242b215bb25541baea3dbbc"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1515848,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisc.elf",
+            "sha256": "9bca483db7663b3de64b3d229ebe279b356cf9123b3ed2be92975e3e4d40b6fd"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1515848,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "31229caf1d9fef3632ab0102b9cb7442a21dc2a8a3b721e41c08f2613f3080d2"
+          },
+          {
+            "bytes": 740180,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisck.o",
+            "sha256": "bd1666a15b0282ab3cef55c12604ac7376493fad9a7f55e1a583b38a7eecfee8"
+          },
+          {
+            "bytes": 11513,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisck.o.dephash",
+            "sha256": "7babbac8cf4bd1fbffa15e41dc937115f5c6f14dfe72d30060eeaf9c6be6c8b3"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/12175958875631631075/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701320,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/active_erisck.o",
+            "sha256": "0469b114ee844b070af5421a35fed2499d6e064d1207c804494df2370333e91a"
+          },
+          {
+            "bytes": 11537,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "3ba4ba545ef0c1565e4ed66ecb201a4ab2f70e2ccbea2266d7bd8f6508d2153f"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "c23576bc4afc5050b2ed9241392fc9765a0e4f8ce6672f0aad6f88cc5ac76589"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13112111612165789427/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "b320f0fc30a0837ee54c113e6e7317ce2d8403fe7b45ea8dc42bac5dfd164cbd"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisc.elf",
+            "sha256": "1449b32bb40283955e3d04c5ab099340295c1698ecce1a3943cae410987c4953"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "fb6bcccf5be8783ea14f40e1e8e33b394552ccbdb05e41136e6d39d9d59fd5bb"
+          },
+          {
+            "bytes": 735680,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisck.o",
+            "sha256": "e4c4f9562626aaf2688b05b3f94ccb16272d4c22acb85616de5637c662242d95"
+          },
+          {
+            "bytes": 11513,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisck.o.dephash",
+            "sha256": "9ea8ad034dffa0f38c5a04e1387df03446d82e30fb66e4315467c529f08f1c06"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/13188281254392918983/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1383284,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisc.elf",
+            "sha256": "2158435e5e139602c93b4a46e2f2f53a2215add5cb6a75dfd6367ffef05c4ae5"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1383284,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "93255cb6db56c97d092b4895b84860e4b96c9fd479ef20411076925e09d84110"
+          },
+          {
+            "bytes": 735928,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisck.o",
+            "sha256": "d871817c0a1daf784a8a4d1baf55ac90c739f2efc4eb8e0800cbb1da2e4aaf80"
+          },
+          {
+            "bytes": 11511,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisck.o.dephash",
+            "sha256": "0377e2f9f09f4a36e1faab81cc9b47315948cbf2fde0553d35c8f66c42ccf726"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/1432295052167503659/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701308,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/active_erisck.o",
+            "sha256": "c31ace87c333f062701bd5ed1ab84aa303b7f33aaae72b5a1c882164263eb476"
+          },
+          {
+            "bytes": 11537,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "dcc94f5b6e1dd2609a05a672c9f4da933928e6d2f1cec1ac71f54c343975b8cd"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "07a33498d4868d00bca02624994185e6eb8008d984d25fa0ab5e54f7f6cf707f"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/16336200065181052565/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "a036e6e4d78b3cbfcec409c96bc5e8c86982ea55b91145a6ea29542c8f6ac202"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701316,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/active_erisck.o",
+            "sha256": "8c01481fce6a335df59e2de6c05f3cd728992f9fad332529c508a65309464a22"
+          },
+          {
+            "bytes": 11533,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "14c93c3034d1ffff329d310808ddce79782f86b25097fb77435fca01d9140cde"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295648,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "6190c59821f734a25bb588c5b141e49b57ebccd1664c01353dceda70e1f9e94b"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295648,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/169039981901402614/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "42a9166b48967d474cf201d7fb7c01f0e4540df90d174184d6570b8a2f8754b8"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1383280,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisc.elf",
+            "sha256": "6a8ffaa3fc10c743307274c75be5f80ceb5daf8cb69179177e5f4ca92e80faed"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1383280,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "163c55e618c83fd80e48bc9348876f455238cbc68f53eeb1b34fd06d2d832b48"
+          },
+          {
+            "bytes": 735956,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisck.o",
+            "sha256": "a738eaa59f6f4865b0f4a9c08187a388983c1efd44a82ac1ddb8cc52375e52c0"
+          },
+          {
+            "bytes": 11509,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisck.o.dephash",
+            "sha256": "ed2b7fea8b8dd1873b7d0faabf53117084d51763580545c35e9e8b0452cee9d4"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/225795560154055818/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1514660,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisc.elf",
+            "sha256": "5b77991b069c904a018ef608a15e9f8d10c2ab6f92957d2c719652853e33da37"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1514660,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "bd83c1f24a724c0b5c8141bb0edde27ed3fb22b951281e08f77f3b5b57d29a56"
+          },
+          {
+            "bytes": 740356,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisck.o",
+            "sha256": "51c2f9dce3101af9f3e0512a7065ec9b7d31d9150b627091df1cb60093bca01b"
+          },
+          {
+            "bytes": 11511,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisck.o.dephash",
+            "sha256": "ae9abda8940146002d94b32edadfd9b3177f57bd5bfd8d6d9bc4e27a43abc2ac"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/2726650876839070183/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisc.elf",
+            "sha256": "7adfbcc70d08694b9ebe6998046f4c8b0d88e6608e48d73bb2c5810affceca90"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "f517f691c6a7fb3e837f9c4772843a30a5a4b1213f985de3d1b2ff7f64bbf0ae"
+          },
+          {
+            "bytes": 735660,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisck.o",
+            "sha256": "31a200c08d6c327485a3ee0c9c358fda0c52be684798cc156d18613e19c3e643"
+          },
+          {
+            "bytes": 11511,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisck.o.dephash",
+            "sha256": "9f65d3ac40c01affab3549aedda03fde87b928447d0a75d3e154ed7ac827f0cd"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/3693388302621197504/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701280,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/active_erisck.o",
+            "sha256": "5257c10a558f5f3139083930004d07f461c5cc532328f453675362b52c4e7479"
+          },
+          {
+            "bytes": 11535,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "bf19d1ed4c015057f1c3f6cb8ee982da0121d954bbc4d3fe89171cb33dd50390"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "15a71c05ef71a3f4709a3932d9c4974892292cd7e7ee10c23905fd3274c57caf"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/6351369333604962023/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "f898f4f4cfe6c1d526af21265bdb4781eca4823d2f61ba94a0a8b635bf8cfd72"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/.build_state",
+            "sha256": "15691a75bce28bd85e7c1ba266742115636bedfd68508e9b488190354e215470"
+          },
+          {
+            "bytes": 701308,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/active_erisck.o",
+            "sha256": "9119aee032228715573c22b004f0acca8e404c2ebb240338d709b6cc17d39e8b"
+          },
+          {
+            "bytes": 11535,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/active_erisck.o.dephash",
+            "sha256": "c43fceec455af58b09a8ef4715f5d3735f6c71cea71cc3988aed6410d83076db"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/subordinate_active_erisc.elf",
+            "sha256": "aab80dabcbcc6fb167b742c1e0d5bb56b462c1fcdc70a6c1fa9add9627250d83"
+          },
+          {
+            "bytes": 243,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/subordinate_active_erisc.elf.dephash",
+            "sha256": "abcfcf134eeb23250ae76a8126647e555d8475af94dba1070e6710406a7e8553"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/subordinate_active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1295652,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/7368984433967364491/subordinate_active_erisc/subordinate_active_erisc.elf.xip.elf",
+            "sha256": "4663adf52f344987261ff404135f186f7a211b6b69e18ef0dd2b2e5eff62fa91"
+          },
+          {
+            "bytes": 20,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/.build_state",
+            "sha256": "1fa8a7d343df6d9e1b62c7c5e7cba9b748516ee94031e3b78726c15aefc1314f"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisc.elf",
+            "sha256": "c54571386e5d2323ae147b5c9d8cb941e7682476c0747278e839bf8755111e13"
+          },
+          {
+            "bytes": 211,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisc.elf.dephash",
+            "sha256": "78736d5f936eef14f036795276da77a84fa68346709cd8f4e1a54c4aba20d0ba"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisc.elf.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1386628,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisc.elf.xip.elf",
+            "sha256": "89822f2e04937f36ef7c815bb98935e4b6a50456b45bb9353db276554a11c7a6"
+          },
+          {
+            "bytes": 735700,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisck.o",
+            "sha256": "4bcc824e8fe9df6c98b27b060b7a6531e1e56bfdbb35397aa80b9154c95fb4e8"
+          },
+          {
+            "bytes": 11511,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisck.o.dephash",
+            "sha256": "9a50e1e756e37cf484d30c34087cdc2e99f0a05a1aa8480ad3ea1f8f0afa51a0"
+          },
+          {
+            "bytes": 0,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/active_erisc/active_erisck.o.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6271,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/chlkc_descriptors.h",
+            "sha256": "7193a481ec9b1691993dcbeb1deb9d4914d7169550c1fde283772f917cb01d33"
+          },
+          {
+            "bytes": 83,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/fabric_erisc_router/8010141504632127766/kernel_includes.hpp",
+            "sha256": "0ad5feb9d5be0a1a724d2593bd43648de3ca10e89e8003c2fa0506f0bdbacf9f"
+          },
+          {
+            "bytes": 149895,
+            "path": "cache/tt-metal-cache7394061245831188638/kernels/kernel_args.csv",
+            "sha256": "d53f76e32a82d154401841f392eec9511b9e34de933070b5ef2c331f54603237"
+          },
+          {
+            "bytes": 389,
+            "path": "capture-clock.json",
+            "sha256": "665f727937d3e8e6c6f0e9650e5aa71756340d4b60e8c8e234747bdaff29f99a"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 6357,
+            "path": "logs/generated/inspector/kernels.yaml",
+            "sha256": "95016ebfab1f4a0d6ca59324fd1496e1aacb31f9efe76704bb31f1364a175447"
+          },
+          {
+            "bytes": 774,
+            "path": "logs/generated/inspector/mesh_devices_log.yaml",
+            "sha256": "de7b643303d1a5985dd53f9a2056a87a5581342bd2ee41b19e13e8ddc32dd71c"
+          },
+          {
+            "bytes": 0,
+            "path": "logs/generated/inspector/mesh_workloads_log.yaml",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 9739,
+            "path": "logs/generated/inspector/programs_log.yaml",
+            "sha256": "2ab89aa796416e2be6524eb0f4baececb0f58f3bfe21e7408e16d27ec4e0217b"
+          },
+          {
+            "bytes": 144,
+            "path": "logs/generated/inspector/startup.yaml",
+            "sha256": "8099bafe15bd3579ba632fbd33236bf7f92d6e5fc4646585ea10a693ebd677c0"
+          },
+          {
+            "bytes": 3774,
+            "path": "logs/generated/watcher/kernel_elf_paths.txt",
+            "sha256": "9c37ae69be4203574d695673c4131547d6633b98320a169eeafbb76ea546d320"
+          },
+          {
+            "bytes": 1560,
+            "path": "logs/generated/watcher/kernel_names.txt",
+            "sha256": "a46369162798d71666a1535ee9b2e410cd9fb00783c4e66da328891ef6e20479"
+          },
+          {
+            "bytes": 146731,
+            "path": "logs/generated/watcher/watcher.log",
+            "sha256": "976b5780e6fed6ed5cf28e52ef7d719e729a902aea4215529aaa75d3f188790d"
+          },
+          {
+            "bytes": 899,
+            "path": "native/gtest.xml",
+            "sha256": "e6c69df92fdc24f22136747adc92980f10504469d3e2e8b4b7df059dc76eb6e8"
+          },
+          {
+            "bytes": 9142,
+            "path": "observations-before.json",
+            "sha256": "b81fb0f2e4b3c0e61ba5c780e5d1abb1f5a8a9cf54dc808491e678f81cfdb570"
+          },
+          {
+            "bytes": 599,
+            "path": "runtime/generated/fabric/asic_to_fabric_node_mapping_rank_1_of_1.yaml",
+            "sha256": "442d9fee0245aa8f40c405a271569efc669e6a7c143baa17a971dc0802d35908"
+          },
+          {
+            "bytes": 30,
+            "path": "runtime/generated/fabric/physical_chip_mesh_coordinate_mapping_1_of_1.yaml",
+            "sha256": "3ea7e68aed91474181e8cfb054bc7b97b80c8b7114713a4a44f649a8dd8e69aa"
+          },
+          {
+            "bytes": 337,
+            "path": "runtime-layout.json",
+            "sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526"
+          },
+          {
+            "bytes": 0,
+            "path": "stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 9619,
+            "path": "stdout.bin",
+            "sha256": "2877cd86935244187648f7e2d3ee8d043ac13976c2988baf86357ce7ad6f7a98"
+          }
+        ],
+        "attempt": "issue199-b4-l0-watcher-20261129-v1",
+        "binary_sha256": "797381741e1999707c5205feb84672ecd4e9ac2cc62a009777c89663d90432df",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": false,
+        "elapsed_seconds": 5.089635274001921,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=PATH/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=PATH/scratch",
+          "TT_METAL_RUNTIME_ROOT=PATH/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=PATH/capture/cache",
+          "TT_METAL_LOGS_PATH=PATH/capture/logs",
+          "ISSUE199_ATTEMPT=issue199-b4-l0-watcher-20261129-v1",
+          "TT_VISIBLE_DEVICES=0000:06:00.0,0000:09:00.0"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "health": {
+        "after": {
+          "boot": "4d55b508-b43e-44d4-971f-495039fc3fa5",
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 48132,
+                "second": 48168
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/0",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 57.7,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 48134,
+                "second": 48171
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/1",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 61.0,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "first_wall": 1795941409.618337,
+          "kmd": "2.12.0",
+          "last_wall": 1795941431.502558,
+          "minimum_raw_spacing": 5.463374853134155,
+          "raw_sample_count": 5
+        },
+        "before": {
+          "boot": "4d55b508-b43e-44d4-971f-495039fc3fa5",
+          "cards": [
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 48084,
+                "second": 48121
+              },
+              "bundle": "19.6.0.0",
+              "chip": 0,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/0",
+              "pci": "0000:06:00.0",
+              "pcie_index": 0,
+              "serial": "000004033191411c",
+              "temperature_c": 56.3,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            },
+            {
+              "aiclk_mhz": 800,
+              "arc_heartbeat": {
+                "first": 48087,
+                "second": 48123
+              },
+              "bundle": "19.6.0.0",
+              "chip": 1,
+              "cmfw": "0.28.0.0",
+              "dram_healthy": true,
+              "erisc": null,
+              "eth_heartbeat_healthy": null,
+              "node": "PATH/dev/tenstorrent/1",
+              "pci": "0000:09:00.0",
+              "pcie_index": 1,
+              "serial": "0000040331914124",
+              "temperature_c": 59.4,
+              "unobservable": {
+                "erisc": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                },
+                "eth_heartbeat_healthy": {
+                  "reason": "blackhole_pre_19_9_telemetry_unavailable",
+                  "sources": [
+                    "umd/device/firmware/firmware_info_provider.cpp:217-229",
+                    "umd/device/firmware/firmware_utils.cpp:80-99",
+                    "umd/device/topology/topology_discovery.cpp:302-306"
+                  ]
+                }
+              }
+            }
+          ],
+          "first_wall": 1795941381.100372,
+          "kmd": "2.12.0",
+          "last_wall": 1795941402.972047,
+          "minimum_raw_spacing": 5.466616153717041,
+          "raw_sample_count": 5
+        }
+      },
+      "jit": {
+        "echo_program_compile_reached": false,
+        "fabric_initialization_interval_seconds": 1.907,
+        "interval_scope": "08:36:45.627 initializing ->08:36:47.534 initialized; includes non-JIT work, not pure JIT or RTT",
+        "pure_jit_duration_seconds": null,
+        "stats": "0/32 hits (0.0%);0 cached,5 build-once dedup,0 merged artifacts,0 merged genfiles",
+        "telemetry_tokens": 2
+      },
+      "milestones_verbatim": [
+        "2026-11-29 08:36:45.617 | info     |       LLRuntime | Watcher attached device 0 (watcher_server.cpp:132)",
+        "2026-11-29 08:36:45.617 | info     |       LLRuntime | Watcher attached device 1 (watcher_server.cpp:132)",
+        "2026-11-29 08:36:45.627 | info     |           Metal | Initializing Fabric (fabric_firmware_initializer.cpp:296)",
+        "2026-11-29 08:36:47.532 | info     |           Metal | Fabric initialized on Device 0 (device.cpp:548)",
+        "2026-11-29 08:36:47.534 | info     |           Metal | Fabric initialized on Device 1 (device.cpp:548)",
+        "2026-11-29 08:36:47.534 | info     |           Metal | Fabric initialized on 2 devices (fabric_firmware_initializer.cpp:444)",
+        "2026-11-29 08:36:47.534 | info     |           Metal | Fabric Initialized with config FabricConfig::FABRIC_1D (fabric_firmware_initializer.cpp:313)",
+        "[ RUN      ] Issue199Fabric.TestEchoRTT",
+        "[  FAILED  ] Issue199Fabric.TestEchoRTT (0 ms)",
+        "[  FAILED  ] 1 test, listed below:",
+        "[  FAILED  ] Issue199Fabric.TestEchoRTT",
+        "2026-11-29 08:36:49.040 | info     |    BuildKernels | JIT cache stats: 0/32 hits (0.0%) [0 cached, 5 build-once dedup, 0 merged artifacts, 0 merged genfiles] (build_cache_telemetry.cpp:207)",
+        "2026-11-29 08:36:49.040 | info     |    BuildKernels | JIT telemetry: 2 registered TelemetryTokens (build_cache_telemetry.cpp:230)",
+        "2026-11-29 08:36:49.040 | info     |       LLRuntime | Watcher detached device 0 (watcher_server.cpp:190)",
+        "2026-11-29 08:36:49.040 | info     |       LLRuntime | Watcher detached device 1 (watcher_server.cpp:190)",
+        "2026-11-29 08:36:49.047 | info     |             UMD | Closing devices in cluster (cluster.cpp:1061)",
+        "2026-11-29 08:36:49.259 | info     |             UMD | Closing devices in cluster completed. (cluster.cpp:1070)"
+      ],
+      "native_xml_sha256": "e6c69df92fdc24f22136747adc92980f10504469d3e2e8b4b7df059dc76eb6e8",
+      "stderr_bytes": 0,
+      "verdict": {
+        "accepted": false,
+        "attempt": "issue199-b4-l0-watcher-20261129-v1",
+        "exchange_records": 0,
+        "judge_exception": "execution",
+        "native_exit": 1,
+        "overhead_pairs": null,
+        "primary_observation": "First-device host.cpp:37 get_clock_rate_mhz returned1350, expected800; worker kernels not created/compiled/launched",
+        "requested_exchanges": 18,
+        "retry": false,
+        "rtt_ticks": null,
+        "schema": "issue199-run-rejection-v1"
+      },
+      "warnings_verbatim": [
+        "2026-11-29 08:36:44.746 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 1 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 134123497455872) (cpuset_lib.cpp:440)",
+        "2026-11-29 08:36:44.746 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 1 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 08:36:44.747 | warning  |             UMD | hwloc_set_area_membind(): failed for physical_device_id: 0 on NodeSet: [0] with errno: Operation not permitted (pid: 7 tid: 134123497455872) (cpuset_lib.cpp:440)",
+        "2026-11-29 08:36:44.747 | warning  |             UMD | ---- ttSiliconDevice::init_hugepage: bind_area_to_memory_nodeset() failed (physical_device_id: 0 ch: 0). Hugepage allocation is not on NumaNode matching TT Device. Side-Effect is decreased Device->Host perf (Issue #893). (silicon_sysmem_manager.cpp:271)",
+        "2026-11-29 08:36:44.926 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=1 (bus_id=0x9) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 08:36:44.926 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=0 (bus_id=0x6) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 08:36:44.926 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=1 (bus_id=0x9) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 08:36:44.926 | warning  |          Always | Unknown motherboard 'TUF GAMING Z790-PLUS WIFI D4' for chip_id=0 (bus_id=0x6) \u2014 falling back to bus_id as tray_id. Add this motherboard and its bus IDs to mobo_to_bus_ids in physical_system_discovery.cpp. (physical_system_discovery.cpp:112)",
+        "2026-11-29 08:36:45.617 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 08:36:45.617 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 08:36:45.623 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 08:36:45.626 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 08:36:49.032 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)",
+        "2026-11-29 08:36:49.032 | warning  |           Metal | Dispatch telemetry SMC buffer is unavailable (dispatch_telemetry.cpp:53)"
+      ],
+      "watcher": {
+        "dump_count": 4,
+        "fresh": true,
+        "scan_passed": true,
+        "scope": "fresh suffix or rewritten file after execution start; owner inspection still required"
+      }
+    }
+  },
+  "privacy": "All public copies remove absolute path spellings/host name; snapshot copies retain only time/device_info. Original full raw bytes/hash and complete cache/runtime filesystem remain in private archive. No original overwritten.",
+  "private_originals": {
+    "archive_basename": "issue199-local-originals-20261129.tar.gz",
+    "bytes": 25566582,
+    "sha256": "7a9a7c3ecbf573ce9790817a86daebe6cf418918063d71a2f7813e77da6fd132"
+  },
+  "public_archive": {
+    "file": "A-B4-public-evidence.tar.gz",
+    "format": "single gzip,POSIX USTAR,canonical regular files only; privacy reductions listed separately",
+    "member_count": 53,
+    "sha256": "2e0398c96e65d719b4d561059693ab560cbcd6e51a84ff29bf1b3835627aadbb"
+  },
+  "rtt": {
+    "max": null,
+    "median": null,
+    "min": null,
+    "reason": "no echo worker executed",
+    "sample_count": 0,
+    "ticks": []
+  },
+  "schema": "issue199-owner-run-v1",
+  "uncertainty": "No RTT or counter-frequency calibration established; no overhead subtraction, RTT/2, one-way, B5/B6 or wire-only claim"
+}
