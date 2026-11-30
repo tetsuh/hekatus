@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / "out/issue30"
 ASSETS = WORK / "g0/assets"
 SOURCE_ROOT = WORK / "tt-metal"
-CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v18.json"
+CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v20.json"
 DOCKER_SOCKET = "/var/run/docker.sock"
 DOCKER_CLI = ("docker", "--host", "unix://" + DOCKER_SOCKET)
 OWNER_ACCEPTANCE = "docs/measurements/2026-11-24-issue30-a-owner-acceptance/accepted-a.json"
@@ -88,7 +88,8 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "tests/test_issue199.py", "docs/adr/0023-defined-boundary-rtt-phase.md",
                  "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
                  "tests/test_issue199_fix.py", "tests/test_issue199_fix2.py",
-                 "tools/check_issue199_controls.py")
+                 "tools/check_issue199_controls.py", "enodia/tt/bench/issue199/clock.hpp",
+                 "tests/test_issue207_208.py", "docs/adr/0024-rtt-cycle-clock-and-evidence-closure.md")
 
 
 def digest(data: bytes) -> str:
@@ -211,7 +212,7 @@ def request(phase: str, identity: str, assets: Path, capture: Path, *, uid: int,
                     "/harness/enodia/tt/bench/issue30_runtime.py", phase],
             "HostConfig": {"NetworkMode": "none", "ReadonlyRootfs": True, "Devices": [],
                            "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges"],
-                           "MaskedPaths": MASKS, "Tmpfs": {"/scratch": scratch},
+                           "MaskedPaths": list(MASKS), "Tmpfs": {"/scratch": scratch},
                            "Binds": [f"{assets.resolve()}:/assets:ro", f"{capture.resolve()}:/capture:rw",
                                      f"{ROOT}:/harness:ro", f"{SOURCE_ROOT}:/source:ro"]}}
 

@@ -462,10 +462,13 @@ real-rate frame input, B5/B6 resolution and its own prewritten acceptance criter
 
 **Issue #199 board-free preparation:** the [RTT plan](measurements/issue199-rtt-plan.md)
 precommits a64-byte, one-outstanding echo with2 warmups/16 measured exchanges,
-full uint64 initiating-worker counters and32 adjacent timestamp pairs per card.
+software-extended low32 initiating-worker counters stored as uint64 and32
+adjacent timestamp pairs per card (the original direct64 read was corrected
+board-free in #207).
 TX begins before local credit polling; RX ends after complete echoed-content
 validation on that same worker. Queue/NoC/turnaround/polling/validation remain
-included, not wire attribution. Nominal800MHz is not calibrated frequency.
+included, not wire attribution. Idle800MHz is not the initialized API clock or
+counter-frequency calibration.
 [ADR-0023](adr/0023-defined-boundary-rtt-phase.md) separates the new phase's
 qualification/approval from consumed smoke authority. No B4 hardware result,
 latency distribution, overhead value, B5 ordering or B6 calibration is established
@@ -486,6 +489,39 @@ See the [bounded-stop record](measurements/2026-11-29-issue199-a-b4-l0/README.md
 and [Issue207](https://github.com/tetsuh/hekatus/issues/207). Investigate clock
 semantics board-free before any separately approved new measurement candidate;
 B4 numerical RTT,jitter,B5/B6 and #105 stage3 remain open.
+
+**Board-free clock/evidence correction (#207/#208):** pinned API→UMD source
+reads current AICLK telemetry; initialization requests BUSY (nominal1350), while
+idle800 remains a separate pre/post health gate. Existing #121 tick/host and
+#104 wrap evidence establish AICLK-domain ticks, not fixed1350 wall time. The
+[revised plan](measurements/issue199-rtt-plan.md) gives pinned source lines and
+[ADR-0024](adr/0024-rtt-cycle-clock-and-evidence-closure.md) records the correction.
+Raw-v2 stores typed positive API observations before/after and extended low32
+counters, rejecting ambiguity; interpretation stays in ticks with no conversion
+or bounded instantaneous frequency uncertainty. Issue #146 power regulation means
+even light echo cannot assume constant AICLK. Both echo-role build identities,
+complete compile rows, strictly closed snapshots and isolated one-factor controls
+are mandatory. This is a source/CPU/compile correction, not a new RTT measurement,
+run authorization or resolution of numerical B4, B5/B6. The historical #205
+attempt and its records remain unchanged.
+
+**Owner-approved #207 follow-up,2026-11-29 at009639f:** fresh A accepted H1.
+The one B4-L0 produced both18-row raw tables and16 diagnostic RTTs
+(min/median/max17313/17400/17513 ticks), with32 overhead pairs/card
+(18/18/19 ticks) and API AICLK1350 before/after. No fixed-frequency conversion,
+overhead subtraction or RTT/2. Both echo identities share the expected single
+parent root, and5 fresh Watcher dumps scan clean until detach. However the
+SDK's teardown then timed out waiting for device0 Ethernet core24-25 heartbeat
+recovery and aborted134. Container terminated/removed within26.243s. The helper
+missed this wording in its early unresponsive check and took one postflight
+snapshot before stopping on idle1350!=800. That snapshot has DRAMtrue/raw0x5555,
+uncorrectables0;the remaining4 reads and completed postflight are absent.
+No further board operation,reset or retry followed. This is **not an accepted
+RTT/health result**, notwithstanding native PASS and parseable raw diagnostics.
+See the [run record](measurements/2026-11-29-issue207-a-b4-l0/README.md),including
+the stop-handling limitation. Both approvals are consumed;next work is board-free
+teardown/stop-path investigation,with recovery or another run owner-only.
+Accepted numerical B4/jitter,B5/B6 and physical attribution remain open.
 
 ---
 

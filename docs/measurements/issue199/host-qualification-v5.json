@@ -1,0 +1,44 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v9.json",
+    "sha256": "8100dbbfca4c1121a7fb698779fc7222cc953f8960b955a38ba99dc84a6ce261"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v3.json",
+      "sha256": "a1dba6ed7b6da6a75159b277807ba6a63eb56152d832537420dc74705a1fdf78"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 4,
+      "path": "docs/measurements/issue199/snapshot-controls-v3.json",
+      "sha256": "f51d79c8f1e160d5673278875749291c0a9c58dcb6e4f087c561fc87ac188d60"
+    }
+  },
+  "cpu": {
+    "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue207_208.py",
+    "passed": 114
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "v8 proof, controls-v2 and receipt-v19 remain immutable; this successor renews the six operator-selected guard repairs, with cross-root CSV behavior unchanged",
+  "red": {
+    "classification": "Eleven new guard counterexamples plus one stale-receipt source-count regression; prior clean full run separately proves the 62-versus-65 failure. Raw log: out/issue207-final/red.txt",
+    "command": "uv run pytest -q tests/test_issue207_208.py tests/test_issue203.py -k 'final_ or successor_source_count'",
+    "failed": 12
+  },
+  "schema": "issue199-host-qualification-v5",
+  "scope": "board-free clock and evidence guard renewal; no physical device, timing or execution authority"
+}

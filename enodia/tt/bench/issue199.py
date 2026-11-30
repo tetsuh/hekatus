@@ -32,7 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v7.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v9.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -56,7 +56,7 @@ def _raw_words(data, role):
         raise ValueError(INVENTORY_REASON)
     if any(type(x) is not int or not 0 <= x < 1 << 32 for x in data):
         raise ValueError("rtt_word")
-    if data[:3] != [MAGIC, 1, role] or data[7] != 16:
+    if data[:3] != [MAGIC, 2, role] or data[7] != 16:
         raise ValueError("rtt_header")
     if data[3] != 1 or data[5] != 0:
         raise ValueError("rtt_status")
@@ -91,11 +91,14 @@ def validate_result(value, identity):
     if value["schema"] != "issue120-native-result-v1" or value["attempt_identity"] != identity:
         raise ValueError("rtt_attempt")
     raw = value["result"]
-    formats.fields(raw, ("schema", "clock_mhz", "channels", "nodes", "workers", "words"), reason="rtt_schema")
-    if raw["schema"] != "issue199-raw-v1":
+    formats.fields(raw, ("schema", "clock_mhz", "clock_mhz_after", "channels", "nodes", "workers", "words"), reason="rtt_schema")
+    if raw["schema"] != "issue199-raw-v2":
         raise ValueError("rtt_schema")
-    if not formats.equal(raw["clock_mhz"], [800, 800]):
-        raise ValueError("rtt_clock")
+    for field in ("clock_mhz", "clock_mhz_after"):
+        clocks = raw[field]
+        if (type(clocks) is not list or len(clocks) != 2
+                or any(type(x) is not int or not 0 < x < 1 << 32 for x in clocks)):
+            raise ValueError("rtt_clock")
     _route(raw)
     data = raw["words"]
     if type(data) is not list or len(data) != 2:
@@ -111,6 +114,10 @@ def validate_result(value, identity):
             "overhead_ticks": [first_overhead, second_overhead],
             "overhead_summary_ticks": [overhead_summary(values) for values in (first_overhead, second_overhead)],
             "one_way": None, "frequency_calibrated": False,
+            "counter_domain": "aiclk-low32-software-wrap-v1",
+            "api_aiclk_mhz": {"before": raw["clock_mhz"], "after": raw["clock_mhz_after"]},
+            "time_conversion": None,
+            "frequency_uncertainty": "unbounded between observations; no interval-bound in-run trace; ticks only",
             "eligible_for_admission": False,
             "scope": "raw-table interpretation only; live provenance, Watcher and health required"}
 
@@ -214,16 +221,74 @@ def compile_inventory(proof):
     from enodia.tt.bench.issue196_compile import EXPECTED_IDS
     rows = proof.get("official_cases", [])
     echo = proof.get("echo_cases", [])
-    if (type(rows) is not list or len(rows) != 24 or {r["id"] for r in rows} != EXPECTED_IDS
-            or type(echo) is not list or len(echo) != 2 or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
+    if (type(rows) is not list or len(rows) != 24
+            or type(echo) is not list or len(echo) != 2
+            or any(type(r) is not dict or type(r.get("id")) is not str for r in rows + echo)
+            or {r["id"] for r in rows} != EXPECTED_IDS
+            or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
             or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
         raise ValueError("rtt_compile_inventory")
+    for row in rows + echo:
+        _compile_case_evidence(row)
+    for row in echo:
+        _compile_echo_identity(row, int(row["id"][-1]))
     negative = proof.get("single_mutation", {})
-    if type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True:
+    if (type(negative) is not dict or negative.get("id") != "echo-missing-api"
+            or type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+        raise ValueError("rtt_compile_control")
+    _compile_case_evidence(negative, success=False)
+    _compile_echo_identity(negative, 0)
+    positive = next(row for row in echo if row["id"] == "echo-role-0")
+    control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
+    if not formats.equal(negative.get("comparison"), control):
         raise ValueError("rtt_compile_control")
     for role in ("host_configure", "host_build"):
-        if not formats.equal(proof.get(role, {}).get("exit"), 0):
+        row = proof.get(role, {})
+        if type(row) is not dict or not formats.equal(row.get("exit"), 0):
             raise ValueError("rtt_host_compile")
+        _compile_streams(row)
+        if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
+            raise ValueError("rtt_host_compile_role")
+
+
+def _compile_echo_identity(row, role):
+    arguments = [arg for arg in row["argv"] if arg.startswith("-DKERNEL_COMPILE_TIME_ARGS=")]
+    if arguments != ["-DKERNEL_COMPILE_TIME_ARGS=" + str(role)]:
+        raise ValueError("rtt_compile_role")
+    request = row.get("normalized_request")
+    expected = build_sources.normalized_compile_argv(row["argv"], row["id"])
+    if type(request) is not dict or not formats.equal(request.get("argv"), expected):
+        raise ValueError("rtt_compile_argv_binding")
+
+
+def _sha(value):
+    return type(value) is str and re.fullmatch(formats.SHA, value) is not None
+
+
+def _compile_streams(row):
+    argv = row.get("argv")
+    if (type(argv) is not list or not argv
+            or any(type(x) is not str or not x for x in argv)
+            or any(not _sha(row.get(key)) for key in ("stdout_sha256", "stderr_sha256"))):
+        raise ValueError("rtt_compile_case_evidence")
+
+
+def _compile_case_evidence(row, *, success=True):
+    from enodia.tt.bench.issue196_compile import COMPILER
+    _compile_streams(row)
+    argv = row["argv"]
+    if (argv[0] != COMPILER or "-c" not in argv
+            or any(flag not in argv or argv.index(flag) + 1 >= len(argv) for flag in ("-o", "-MF"))):
+        raise ValueError("rtt_compile_case_evidence")
+    if not success:
+        return
+    dependencies = row.get("input_dependencies")
+    if (any(not _sha(row.get(key)) for key in ("object_sha256", "dependency_sha256"))
+            or type(dependencies) is not list or not dependencies
+            or any(type(entry) is not dict or type(entry.get("path")) is not str
+                   or not entry["path"] or not _sha(entry.get("sha256")) for entry in dependencies)
+            or len({entry["path"] for entry in dependencies}) != len(dependencies)):
+        raise ValueError("rtt_compile_case_evidence")
 
 
 def native_inventory(execution, identity):
@@ -233,7 +298,7 @@ def native_inventory(execution, identity):
         raise ValueError("rtt_native_inventory")
 
 
-def generated_inventory(execution):
+def generated_inventory(execution, output):
     present = {entry["path"] for entry in execution["artifacts"] if entry["bytes"] > 0}
     kernels = {name for name in present if name.startswith("cache/") and "/kernels/" in name}
     objects = {name for name in kernels if name.endswith(".o")}
@@ -249,6 +314,53 @@ def generated_inventory(execution):
     for role, complete in roles.items():
         if not complete:
             raise ValueError("rtt_generated_" + role)
+    _echo_build_identities(execution, output, present)
+
+
+def _echo_csv_identity(line, name):
+    tokens = [token.strip() for token in line.split(",")]
+    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
+    if not build:
+        return None
+    directory, key = build.groups()
+    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME=")]
+    arguments = [t for t in tokens[1:] if t.startswith("ARGS=")]
+    if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
+            or len(definitions) != 1 or len(arguments) != 1
+            or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
+            or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
+        raise ValueError("rtt_generated_echo_identity")
+    return int(arguments[0][-1]), directory
+
+
+def _verify_echo_build(directory, execution, output, present):
+    include = directory.removesuffix("/brisc") + "/kernel_includes.hpp"
+    obj = directory + "/brisck.o"
+    for artifact, label in ((include, "generated_input"), (obj, "object"), (obj + ".dephash", "dependency")):
+        if artifact not in present:
+            raise ValueError("rtt_generated_" + label)
+    source = base._captured(output, execution, include).decode("utf-8")
+    if source.strip() != '#include "/harness/' + KERNEL + '"':
+        raise ValueError("rtt_generated_echo_identity")
+
+
+def _echo_build_identities(execution, output, present):
+    identities = {}
+    csvs = sorted(name for name in present if name.startswith("cache/") and name.endswith("/kernels/kernel_args.csv"))
+    for name in csvs:
+        text = base._captured(output, execution, name).decode("utf-8")
+        for line in text.splitlines():
+            identity = _echo_csv_identity(line, name)
+            if identity is None:
+                continue
+            role, directory = identity
+            _verify_echo_build(directory, execution, output, present)
+            if role in identities or directory in identities.values():
+                raise ValueError("rtt_generated_echo_identity")
+            identities[role] = directory
+    if set(identities) != {0, 1}:
+        raise ValueError("rtt_generated_echo_identity")
 
 
 def capture_phase(identity):
@@ -298,7 +410,7 @@ def judge_phase(identity):
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
-    generated_inventory(execution)
+    generated_inventory(execution, output)
     first, after = base._observations(inputs, review)
     if not formats.equal(first, before) or not formats.equal(formats.load(base._captured(output, execution, "observations-before.json")), before):
         raise ValueError("rtt_observation_binding")

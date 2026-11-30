@@ -15,17 +15,39 @@ from tools import check_issue199 as checker
 from tools import prepare_issue199 as launcher
 
 
+def install_import_control(monkeypatch):
+    actual = builtins.__import__
+    def no_wrapper(name, globals=None, locals=None, fromlist=(), level=0):
+        if (name in ("defusedxml", "enodia.tt.bench.issue30")
+                or name.startswith(("defusedxml.", "enodia.tt.bench.issue30."))
+                or name == "enodia.tt.bench" and "issue30" in (fromlist or ())):
+            raise ImportError("unavailable wrapper/XML dependency")
+        return actual(name, globals, locals, fromlist, level)
+    monkeypatch.setattr(builtins, "__import__", no_wrapper)
+
+
+@pytest.mark.parametrize("statement", ["import enodia.tt.bench.issue30", "from enodia.tt.bench import issue30",
+                                         "import defusedxml", "from defusedxml import ElementTree"])
+def test_module_level_import_regression_is_blocked(tmp_path, monkeypatch, statement):
+    # A real positive module, then exactly one inserted forbidden import.
+    path = tmp_path / "bootstrap.py"
+    path.write_text("import os\n")
+    install_import_control(monkeypatch)
+    def load():
+        spec = importlib.util.spec_from_file_location("bootstrap_control", path)
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+    load()
+    path.write_text(statement + "\nimport os\n")
+    with pytest.raises(ImportError, match="unavailable wrapper/XML dependency"):
+        load()
+
+
 def bootstrap_fixture(tmp_path, monkeypatch):
     path = rtt.base.ROOT / "enodia/tt/bench/issue199/runtime.py"
     spec = importlib.util.spec_from_file_location("actual_issue199_bootstrap", path)
     mod = importlib.util.module_from_spec(spec)
+    install_import_control(monkeypatch)
     spec.loader.exec_module(mod)
-    actual = builtins.__import__
-    def no_wrapper(name, *args, **kwargs):
-        if name in ("enodia.tt.bench.issue30", "defusedxml"):
-            raise ImportError("unavailable wrapper/XML dependency")
-        return actual(name, *args, **kwargs)
-    monkeypatch.setattr(builtins, "__import__", no_wrapper)
     monkeypatch.setattr(mod.runtime, "CAPTURE", tmp_path)
     calls = []
     def prepare():

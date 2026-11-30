@@ -14,7 +14,7 @@ def pair(value):
 
 
 def words(role=0, start=1000):
-    data = [m.MAGIC, 1, role, 1, 18, 0, 18, 16]
+    data = [m.MAGIC, 2, role, 1, 18, 0, 18, 16]
     for i in range(32):
         data += pair(start + i * 10) + pair(start + i * 10 + 3)
     for seq in range(1, 19):
@@ -26,7 +26,8 @@ def words(role=0, start=1000):
 
 def record():
     return {"schema": "issue120-native-result-v1", "attempt_identity": "issue199-test",
-            "result": {"schema": "issue199-raw-v1", "clock_mhz": [800, 800],
+            "result": {"schema": "issue199-raw-v2", "clock_mhz": [1350, 1350],
+                       "clock_mhz_after": [1350, 1343],
                        "channels": [4, 4], "nodes": [[0, 0], [0, 1]],
                        "workers": [[0, 0, 1, 2], [1, 0, 2, 2]],
                        "words": [words(), words(1)]}}
@@ -244,13 +245,17 @@ def phase_chain(tmp_path, monkeypatch):
     execution["environment"] = payload["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in m.base.CARDS)]
     (output / "execution.json").write_text(json.dumps(execution))
     generated = {
-        "cache/build/kernels/kernel_args.csv": b"echo, ARGS=0\necho, ARGS=1\n",
-        "cache/build/kernels/echo/key/kernel_includes.hpp": b'#include "echo.cpp"\n',
-        "cache/build/kernels/echo/key/brisc/brisck.o": b"\x7fELF synthetic object",
-        "cache/build/kernels/echo/key/brisc/brisck.o.dephash": b"synthetic dependency hashes\n",
+        "cache/build/kernels/kernel_args.csv": (
+            b'/capture/cache/build/kernels/echo/100/brisc/, FULL_KERNEL_NAME="\\"echo/100/\\"", ARGS=0\n'
+            b'/capture/cache/build/kernels/echo/200/brisc/, FULL_KERNEL_NAME="\\"echo/200/\\"", ARGS=1\n'),
         "runtime/generated/fabric/physical_chip_mesh_coordinate_mapping_1_of_1.yaml": b"mesh: synthetic\n",
         "runtime/generated/fabric/asic_to_fabric_node_mapping_rank_1_of_1.yaml": b"nodes: synthetic\n",
         "runtime-layout.json": b'{"schema":"issue196-attempt-runtime-v1"}\n'}
+    for key in (100, 200):
+        prefix = f"cache/build/kernels/echo/{key}/"
+        generated[prefix + "kernel_includes.hpp"] = b'#include "/harness/enodia/tt/bench/issue199/echo.cpp"\n'
+        generated[prefix + "brisc/brisck.o"] = b"\x7fELF synthetic object"
+        generated[prefix + "brisc/brisck.o.dephash"] = b"synthetic dependency hashes\n"
     for name, content in generated.items():
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)

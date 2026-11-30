@@ -6,6 +6,7 @@ The complete inventory is anchored by SHA-256 and an immutable revision.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -17,12 +18,16 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
                   "enodia/tt/bench/issue30_build/CMakeLists.txt", "enodia/tt/bench/issue30_runtime.py",
                   "enodia/tt/bench/issue120_runtime.py", "enodia/tt/bench/issue120/native_result_io.hpp",
                   "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
-                  "enodia/tt/bench/issue199/runtime.py",
+                  "enodia/tt/bench/issue199/runtime.py", "enodia/tt/bench/issue199/clock.hpp",
                   "docs/measurements/issue196/offline-inputs.tar.gz",
                   "docs/measurements/issue196/official-smoke-source.txt",
                   "docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz")
 SOURCE_BYTES_REASON = "rtt_source_bytes"
 COMPILE_SOURCES_REASON = "rtt_compile_sources"
+HOST_COMMANDS = {
+    "host_configure": ("cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host",
+                       "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"),
+    "host_build": ("cmake", "--build", "/capture/host", "--target", "issue199_rtt", "--parallel", "2")}
 PINS = {
     "metal": ("d9a68815f5fcf08a5bfbffb6f1f811823fba8edd",
               "ebfbe2a183d8d70c9e698279c70118db216bd4c8113642a6d5aa05e1b004b010"),
@@ -39,18 +44,63 @@ DEPENDENCY_PINS = {
     "tt-logger": ("359183f6549c65f8b1a4aee7940fa9d966c2b626", "a91c04366aed14a90e57399ca2ca81c2273738f9d65c7c04c1b9f618f9c5cd32")}
 
 
+def compiler_control(positive, negative):
+    """Retain the whole normalized compiler request, differing in one API token."""
+    if (type(positive) is not dict or type(negative) is not dict
+            or set(positive) != {"argv", "cwd", "environment", "source", "generated_include",
+                                 "clock_header_sha256", "descriptor_sha256"}
+            or set(negative) != set(positive)):
+        raise ValueError("rtt_compile_control")
+    before, after = positive["source"], negative["source"]
+    if (type(before) is not str or type(after) is not str
+            or before.count("fabric_set_unicast_route<false>") != 1
+            or after != before.replace("fabric_set_unicast_route<false>", "issue199_missing_api<false>")):
+        raise ValueError("rtt_compile_control")
+    try:
+        left = json.dumps({key: value for key, value in positive.items() if key != "source"},
+                          sort_keys=True, allow_nan=False)
+        right = json.dumps({key: value for key, value in negative.items() if key != "source"},
+                           sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("rtt_compile_control") from exc
+    if left != right:
+        raise ValueError("rtt_compile_control")
+    return {"positive_request": positive, "negative_request": negative,
+            "differences": ["/source"], "single_factor": "one missing API token"}
+
+
+def normalized_compile_argv(argv, identity):
+    """The producer's sole argv normalization: its own case directory."""
+    if (type(identity) is not str or not re.fullmatch(r"echo-(?:role-[01]|missing-api)", identity)
+            or type(argv) is not list or any(type(arg) is not str for arg in argv)):
+        raise ValueError("rtt_compile_argv_binding")
+    directory = "/capture/offline-inputs/" + identity
+    for flag, name in (("-o", "kernel.o"), ("-MF", "kernel.d")):
+        if (argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv)
+                or argv[argv.index(flag) + 1] != directory + "/brisc/" + name):
+            raise ValueError("rtt_compile_argv_binding")
+    return [arg.replace(directory, "{case}") for arg in argv]
+
+
 def validate_attempt(value):
     if type(value) is not str or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", value):
         raise ValueError("unsafe attempt identity")
     return value
 
 
+def git_environment():
+    """Do not let inherited Git location/configuration redirect a verifier."""
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def git(path, *args):
-    return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
+    return subprocess.check_output(["git", "-C", str(path), *args], text=True,
+                                   env=git_environment()).strip()
 
 
 def git_tree(path, pin):
-    return subprocess.check_output(["git", "-C", str(path), "ls-tree", "-rz", pin])
+    return subprocess.check_output(["git", "-C", str(path), "ls-tree", "-rz", pin],
+                                   env=git_environment())
 
 
 def export_inventory(metal, umd, output):
@@ -102,11 +152,18 @@ def verify_inventory(metal, umd, inventory):
     return _verify({"metal": metal, "umd": umd}, PINS, inventory)
 
 
-def verify_dependencies(deps, inventory):
-    return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS, inventory)
+def verify_snapshot(metal, umd, inventory):
+    """Strict compiler closure; the sole graft is independently verified UMD."""
+    return _verify({"metal": metal, "umd": umd}, PINS, inventory, snapshot=True,
+                   graft=umd.relative_to(metal).as_posix() if umd.is_relative_to(metal) else None)
 
 
-def _verify(roots, pins, inventory):
+def verify_dependencies(deps, inventory, *, snapshot=False):
+    return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS,
+                   inventory, snapshot=snapshot)
+
+
+def _verify(roots, pins, inventory, *, snapshot=False, graft=None):
     result = {}
     for role, root in roots.items():
         raw = (inventory / (role + ".tree")).read_bytes()
@@ -114,7 +171,10 @@ def _verify(roots, pins, inventory):
             raise ValueError("rtt_source_inventory")
         rows = raw[:-1].split(b"\0")
         count = sum(_blob(root, row) for row in rows)
-        _closed_tree(root, rows)
+        if snapshot:
+            _closed_snapshot(root, rows, graft=graft if role == "metal" else None)
+        else:
+            _closed_tree(root, rows)
         result[role] = {"commit": pins[role][0], "tree_sha256": pins[role][1], "verified_files": count}
     return result
 
@@ -131,6 +191,42 @@ def _closed_tree(root, rows):
             relative = (directory / name).relative_to(root).as_posix()
             if relative not in allowed and relative not in skipped:
                 raise ValueError("rtt_source_extra")
+
+
+def _snapshot_parents(root, allowed, graft):
+    parents = set()
+    for name in allowed | ({graft} if graft else set()):
+        parent = type(root)(name).parent
+        while parent.as_posix() != ".":
+            parents.add(parent.as_posix())
+            parent = parent.parent
+    return parents
+
+
+def _snapshot_directory(path, root, allowed, parents, graft):
+    relative = path.relative_to(root).as_posix()
+    if relative == graft and not path.is_symlink():
+        return True  # Verified separately, strictly, as UMD.
+    permitted = allowed if path.is_symlink() else parents
+    if relative not in permitted:
+        raise ValueError("rtt_source_extra")
+    return False
+
+
+def _snapshot_walk_error(error):
+    raise ValueError("rtt_source_walk") from error
+
+
+def _closed_snapshot(root, rows, *, graft=None):
+    allowed = {os.fsdecode(row.split(b"\t", 1)[1]) for row in rows
+               if not row.startswith(b"160000 ")}
+    parents = _snapshot_parents(root, allowed, graft)
+    for parent, directories, files in os.walk(root, followlinks=False, onerror=_snapshot_walk_error):
+        directory = type(root)(parent)
+        directories[:] = [name for name in directories
+                          if not _snapshot_directory(directory / name, root, allowed, parents, graft)]
+        if any((directory / name).relative_to(root).as_posix() not in allowed for name in files):
+            raise ValueError("rtt_source_extra")
 
 
 def copy_tree(root, inventory, output):

@@ -27,8 +27,8 @@ def stage_source_inventory(output):
     for role in sources.DEPENDENCY_PINS:
         sources.copy_tree(deps / role, inventory / (role + ".tree"), snapshot / DEPS_SNAPSHOT / role)
     sources.copy_harness(base.ROOT, snapshot / HARNESS_SNAPSHOT)
-    sources.verify_inventory(snapshot / SOURCE_SNAPSHOT, snapshot / SOURCE_SNAPSHOT / umd_relative, inventory)
-    sources.verify_dependencies(snapshot / DEPS_SNAPSHOT, inventory)
+    sources.verify_snapshot(snapshot / SOURCE_SNAPSHOT, snapshot / SOURCE_SNAPSHOT / umd_relative, inventory)
+    sources.verify_dependencies(snapshot / DEPS_SNAPSHOT, inventory, snapshot=True)
     sources.verify_harness(snapshot / HARNESS_SNAPSHOT)
     return snapshot
 
@@ -73,6 +73,7 @@ def main():
     payload["HostConfig"]["Binds"] = [binding for binding in binds
                                       if not binding.endswith((":/source:ro", ":/harness:ro"))]
     payload["HostConfig"]["Binds"] += [f"{snapshot / role}:/{role}:ro" for role in (SOURCE_SNAPSHOT, HARNESS_SNAPSHOT, DEPS_SNAPSHOT)]
+    payload["HostConfig"]["Binds"].append(f"{output / 'source-inventory'}:/capture/source-inventory:ro")
     assert payload["HostConfig"]["Devices"] == []
     base.publish(output / "sandbox-request.json", payload)
     name = "issue199-board-free-" + identity

@@ -1,0 +1,44 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v8.json",
+    "sha256": "33d38690ed68d14823e787100a0f9e24e66f2897727d70278912816c6f773462"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v2.json",
+      "sha256": "36432df94044563d0e779944a44b2bb2df446ddd4f1fc1061e61ab1820385336"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 4,
+      "path": "docs/measurements/issue199/snapshot-controls-v2.json",
+      "sha256": "f5b384dcd010cd96a0b40597e6e21a069c3139a6ccb291d8d85cb17c68311940"
+    }
+  },
+  "cpu": {
+    "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue207_208.py",
+    "passed": 101
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "Historical v7/v18 remain immutable; intermediate local compile-v1/v2/v3 and controls-v1/v2 preceded final compile-v4/controls-v3, renewing qualification after source-flush preservation, helper extraction and behavior-preserving Sonar cleanup; complete compiler-request comparison is retained",
+  "red": {
+    "classification": "Behavioral counterexamples plus new-helper absence; raw log retained under out/issue207/red.txt",
+    "command": "uv run pytest -q tests/test_issue207_208.py",
+    "failed": 11
+  },
+  "schema": "issue199-host-qualification-v4",
+  "scope": "board-free clock and evidence guard renewal; no physical device, timing or execution authority"
+}
