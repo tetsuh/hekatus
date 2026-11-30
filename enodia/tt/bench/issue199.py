@@ -218,28 +218,46 @@ def _compile_qualification(receipt):
 
 
 def compile_inventory(proof):
-    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
-    rows = proof.get("official_cases", [])
-    echo = proof.get("echo_cases", [])
-    if (type(rows) is not list or len(rows) != 24
-            or type(echo) is not list or len(echo) != 2
-            or any(type(r) is not dict or type(r.get("id")) is not str for r in rows + echo)
-            or {r["id"] for r in rows} != EXPECTED_IDS
-            or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
-            or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
-        raise ValueError("rtt_compile_inventory")
+    rows, echo = _compile_rows(proof)
     for row in rows + echo:
         _compile_case_evidence(row)
+    _validate_official_compile_rows(rows)
+    for row in echo:
+        _compile_echo_identity(row, int(row["id"][-1]))
+    _validate_compile_negative(proof, echo)
+    _validate_host_compile(proof)
+
+
+def _compile_rows(proof):
+    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
+
+    rows = proof.get("official_cases", [])
+    echo = proof.get("echo_cases", [])
+    valid = (type(rows) is list and len(rows) == 24
+             and type(echo) is list and len(echo) == 2
+             and all(type(row) is dict and type(row.get("id")) is str for row in rows + echo)
+             and {row["id"] for row in rows} == EXPECTED_IDS
+             and {row["id"] for row in echo} == {"echo-role-0", "echo-role-1"}
+             and all(type(row.get("exit")) is int and row["exit"] == 0 for row in rows + echo))
+    if not valid:
+        raise ValueError("rtt_compile_inventory")
+    return rows, echo
+
+
+def _validate_official_compile_rows(rows):
     official_identity = _official_compile_identities()
     for row in rows:
         expected = official_identity[row["id"]]
         if any(row.get(field) != expected[field] for field in ("kernel", "processor", "origin")):
             raise ValueError("rtt_compile_case_identity")
-    for row in echo:
-        _compile_echo_identity(row, int(row["id"][-1]))
+
+
+def _validate_compile_negative(proof, echo):
     negative = proof.get("single_mutation", {})
-    if (type(negative) is not dict or negative.get("id") != "echo-missing-api"
-            or type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+    valid = (type(negative) is dict and negative.get("id") == "echo-missing-api"
+             and type(negative.get("exit")) is int and negative["exit"] != 0
+             and negative.get("missing_api_control") is True)
+    if not valid:
         raise ValueError("rtt_compile_control")
     _compile_case_evidence(negative, success=False)
     _compile_echo_identity(negative, 0)
@@ -247,6 +265,9 @@ def compile_inventory(proof):
     control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
     if not formats.equal(negative.get("comparison"), control):
         raise ValueError("rtt_compile_control")
+
+
+def _validate_host_compile(proof):
     for role in ("host_configure", "host_build"):
         row = proof.get(role, {})
         if type(row) is not dict or not formats.equal(row.get("exit"), 0):
@@ -365,7 +386,7 @@ def generated_inventory(execution, output):
 
 def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
-    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([0-9]+)/brisc)/", tokens[0], re.ASCII)
+    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
     if not build:
         unicode_key = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([^/]+)/brisc)/", tokens[0])
         if (unicode_key and unicode_key.group(2).isdecimal() and not unicode_key.group(2).isascii()
