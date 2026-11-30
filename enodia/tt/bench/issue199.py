@@ -32,7 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v9.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v10.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -230,6 +230,11 @@ def compile_inventory(proof):
         raise ValueError("rtt_compile_inventory")
     for row in rows + echo:
         _compile_case_evidence(row)
+    official_identity = _official_compile_identities()
+    for row in rows:
+        expected = official_identity[row["id"]]
+        if any(row.get(field) != expected[field] for field in ("kernel", "processor", "origin")):
+            raise ValueError("rtt_compile_case_identity")
     for row in echo:
         _compile_echo_identity(row, int(row["id"][-1]))
     negative = proof.get("single_mutation", {})
@@ -249,6 +254,15 @@ def compile_inventory(proof):
         _compile_streams(row)
         if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
             raise ValueError("rtt_host_compile_role")
+
+
+def _official_compile_identities():
+    from enodia.tt.bench import issue196_compile
+
+    manifest = formats.load(issue196_compile.MANIFEST.read_bytes())
+    issue196_compile.validate_manifest(manifest)
+    return {case["id"]: {field: case[field] for field in ("kernel", "processor", "origin")}
+            for case in manifest["cases"]}
 
 
 def _compile_echo_identity(row, role):
@@ -291,6 +305,38 @@ def _compile_case_evidence(row, *, success=True):
         raise ValueError("rtt_compile_case_evidence")
 
 
+def native_stop_reason(exit_code, stdout, stderr):
+    """Classify native failures without changing or discarding their raw streams."""
+    if type(exit_code) is int and exit_code != 0:
+        return "native_exit"
+    def text_value(stream):
+        if type(stream) is bytes:
+            return stream.decode("utf-8", "replace")
+        return stream if type(stream) is str else ""
+
+    stdout_text, stderr_text = text_value(stdout), text_value(stderr)
+    text = stdout_text + "\n" + stderr_text
+    stdout_native_text = "\n".join(
+        line for line in stdout_text.splitlines()
+        if not re.search(r"\|\s*critical\s*\|", line, re.IGNORECASE))
+    heartbeat_text = stdout_native_text + "\n" + stderr_text
+    if (re.search(r"timed out while waiting for active ethernet core\b.*?to become active again", heartbeat_text,
+                  re.IGNORECASE | re.DOTALL)
+            or re.search(r"ethernet[- ]core.{0,160}heartbeat.{0,160}timeout|heartbeat.{0,160}ethernet[- ]core.{0,160}timeout",
+                         heartbeat_text, re.IGNORECASE | re.DOTALL)):
+        return "native_ethernet_heartbeat_timeout"
+    if (re.search(r"\|\s*critical\s*\|", text, re.IGNORECASE)
+            or re.search(r"critical native diagnostic", text, re.IGNORECASE)):
+        return "teardown_critical"
+    return None
+
+
+def require_native_stop(exit_code, stdout, stderr):
+    reason = native_stop_reason(exit_code, stdout, stderr)
+    if reason is not None:
+        raise ValueError("rtt_native_stop_" + reason)
+
+
 def native_inventory(execution, identity):
     prefix = f"native-{identity}/result/"
     names = [entry["path"] for entry in execution["artifacts"] if entry["path"].startswith("native-")]
@@ -319,19 +365,37 @@ def generated_inventory(execution, output):
 
 def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
-    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
+    build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([0-9]+)/brisc)/", tokens[0], re.ASCII)
     if not build:
+        unicode_key = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([^/]+)/brisc)/", tokens[0])
+        if (unicode_key and unicode_key.group(2).isdecimal() and not unicode_key.group(2).isascii()
+                and _mentions_echo_role(tokens)):
+            return None
+        if _mentions_echo_role(tokens):
+            raise ValueError("rtt_generated_echo_identity")
         return None
     directory, key = build.groups()
-    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME=")]
-    arguments = [t for t in tokens[1:] if t.startswith("ARGS=")]
+    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME")]
+    arguments = [t for t in tokens[1:] if t.startswith("ARGS")]
     if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
-            or len(definitions) != 1 or len(arguments) != 1
+            or len(definitions) != 1 or not definitions[0].startswith("FULL_KERNEL_NAME=")
+            or len(arguments) != 1 or not arguments[0].startswith("ARGS=")
             or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
             or arguments[0] not in ("ARGS=0", "ARGS=1")
             or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
+
+
+def _mentions_echo_role(tokens):
+    if tokens and "/kernels/echo/" in tokens[0]:
+        return True
+    for index, token in enumerate(tokens):
+        if token.startswith("FULL_KERNEL_NAME"):
+            nearby = [token.partition("=")[2], *tokens[index + 1:index + 3]]
+            if any("echo/" in value.replace('"', '').replace("\\", "") for value in nearby):
+                return True
+    return False
 
 
 def _verify_echo_build(directory, execution, output, present):
@@ -407,6 +471,9 @@ def judge_phase(identity):
     if (not formats.equal(execution["argv"], expected["Cmd"])
             or not formats.equal(execution["environment"], expected["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)])):
         raise ValueError("rtt_execution_binding")
+    stdout = base._captured(output, execution, base.STDOUT_FILE)
+    stderr = base._captured(output, execution, base.STDERR_FILE)
+    require_native_stop(execution["exit"], stdout, stderr)
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
@@ -417,7 +484,7 @@ def judge_phase(identity):
     execution["watcher_clean"] = base._watcher_review("B", output, execution, review)
     base._execution(execution, "B")
     base._post(before, after, identity, "B")
-    xml, stdout, stderr = base._native(output, execution)
+    xml = base._captured(output, execution, "native/gtest.xml")
     formats.xml(xml, SELECTOR)
     discovery = base._bound_discovery(inputs)
     uids = base._discovery_uids(before, discovery)

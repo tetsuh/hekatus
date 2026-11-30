@@ -164,22 +164,26 @@ def test_checker_refuses_source_before_build(monkeypatch):
 
 def compile_report(identity):
     from enodia.tt.bench import issue196_compile as old
+    official = {case["id"]: case for case in json.loads(old.MANIFEST.read_bytes())["cases"]}
     def row(key):
         role = 1 if key == "echo-role-1" else 0
         directory = "/capture/offline-inputs/" + key
         argv = [old.COMPILER, "-O2", "-DKERNEL_COMPILE_TIME_ARGS=" + str(role), "-c", "driver.cc",
                 "-o", directory + "/brisc/kernel.o", "-MF", directory + "/brisc/kernel.d"]
         normalized = sources.normalized_compile_argv(argv, key) if key.startswith("echo-") else argv.copy()
-        return {"id": key, "exit": 0,
-                "argv": argv,
-                "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b""),
-                "object_sha256": rtt.base.digest(b"object"),
-                "dependency_sha256": rtt.base.digest(b"kernel.o: driver.cc"),
-                "input_dependencies": [{"path": "driver.cc", "sha256": rtt.base.digest(b"driver")}],
-                "normalized_request": {"argv": normalized,
-                    "cwd": "{case}/brisc", "environment": {}, "source": "fabric_set_unicast_route<false>(header, 1);",
-                    "generated_include": '#include "{kernel}"\n',
-                    "clock_header_sha256": rtt.base.digest(b"clock"), "descriptor_sha256": rtt.base.digest(b"descriptor")}}
+        result = {"id": key, "exit": 0,
+                  "argv": argv,
+                  "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b""),
+                  "object_sha256": rtt.base.digest(b"object"),
+                  "dependency_sha256": rtt.base.digest(b"kernel.o: driver.cc"),
+                  "input_dependencies": [{"path": "driver.cc", "sha256": rtt.base.digest(b"driver")}],
+                  "normalized_request": {"argv": normalized,
+                      "cwd": "{case}/brisc", "environment": {}, "source": "fabric_set_unicast_route<false>(header, 1);",
+                      "generated_include": '#include "{kernel}"\n',
+                      "clock_header_sha256": rtt.base.digest(b"clock"), "descriptor_sha256": rtt.base.digest(b"descriptor")}}
+        if key in official:
+            result.update({field: official[key][field] for field in ("kernel", "processor", "origin")})
+        return result
     negative = row("echo-missing-api") | {"exit": 1, "missing_api_control": True}
     negative["normalized_request"]["source"] = "issue199_missing_api<false>(header, 1);"
     negative["comparison"] = sources.compiler_control(row("echo-role-0")["normalized_request"], negative["normalized_request"])

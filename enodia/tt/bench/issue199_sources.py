@@ -79,7 +79,15 @@ def normalized_compile_argv(argv, identity):
         if (argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv)
                 or argv[argv.index(flag) + 1] != directory + "/brisc/" + name):
             raise ValueError("rtt_compile_argv_binding")
-    return [arg.replace(directory, "{case}") for arg in argv]
+    normalized = []
+    for arg in argv:
+        if arg == directory:
+            normalized.append("{case}")
+        elif arg.startswith(directory + "/"):
+            normalized.append("{case}" + arg[len(directory):])
+        else:
+            normalized.append(arg)
+    return normalized
 
 
 def validate_attempt(value):

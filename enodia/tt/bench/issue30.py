@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / "out/issue30"
 ASSETS = WORK / "g0/assets"
 SOURCE_ROOT = WORK / "tt-metal"
-CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v20.json"
+CURRENT_RECEIPT = ROOT / "docs/measurements/issue30-g0/receipt-v21.json"
 DOCKER_SOCKET = "/var/run/docker.sock"
 DOCKER_CLI = ("docker", "--host", "unix://" + DOCKER_SOCKET)
 OWNER_ACCEPTANCE = "docs/measurements/2026-11-24-issue30-a-owner-acceptance/accepted-a.json"
@@ -89,7 +89,8 @@ PROGRAM_FILES = ("enodia/tt/bench/issue30.py", "enodia/tt/bench/issue30_build/CM
                  "enodia/tt/bench/issue199/jit_sequence.hpp", "enodia/tt/bench/issue199_sources.py",
                  "tests/test_issue199_fix.py", "tests/test_issue199_fix2.py",
                  "tools/check_issue199_controls.py", "enodia/tt/bench/issue199/clock.hpp",
-                 "tests/test_issue207_208.py", "docs/adr/0024-rtt-cycle-clock-and-evidence-closure.md")
+                 "tests/test_issue207_208.py", "tests/test_issue218.py",
+                 "docs/adr/0024-rtt-cycle-clock-and-evidence-closure.md")
 
 
 def digest(data: bytes) -> str:

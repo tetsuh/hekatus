@@ -62,6 +62,8 @@ TEST_F(Issue199Fabric, TestEchoRTT) {
         raw["nodes"].push_back({*nodes[role].mesh_id, nodes[role].chip_id});
         raw["workers"].push_back({cores[role].x, cores[role].y, own.x, own.y});
     }
+    // Role 1 is the receiver: launch it before role 0, then finish both queues
+    // before reading either result. Fabric1DFixture owns device close/fabric disable.
     issue199::compile_then_launch(
         [&](unsigned role) { tt_metal::detail::CompileProgram(devices[role].get(), programs[role]); },
         [&](unsigned role) { RunProgramNonblocking(devices[role], programs[role]); },
