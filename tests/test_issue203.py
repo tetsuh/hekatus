@@ -233,13 +233,20 @@ def test_historical_receipt_source_count_is_47():
     assert len(changed['current_wrapper_sources']) != 47
 
 
+def _declared_current_source_counts(documentation):
+    return [int(value) for value in re.findall(r'(?m)^and([0-9]+) source hashes\.(?: .*)?$', documentation)]
+
+
 def test_successor_source_count_matches_documentation_and_sources():
     receipt = m._load(m.CURRENT_RECEIPT, m.ROOT)
     sources = receipt['current_wrapper_sources']
     assert sources == m.program_sources()
     assert len(sources) == len(m.PROGRAM_FILES)
     current_documentation = (m.ROOT / 'docs/measurements/issue30-g0/README.md').read_text()
-    assert f'and{len(sources)} source hashes.' in current_documentation
+    assert _declared_current_source_counts(current_documentation) == [len(sources)]
+    mutated_documentation = current_documentation.replace(
+        f'and{len(sources)} source hashes.', f'and{len(sources) + 1} source hashes.', 1)
+    assert _declared_current_source_counts(mutated_documentation) != [len(sources)]
     historical = m._load(m.CURRENT_RECEIPT.with_name('receipt-v17.json'), m.ROOT)
     assert len(historical['current_wrapper_sources']) == 48
     documentation = (m.ROOT / 'docs/issue203-validation.md').read_text()

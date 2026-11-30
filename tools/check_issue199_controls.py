@@ -20,32 +20,34 @@ QUALIFICATION_DIRECTORY = "out/issue199"
 
 
 def normalize_request(payload, identity, output):
-    """Normalize only attempt slots, retaining the COMPLETE request for comparison.
-
-    Source/dependency/harness/inventory mounts are NOT normalized: an accidental
-    change to any additional mount must appear in the complete comparison.
-    """
+    """Normalize only owned identity and capture slots in the complete request."""
     value = deepcopy(payload)
     binds = value["HostConfig"]["Binds"]
-    for index, binding in enumerate(binds):
-        if binding.endswith(":/capture:rw"):
-            if binding != f"{output.resolve()}:/capture:rw":
-                raise ValueError("rtt_control_capture_binding")
-            binds[index] = "{capture}:/capture:rw"
+    capture_indexes = [index for index, binding in enumerate(binds)
+                       if type(binding) is str and binding.endswith(":/capture:rw")]
+    if (len(capture_indexes) != 1
+            or binds[capture_indexes[0]] != f"{output.resolve()}:/capture:rw"):
+        raise ValueError("rtt_control_capture_binding")
+    binds[capture_indexes[0]] = "{capture}:/capture:rw"
     return _normalize_attempt(value, identity)
 
 
-def _normalize_attempt(item, identity):
-    if type(item) is dict:
-        return {key: _normalize_attempt(entry, identity) for key, entry in item.items()}
-    if type(item) is list:
-        return [_normalize_attempt(entry, identity) for entry in item]
-    if item in (identity, identity + "-foreign"):
-        return item.replace(identity, "{attempt}", 1)
-    for marker in ("ISSUE199_ATTEMPT=", "ISSUE199_COMPILE_ATTEMPT="):
-        if item == marker + identity:
-            return marker + "{attempt}"
-    return item
+def _normalize_attempt(request, identity):
+    command = request.get("Cmd")
+    runtime = "/harness/enodia/tt/bench/issue199/runtime.py"
+    if type(command) is list and len(command) >= 2 and command[-2] == runtime:
+        if command[-1] == identity:
+            command[-1] = "{attempt}"
+        elif command[-1] == identity + "-foreign":
+            command[-1] = "{attempt}-foreign"
+    environment = request.get("Env")
+    if type(environment) is list:
+        for index, entry in enumerate(environment):
+            for marker in ("ISSUE199_ATTEMPT=", "ISSUE199_COMPILE_ATTEMPT="):
+                if entry == marker + identity:
+                    environment[index] = marker + "{attempt}"
+                    break
+    return request
 
 
 def request_differences(positive, negative, path=""):

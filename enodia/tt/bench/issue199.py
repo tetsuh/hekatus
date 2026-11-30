@@ -32,7 +32,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v9.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v10.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -218,23 +218,46 @@ def _compile_qualification(receipt):
 
 
 def compile_inventory(proof):
-    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
-    rows = proof.get("official_cases", [])
-    echo = proof.get("echo_cases", [])
-    if (type(rows) is not list or len(rows) != 24
-            or type(echo) is not list or len(echo) != 2
-            or any(type(r) is not dict or type(r.get("id")) is not str for r in rows + echo)
-            or {r["id"] for r in rows} != EXPECTED_IDS
-            or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
-            or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
-        raise ValueError("rtt_compile_inventory")
+    rows, echo = _compile_rows(proof)
     for row in rows + echo:
         _compile_case_evidence(row)
+    _validate_official_compile_rows(rows)
     for row in echo:
         _compile_echo_identity(row, int(row["id"][-1]))
+    _validate_compile_negative(proof, echo)
+    _validate_host_compile(proof)
+
+
+def _compile_rows(proof):
+    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
+
+    rows = proof.get("official_cases", [])
+    echo = proof.get("echo_cases", [])
+    valid = (type(rows) is list and len(rows) == 24
+             and type(echo) is list and len(echo) == 2
+             and all(type(row) is dict and type(row.get("id")) is str for row in rows + echo)
+             and {row["id"] for row in rows} == EXPECTED_IDS
+             and {row["id"] for row in echo} == {"echo-role-0", "echo-role-1"}
+             and all(type(row.get("exit")) is int and row["exit"] == 0 for row in rows + echo))
+    if not valid:
+        raise ValueError("rtt_compile_inventory")
+    return rows, echo
+
+
+def _validate_official_compile_rows(rows):
+    official_identity = _official_compile_identities()
+    for row in rows:
+        expected = official_identity[row["id"]]
+        if any(row.get(field) != expected[field] for field in ("kernel", "processor", "origin")):
+            raise ValueError("rtt_compile_case_identity")
+
+
+def _validate_compile_negative(proof, echo):
     negative = proof.get("single_mutation", {})
-    if (type(negative) is not dict or negative.get("id") != "echo-missing-api"
-            or type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+    valid = (type(negative) is dict and negative.get("id") == "echo-missing-api"
+             and type(negative.get("exit")) is int and negative["exit"] != 0
+             and negative.get("missing_api_control") is True)
+    if not valid:
         raise ValueError("rtt_compile_control")
     _compile_case_evidence(negative, success=False)
     _compile_echo_identity(negative, 0)
@@ -242,6 +265,9 @@ def compile_inventory(proof):
     control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
     if not formats.equal(negative.get("comparison"), control):
         raise ValueError("rtt_compile_control")
+
+
+def _validate_host_compile(proof):
     for role in ("host_configure", "host_build"):
         row = proof.get(role, {})
         if type(row) is not dict or not formats.equal(row.get("exit"), 0):
@@ -249,6 +275,15 @@ def compile_inventory(proof):
         _compile_streams(row)
         if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
             raise ValueError("rtt_host_compile_role")
+
+
+def _official_compile_identities():
+    from enodia.tt.bench import issue196_compile
+
+    manifest = formats.load(issue196_compile.MANIFEST.read_bytes())
+    issue196_compile.validate_manifest(manifest)
+    return {case["id"]: {field: case[field] for field in ("kernel", "processor", "origin")}
+            for case in manifest["cases"]}
 
 
 def _compile_echo_identity(row, role):
@@ -291,6 +326,38 @@ def _compile_case_evidence(row, *, success=True):
         raise ValueError("rtt_compile_case_evidence")
 
 
+def native_stop_reason(exit_code, stdout, stderr):
+    """Classify native failures without changing or discarding their raw streams."""
+    if type(exit_code) is int and exit_code != 0:
+        return "native_exit"
+    def text_value(stream):
+        if type(stream) is bytes:
+            return stream.decode("utf-8", "replace")
+        return stream if type(stream) is str else ""
+
+    stdout_text, stderr_text = text_value(stdout), text_value(stderr)
+    text = stdout_text + "\n" + stderr_text
+    stdout_native_text = "\n".join(
+        line for line in stdout_text.splitlines()
+        if not re.search(r"\|\s*critical\s*\|", line, re.IGNORECASE))
+    heartbeat_text = stdout_native_text + "\n" + stderr_text
+    if (re.search(r"timed out while waiting for active ethernet core\b.*?to become active again", heartbeat_text,
+                  re.IGNORECASE | re.DOTALL)
+            or re.search(r"ethernet[- ]core.{0,160}heartbeat.{0,160}timeout|heartbeat.{0,160}ethernet[- ]core.{0,160}timeout",
+                         heartbeat_text, re.IGNORECASE | re.DOTALL)):
+        return "native_ethernet_heartbeat_timeout"
+    if (re.search(r"\|\s*critical\s*\|", text, re.IGNORECASE)
+            or re.search(r"critical native diagnostic", text, re.IGNORECASE)):
+        return "teardown_critical"
+    return None
+
+
+def require_native_stop(exit_code, stdout, stderr):
+    reason = native_stop_reason(exit_code, stdout, stderr)
+    if reason is not None:
+        raise ValueError("rtt_native_stop_" + reason)
+
+
 def native_inventory(execution, identity):
     prefix = f"native-{identity}/result/"
     names = [entry["path"] for entry in execution["artifacts"] if entry["path"].startswith("native-")]
@@ -321,17 +388,35 @@ def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
     build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
     if not build:
+        unicode_key = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([^/]+)/brisc)/", tokens[0])
+        if (unicode_key and unicode_key.group(2).isdecimal() and not unicode_key.group(2).isascii()
+                and _mentions_echo_role(tokens)):
+            return None
+        if _mentions_echo_role(tokens):
+            raise ValueError("rtt_generated_echo_identity")
         return None
     directory, key = build.groups()
-    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME=")]
-    arguments = [t for t in tokens[1:] if t.startswith("ARGS=")]
+    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME")]
+    arguments = [t for t in tokens[1:] if t.startswith("ARGS")]
     if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
-            or len(definitions) != 1 or len(arguments) != 1
+            or len(definitions) != 1 or not definitions[0].startswith("FULL_KERNEL_NAME=")
+            or len(arguments) != 1 or not arguments[0].startswith("ARGS=")
             or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
             or arguments[0] not in ("ARGS=0", "ARGS=1")
             or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
+
+
+def _mentions_echo_role(tokens):
+    if tokens and "/kernels/echo/" in tokens[0]:
+        return True
+    for index, token in enumerate(tokens):
+        if token.startswith("FULL_KERNEL_NAME"):
+            nearby = [token.partition("=")[2], *tokens[index + 1:index + 3]]
+            if any("echo/" in value.replace('"', '').replace("\\", "") for value in nearby):
+                return True
+    return False
 
 
 def _verify_echo_build(directory, execution, output, present):
@@ -407,6 +492,9 @@ def judge_phase(identity):
     if (not formats.equal(execution["argv"], expected["Cmd"])
             or not formats.equal(execution["environment"], expected["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)])):
         raise ValueError("rtt_execution_binding")
+    stdout = base._captured(output, execution, base.STDOUT_FILE)
+    stderr = base._captured(output, execution, base.STDERR_FILE)
+    require_native_stop(execution["exit"], stdout, stderr)
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
@@ -417,7 +505,7 @@ def judge_phase(identity):
     execution["watcher_clean"] = base._watcher_review("B", output, execution, review)
     base._execution(execution, "B")
     base._post(before, after, identity, "B")
-    xml, stdout, stderr = base._native(output, execution)
+    xml = base._captured(output, execution, "native/gtest.xml")
     formats.xml(xml, SELECTOR)
     discovery = base._bound_discovery(inputs)
     uids = base._discovery_uids(before, discovery)
