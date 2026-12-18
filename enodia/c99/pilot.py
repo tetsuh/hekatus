@@ -105,11 +105,27 @@ def _scaled(records: list[RFEventRecord], shift: int) -> list[RFEventRecord]:
     ]
 
 
+def _destination(out: Path) -> Path:
+    """Where the record lands: beneath the current directory, whatever the argument says.
+
+    docs/measurements/ when run from the repository root, as the other
+    sweeps do it.
+    """
+    root = Path.cwd().resolve()
+    destination = out.resolve()
+    if not destination.is_relative_to(root):
+        raise SystemExit(
+            f"--out must point beneath the current directory {root}, got {destination}"
+        )
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cache-dir", type=Path, default=None)
     args = parser.parse_args()
+    destination = _destination(args.out)  # refuse a bad path before the long run, not after
 
     profile = linear_5mhz()
     config = make_bmode_config(profile)
@@ -186,9 +202,9 @@ def main() -> None:
         "seconds": round(time.time() - started, 1),
         "rows": rows,
     }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(out, indent=1) + "\n")
-    print(f"wrote {args.out}: {len(rows)} rows, {sum(not r['passed'] for r in rows)} not passed")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(out, indent=1) + "\n")
+    print(f"wrote {destination}: {len(rows)} rows, {sum(not r['passed'] for r in rows)} not passed")
 
 
 if __name__ == "__main__":

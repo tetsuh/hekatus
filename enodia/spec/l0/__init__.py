@@ -85,7 +85,7 @@ def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     ref = np.asarray(ref).astype(a.dtype)
     denom = float(np.linalg.norm(ref))
     if denom <= 0.0:
-        return 0.0 if float(np.linalg.norm(a)) == 0.0 else math.inf
+        return 0.0 if np.count_nonzero(a) == 0 else math.inf
     return float(np.linalg.norm(a - ref) / denom)
 
 

@@ -11,10 +11,14 @@ the measured limits of a single 1e-2 norm-relative tolerance, written down
 so that tightening the gate has to change them on purpose.
 """
 
+import math
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from enodia import c99
+from enodia.c99 import pilot
 from enodia.spec import l0
 from enodia.spec.records import RFEventRecord
 from enodia.spec.sequence.contribution import identity_map, mla_map, synthetic_uniform_map
@@ -159,6 +163,21 @@ def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):
             exe, profile, records, identity_map(cheap_config),
             decimation=8, tap_lines=(0,), iq_scale=64.0,
         )  # fmt: skip
+
+
+def test_relative_error_against_a_zero_reference():
+    zero = np.zeros(4, dtype=np.complex64)
+    assert l0.relative_error(zero, zero) == 0.0
+    assert math.isinf(l0.relative_error(zero + 1e-30, zero))
+
+
+def test_pilot_record_stays_beneath_the_current_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    inside = pilot._destination(Path("docs/measurements/record.json"))
+    assert inside == tmp_path.resolve() / "docs/measurements/record.json"
+    for outside in (Path("../record.json"), tmp_path.parent / "record.json"):
+        with pytest.raises(SystemExit, match="beneath the current directory"):
+            pilot._destination(outside)
 
 
 def test_the_missing_checkpoints_are_named():
