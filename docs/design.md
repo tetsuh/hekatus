@@ -2979,6 +2979,83 @@ reaches past fs'/2, and the 21 % at checkpoint 2 is that plus the four-tap
 error §5's sweep puts at 14.0 %. Every figure is pinned by
 `tests/test_golden_compare.py`; the axial-PSF consequence is in §5.
 
+### L0 run against a port: enodia-c99
+
+The gate was first run against a port on 2026-12-18. `enodia/c99` is a host
+C99 implementation of the DAS chain written from §5, §7 and §14 rather than
+from the reference's code — direct-form FIR at the decimated outputs, one
+read index and four complex coefficients per (line, channel, depth) with
+the rotation folded into the taps, a zero guard band for the boundary rule,
+fixed work throughout — and `enodia/spec/l0` is the harness: the reference's
+checkpoints, the metrics, the comparison. It is not a placement; it exists
+so that L0 is something a port has been through. Checkpoints 4 and 5 are not
+run: the reference has no R formation and no MV solver yet, so there is no
+reference quantity to compare with. Checkpoint 3 is defined by the harness
+as Σ_s weight·x over a line's slots, because `das_iq` sums channels inside
+each slot and never holds it. Checkpoints 2 and 3 are compared on three
+lines per frame: a whole frame of them is ~400 MB against a 3 MB image.
+
+Measured on the provisional `linear-5mhz` profile, three stimuli (the three
+point scatterers, a speckle patch with one cyst, white RF), D ∈ {8, 4}, four
+maps (identity, MLA 2, MLA 4, uniform compounding of 3); the record is
+`docs/measurements/2026-12-18-l0-c99-pilot.json`. Relative error against the
+float32 reference, worst case over the 24 conditions:
+
+| checkpoint | from RF (cumulative) | from the reference's IQ (stage alone) |
+|---|---|---|
+| 1 front-end output | 1.0e-5 | — |
+| 2 post-delay channel vectors | 1.1e-5 | 8.5e-8 |
+| 3 after transmit compounding | 1.1e-5 | 1.0e-7 |
+| 6 beamformer output | 1.0e-5 | 1.7e-7 |
+| 7 envelope and log compression | 0.043 dB max, 1.5e-4 dB RMS | 9.9e-5 dB max |
+
+**enodia-c99 passes.** The cumulative column is the int16 boundary: a
+float32 FIR and the reference's float64 one round a few samples in a
+million to different integers (checkpoint 1 is integer-valued, so the
+stage-alone column has no entry for it), and everything downstream carries
+that. The
+same port on white RF 48 dB down reads 1.8e-4 at checkpoint 1, so the figure
+is a function of signal level and "per stage" has to say which column it
+means.
+
+**What the gate lets through.** The port carries switches that inject one
+porting error each, so the gate itself can be measured. Relative error at
+checkpoint 2 (checkpoint 1 for the two front-end errors, the modulation
+reference and the truncation), identity map:
+
+| injected error | points / speckle, D=8 | points / speckle, D=4 | white RF, D=8 / D=4 | 1e-2 gate, checkpoints 1–6 |
+|---|---|---|---|---|
+| rotation sign flipped | 1.4 | 1.4 | 1.4 | refuses |
+| band-pass modulation referenced to tap 0 | 0.39 | 0.39 | 0.39 | refuses |
+| half-sample `rf_offset` ignored | 0.069–0.070 | 0.081–0.082 | 0.095 / 0.20 | refuses |
+| Catmull-Rom instead of the Lagrange cubic | 0.029–0.030 | **0.0091** | 0.051 / 0.054 | **stimulus-dependent** |
+| int16 by truncation, not round-half-even | 3.4e-4–3.6e-4 | 3.2e-4–3.3e-4 | 6.5e-4 / 4.4e-4 | passes |
+| delay geometry in float32 | 4.6e-5–5.8e-5 | 4.6e-5–5.9e-5 | 7.5e-5 / 8.5e-5 | passes |
+| fractional-delay table at 6 bits of μ | 5.1e-3 | 2.9e-3–3.0e-3 | 6.9e-3 / 7.2e-3 | passes |
+
+A wrong kernel at D=4 passes checkpoints 1–6 on echo-like stimuli. ADR-0007
+says no tolerance absorbs a kernel difference; at this ratio the 1e-2
+tolerance does, and white RF — which fills the decimated band — is what
+makes the difference a refusal again. The uncentered modulation is a 39 %
+error on every IQ sample and 0.02–0.08 dB at the worst pixel of the point
+and speckle images, which is this section's first sentence measured.
+
+**A bfloat16 data path** (every value of the delay, compounding and
+beamforming stages rounded to bfloat16 — not a design option, §14) reads
+3.8e-3–4.2e-3 at checkpoint 2, the floor the tolerance was derived from, and
+6.3e-3–7.7e-3 at checkpoint 6: the error grows through the channel sum. With
+the wrong kernel as well it reads 9.9e-3–1.0e-2 at D=4 on points and speckle
+and still passes checkpoints 1–6.
+At that arithmetic class the norm cannot separate rounding from a contract
+difference.
+
+**Checkpoint 7 has no figure in this section**, and the measurement says a
+maximum over pixels is not one: the bfloat16 path that passes 1–6 differs by
+1.0–3.3 dB at its worst pixel and 0.014–0.13 dB RMS. The harness's
+`DB_TOLERANCE` (0.086 dB, 1e-2 as a ratio) is a placeholder.
+
+These are recorded as open items (`docs/open-issues.md`), not decided here.
+
 ### The yardstick's own floor
 
 The RF-domain ideal-delay DAS is not an L0 party — it is the yardstick that

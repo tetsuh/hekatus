@@ -148,6 +148,8 @@ enodia/
     frontend/          front end (complex BPF + decimation)
     beamform/          delays, transmit compounding, R formation, beamformer family, envelope
     phantom/           phantom definitions (including the flow phantom)
+    l0/                L0 harness: reference checkpoints, metrics, comparison
+  c99/                 enodia-c99: host C port of the DAS chain, the first port run through L0
   tt/                  enodia-tt: Metalium kernels, Ethernet receive, ttspike (Track B)
 diaplous/
   core/                compute cores (Array-API pure functions, hardware-agnostic)
