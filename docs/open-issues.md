@@ -237,6 +237,23 @@ and `docs/measurements/2026-10-02-p150a-newton-schulz-l16-b8192-diagonal-catalog
   the preregistered pinning band and no other limiter hypothesis qualified.
   The physical mechanism remains unestablished; the original prediction and
   criteria were not changed.
+- **The L0 tolerance does not refuse what ADR-0007 says it must**
+  (design.md §15, `docs/measurements/2026-12-18-l0-c99-pilot.json`): at D=4
+  a Catmull-Rom port reads 0.0091 at checkpoint 2 on point and speckle
+  stimuli and passes 1e-2; white RF reads 0.054. Decide the L0 stimulus set
+  (echo-like frames alone do not exercise the band edge), and whether the
+  tolerance is one figure or one per arithmetic class — a float32 port sits
+  at 1e-7 stage-alone and 1e-5 from RF, a bfloat16 data path at 4e-3–8e-3
+- **"Per stage" is not yet defined as cumulative or stage-alone**, and the
+  two differ by two orders at a float32 port because of int16 rounding at
+  checkpoint 1; the cumulative figure also moves with signal level
+- **Checkpoint 7's dB difference has no figure and no pixel set**: the
+  per-pixel maximum reads 1–3 dB for a bfloat16 path that passes 1–6
+- **Checkpoints 4 and 5 have no reference quantity** until R formation and
+  an MV solver exist in `enodia/spec`; the on-device Newton-Schulz kernel was
+  accepted against its own NumPy oracle with a bfloat16-rounded R, and reads
+  2.1–2.2 % against the float inverse of the original R
+  (`docs/measurements/2026-10-10-p150a-newton-schulz-issue88-fp32-r-final-runner-retake-summary.json`)
 - **The latency budget does not close across the full range of its own
   stage estimates** (docs/budget.md): the critical path sums to ~27 ms at
   the optimistic end and ~39 ms at the pessimistic end, against a ≤ 30 ms
