@@ -1,0 +1,233 @@
+"""L0: numerical equivalence of a port with the reference, checkpoint by checkpoint.
+
+design.md §15 defines L0 as a comparison of *intermediate quantities* between
+a port and the float32 reference, at seven checkpoints. This module is the
+executable form of the five the reference can supply today:
+
+    1  front-end output (int16 complex IQ)        relative error
+    2  post-delay channel vectors                 relative error, phase error
+    3  channel vectors after transmit compounding relative error, phase error
+    6  beamformer output (complex)                relative error, phase error
+    7  after envelope and log compression         dB difference
+
+Checkpoints 4 (R) and 5 (MV weight vector) need R formation and an MV
+solver in the reference, which do not exist yet; `MISSING_CHECKPOINTS` names
+them so a report never reads as though all seven had been compared.
+
+**What a port hands in.** A `Checkpoints` value on the reference's grid.
+Checkpoints 2 and 3 are per (line, channel, depth) and a full frame of them
+is two orders of magnitude larger than the image, so both sides carry them
+for a chosen set of `tap_lines` only; 1, 6 and 7 are whole-frame.
+
+**Checkpoint 3 is defined here**, because `das_iq` never materializes it: it
+sums channels inside each slot. The compounded channel vector of line l is
+
+    c_l[i, n] = Σ_s weight[l, s] · x_{l,s}[i, n]
+
+over the map's slots in slot order, x being checkpoint 2 for the slot's
+event on the line's abscissa. The aperture weights depend on the line and
+not on the slot, so Σ_i w_i·c_l[i] is the pixel `das_iq` forms.
+
+**Tolerance.** `STAGE_TOLERANCE` is design.md §15's "within 1e-2 per stage".
+Checkpoint 7 is stated there as a dB difference with no figure;
+`DB_TOLERANCE` is the same 1e-2 expressed in dB (20·log10(1.01)) and is this
+module's reading, not a design decision. The comparison is *cumulative* when
+a port is run from RF and *stage-isolated* when it is handed the reference's
+own IQ records; the caller decides which, and `compare` does not know.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+from enodia.spec.beamform import depth_grid, log_compress
+from enodia.spec.beamform.iq_das import das_iq, delayed_channel_vectors
+from enodia.spec.frontend import demodulate_frame
+from enodia.spec.probe import ProbeProfile
+from enodia.spec.records import IQEventRecord, RFEventRecord
+from enodia.spec.sequence import TxEvent
+from enodia.spec.sequence.contribution import ContributionMap
+
+STAGE_TOLERANCE: float = 1e-2  # design.md §15: within 1e-2 per stage
+DB_TOLERANCE: float = 20.0 * math.log10(1.0 + STAGE_TOLERANCE)
+MISSING_CHECKPOINTS: tuple[str, ...] = ("4 R", "5 MV weight vector")
+
+
+@dataclass(frozen=True)
+class Checkpoints:
+    """One side of an L0 comparison, on the reference's grid."""
+
+    iq: np.ndarray  # 1: int16 (n_events, n_ch, n_iq, 2)
+    delayed: np.ndarray  # 2: complex (n_tap_lines, cap, n_ch, n_depth)
+    compounded: np.ndarray  # 3: complex (n_tap_lines, n_ch, n_depth)
+    beamformed: np.ndarray  # 6: complex (n_depth, n_lines)
+    compressed_db: np.ndarray  # 7: float dB (n_depth, n_lines)
+    tap_lines: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class CheckpointResult:
+    checkpoint: str
+    relative_error: float | None
+    phase_error_deg: float | None
+    db_max: float | None
+    db_rms: float | None
+    tolerance: float
+    passed: bool
+
+
+def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
+    """‖a − ref‖ / ‖ref‖ over the whole array, in float64."""
+    a = np.asarray(a).astype(np.complex128 if np.iscomplexobj(a) else np.float64)
+    ref = np.asarray(ref).astype(a.dtype)
+    denom = float(np.linalg.norm(ref))
+    if denom <= 0.0:
+        return 0.0 if float(np.linalg.norm(a)) == 0.0 else math.inf
+    return float(np.linalg.norm(a - ref) / denom)
+
+
+def phase_error_deg(a: np.ndarray, ref: np.ndarray) -> float:
+    """Energy-weighted RMS phase of a against ref, the metric of golden_compare."""
+    a = np.asarray(a, dtype=np.complex128)
+    ref = np.asarray(ref, dtype=np.complex128)
+    energy = np.abs(ref) ** 2
+    total = float(energy.sum())
+    if total <= 0.0:
+        return 0.0
+    ph = np.angle(a * np.conj(ref))
+    return float(np.degrees(np.sqrt(float((energy * ph**2).sum()) / total)))
+
+
+def _iq_complex(planes: np.ndarray) -> np.ndarray:
+    return planes[..., 0].astype(np.float64) + 1j * planes[..., 1].astype(np.float64)
+
+
+def reference_checkpoints(
+    profile: ProbeProfile,
+    events: list[TxEvent],
+    rf_records: list[RFEventRecord],
+    contribution: ContributionMap,
+    *,
+    decimation: int,
+    tap_lines: tuple[int, ...],
+    dtype=np.float32,
+    dynamic_range_db: float = 50.0,
+    z_min_m: float = 2e-3,
+) -> tuple[Checkpoints, list[IQEventRecord]]:
+    """The reference's checkpoints for one frame, and its IQ records.
+
+    The IQ records are returned so a port can be run stage-isolated, from
+    the reference's own checkpoint 1.
+    """
+    iq_records = demodulate_frame(rf_records, profile, decimation=decimation)
+    by_event = {rec.header.tx_event_index: rec for rec in iq_records}
+    z = depth_grid(profile, z_min_m=z_min_m)
+    indices = np.asarray(contribution.event_indices)
+    weights = np.asarray(contribution.weights)
+    cdtype = np.result_type(dtype, np.complex64)
+    delayed = np.empty((len(tap_lines), contribution.cap, profile.n_elements, z.size), cdtype)
+    compounded = np.zeros((len(tap_lines), profile.n_elements, z.size), cdtype)
+    for t, line in enumerate(tap_lines):
+        for slot in range(contribution.cap):
+            x = delayed_channel_vectors(
+                profile,
+                float(contribution.line_x_m[line]),
+                by_event[int(indices[line, slot])],
+                z,
+                decimation=decimation,
+                dtype=dtype,
+            )
+            delayed[t, slot] = x
+            compounded[t] += float(weights[line, slot]) * x
+    image, _, _ = das_iq(
+        profile,
+        events,
+        iq_records,
+        decimation=decimation,
+        contribution=contribution,
+        dtype=dtype,
+        z_min_m=z_min_m,
+    )
+    ordered = [by_event[ev.event_index] for ev in events]
+    checkpoints = Checkpoints(
+        iq=np.stack([rec.data for rec in ordered]),
+        delayed=delayed,
+        compounded=compounded,
+        beamformed=image,
+        compressed_db=log_compress(np.abs(image), dynamic_range_db=dynamic_range_db),
+        tap_lines=tuple(tap_lines),
+    )
+    return checkpoints, ordered
+
+
+def compare(
+    port: Checkpoints,
+    ref: Checkpoints,
+    *,
+    tolerance: float = STAGE_TOLERANCE,
+    db_tolerance: float = DB_TOLERANCE,
+) -> list[CheckpointResult]:
+    """Compare a port with the reference at every checkpoint both carry.
+
+    A shape disagreement is an error, not a failed comparison: the two sides
+    are not on the same grid and no figure computed from them means anything.
+    """
+    if port.tap_lines != ref.tap_lines:
+        raise ValueError(f"tap lines differ: port {port.tap_lines}, reference {ref.tap_lines}")
+    pairs = {
+        "1 front-end output": (port.iq, ref.iq),
+        "2 post-delay channel vectors": (port.delayed, ref.delayed),
+        "3 after transmit compounding": (port.compounded, ref.compounded),
+        "6 beamformer output": (port.beamformed, ref.beamformed),
+        "7 envelope and log compression": (port.compressed_db, ref.compressed_db),
+    }
+    for name, (a, b) in pairs.items():
+        if a.shape != b.shape:
+            raise ValueError(f"checkpoint {name}: port shape {a.shape}, reference {b.shape}")
+    results: list[CheckpointResult] = []
+    for name, (a, b) in pairs.items():
+        if name.startswith("7"):
+            diff = a.astype(np.float64) - b.astype(np.float64)
+            db_max = float(np.abs(diff).max())
+            db_rms = float(np.sqrt(np.mean(diff**2)))
+            results.append(
+                CheckpointResult(
+                    name, None, None, db_max, db_rms, db_tolerance, db_max <= db_tolerance
+                )
+            )
+            continue
+        if name.startswith("1"):
+            a, b = _iq_complex(a), _iq_complex(b)
+        rel = relative_error(a, b)
+        results.append(
+            CheckpointResult(
+                name, rel, phase_error_deg(a, b), None, None, tolerance, rel <= tolerance
+            )
+        )
+    return results
+
+
+def passed(results: list[CheckpointResult]) -> bool:
+    return all(r.passed for r in results)
+
+
+def as_records(results: list[CheckpointResult]) -> list[dict]:
+    return [asdict(r) for r in results]
+
+
+__all__ = [
+    "DB_TOLERANCE",
+    "MISSING_CHECKPOINTS",
+    "STAGE_TOLERANCE",
+    "CheckpointResult",
+    "Checkpoints",
+    "as_records",
+    "compare",
+    "passed",
+    "phase_error_deg",
+    "reference_checkpoints",
+    "relative_error",
+]
