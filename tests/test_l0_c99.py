@@ -127,13 +127,17 @@ def test_bf16_data_path_sits_at_the_floor_the_tolerance_was_derived_from(
     assert 2e-3 < results["2"].relative_error < 6e-3, results["2"]  # design.md §15: 4e-3
 
 
-def test_limit_point_targets_at_d4_do_not_expose_a_wrong_kernel(exe, cheap_frame, cheap_config):
-    """Measured limit: at D=4 a Catmull-Rom port passes checkpoints 1-6 on point targets."""
+def test_catmull_rom_at_d4_is_nonzero_but_inside_tolerance_on_point_targets(
+    exe, cheap_frame, cheap_config
+):
+    """The wrong Catmull-Rom kernel differs but remains inside L0 on echo-like points."""
     profile, events, records, _ = cheap_frame
-    results = _both(
-        exe, profile, events, records, identity_map(cheap_config), 4, fault="kernel_keys"
-    )
-    assert all(results[key].passed for key in ("1", "2", "3", "6")), results
+    contribution = identity_map(cheap_config)
+    lagrange = _both(exe, profile, events, records, contribution, 4, fault="none")
+    catmull_rom = _both(exe, profile, events, records, contribution, 4, fault="kernel_keys")
+    assert all(lagrange[key].passed for key in ("1", "2", "3", "6")), lagrange
+    assert 0.0 < catmull_rom["2"].relative_error < l0.STAGE_TOLERANCE, catmull_rom["2"]
+    assert all(catmull_rom[key].passed for key in ("1", "2", "3", "6")), catmull_rom
 
 
 @pytest.mark.parametrize("decimation", [8, 4])
@@ -185,6 +189,31 @@ def _synthetic_checkpoints() -> l0.Checkpoints:
 def test_compare_accepts_valid_synthetic_checkpoints():
     checkpoints = _synthetic_checkpoints()
     assert l0.passed(l0.compare(checkpoints, checkpoints))
+
+
+@pytest.mark.parametrize(
+    ("delayed_shape", "compounded_shape", "beamformed_shape", "compressed_shape", "axis"),
+    [
+        ((1, 1, 1, 2), (1, 1, 1), (2, 1), (2, 2), "checkpoint 2 and 3.*depth"),
+        ((1, 1, 2, 1), (1, 1, 1), (1, 1), (1, 1), "checkpoint 2 and 3.*channel"),
+        ((1, 1, 1, 1), (1, 1, 1), (1, 1), (1, 2), "checkpoint 6 and 7.*grids"),
+        ((1, 1, 1, 2), (1, 1, 2), (1, 1), (1, 1), "checkpoint 2 and 3.*checkpoint 6"),
+    ],
+    ids=["review-case", "channel-axis", "whole-frame-grid", "depth-grid"],
+)
+def test_compare_rejects_same_side_checkpoint_axes_on_different_grids(
+    delayed_shape, compounded_shape, beamformed_shape, compressed_shape, axis
+):
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(
+        checkpoints,
+        delayed=np.ones(delayed_shape, dtype=np.complex64),
+        compounded=np.ones(compounded_shape, dtype=np.complex64),
+        beamformed=np.ones(beamformed_shape, dtype=np.complex64),
+        compressed_db=np.ones(compressed_shape, dtype=np.float32),
+    )
+    with pytest.raises(ValueError, match=f"same-side {axis}"):
+        l0.compare(invalid, invalid)
 
 
 def test_compare_accepts_reordered_tap_lines():
@@ -339,26 +368,17 @@ def test_compare_rejects_a_zero_norm_reference():
         l0.compare(zero_port, zero_reference)
 
 
-@pytest.mark.parametrize("metric", ["relative", "phase", "db"])
+@pytest.mark.parametrize("metric", ["relative", "db"])
 def test_compare_rejects_non_finite_computed_metrics(metric):
     checkpoints = _synthetic_checkpoints()
     if metric == "relative":
         port = replace(
             checkpoints,
-            delayed=np.full((1, 1, 1, 1), 1e200 + 0j, dtype=np.complex128),
+            delayed=np.full((1, 1, 1, 1), 1e308 + 0j, dtype=np.complex128),
         )
         reference = replace(
             checkpoints,
-            delayed=np.full((1, 1, 1, 1), 1e100 + 0j, dtype=np.complex128),
-        )
-    elif metric == "phase":
-        port = replace(
-            checkpoints,
-            delayed=np.full((1, 1, 1, 1), 1e154 * np.exp(1.4j), dtype=np.complex128),
-        )
-        reference = replace(
-            checkpoints,
-            delayed=np.full((1, 1, 1, 1), 1e154 + 0j, dtype=np.complex128),
+            delayed=np.full((1, 1, 1, 1), 1e-100 + 0j, dtype=np.complex128),
         )
     else:
         port = replace(
@@ -370,10 +390,40 @@ def test_compare_rejects_non_finite_computed_metrics(metric):
             compressed_db=np.array([[-1e308]], dtype=np.float64),
         )
     with (
-        np.errstate(over="ignore", invalid="ignore"),
+        np.errstate(over="ignore", invalid="ignore", under="ignore"),
         pytest.raises(ValueError, match="non-finite metric"),
     ):
         l0.compare(port, reference)
+
+
+@pytest.mark.parametrize("reference_value", [8e153, 2.3e-162], ids=["large", "small"])
+def test_compare_keeps_relative_error_nonzero_at_extreme_finite_scales(reference_value):
+    checkpoints = _synthetic_checkpoints()
+    reference_delayed = np.full((1, 1, 3, 1), reference_value + 0j, dtype=np.complex128)
+    port_delayed = 1.25 * reference_delayed
+    reference = replace(
+        checkpoints,
+        delayed=reference_delayed,
+        compounded=np.ones((1, 3, 1), dtype=np.complex64),
+    )
+    port = replace(reference, delayed=port_delayed)
+
+    result = {r.checkpoint[0]: r for r in l0.compare(port, reference)}["2"]
+    assert not result.passed
+    assert result.relative_error == pytest.approx(0.25)
+
+
+@pytest.mark.parametrize("reference_value", [8e153, 2.3e-162], ids=["large", "small"])
+def test_phase_error_preserves_radian_difference_at_extreme_finite_scales(reference_value):
+    reference = np.full(2, reference_value + 0j, dtype=np.complex128)
+    port = reference * np.exp(1.4j)
+    assert l0.phase_error_deg(port, reference) == pytest.approx(np.degrees(1.4))
+
+
+def test_phase_error_keeps_zero_port_samples_at_zero_product_phase():
+    reference = np.array([1j], dtype=np.complex128)
+    port = np.zeros_like(reference)
+    assert l0.phase_error_deg(port, reference) == 0.0
 
 
 def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):

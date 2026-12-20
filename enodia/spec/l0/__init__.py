@@ -79,6 +79,12 @@ class CheckpointResult:
     passed: bool
 
 
+def _max_component_abs(values: np.ndarray) -> float:
+    if np.iscomplexobj(values):
+        return max(float(np.max(np.abs(values.real))), float(np.max(np.abs(values.imag))))
+    return float(np.max(np.abs(values)))
+
+
 def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     """‖a − ref‖ / ‖ref‖ over the whole array, in float64."""
     a = np.asarray(a)
@@ -93,21 +99,41 @@ def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
         raise ValueError("relative error requires finite values on both sides")
     a = a.astype(np.complex128 if np.iscomplexobj(a) else np.float64)
     ref = ref.astype(a.dtype)
-    denom = float(np.linalg.norm(ref))
-    if denom <= 0.0:  # a norm is never negative; this is the zero test without a float equality
+    ref_scale = _max_component_abs(ref)
+    if ref_scale == 0.0:
         raise ValueError("relative error is undefined for a reference with zero norm")
-    return float(np.linalg.norm(a - ref) / denom)
+    scale = max(_max_component_abs(a), ref_scale)
+    with np.errstate(under="ignore"):
+        scaled_a = a / scale
+        scaled_ref = ref / scale
+        denom = float(np.linalg.norm(scaled_ref))
+        if denom == 0.0:
+            raise ValueError("relative error produced a non-finite metric")
+        numerator = float(np.linalg.norm(scaled_a - scaled_ref))
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        result = float(numerator / denom)
+    if not math.isfinite(result):
+        raise ValueError("relative error produced a non-finite metric")
+    return result
 
 
 def phase_error_deg(a: np.ndarray, ref: np.ndarray) -> float:
     """Energy-weighted RMS phase of a against ref, the metric of golden_compare."""
     a = np.asarray(a, dtype=np.complex128)
     ref = np.asarray(ref, dtype=np.complex128)
-    energy = np.abs(ref) ** 2
-    total = float(energy.sum())
-    if total <= 0.0:
+    if ref.size == 0:
         return 0.0
-    ph = np.angle(a * np.conj(ref))
+    ref_scale = _max_component_abs(ref)
+    if ref_scale == 0.0:
+        return 0.0
+    with np.errstate(under="ignore"):
+        scaled_ref = ref / ref_scale
+        energy = np.abs(scaled_ref) ** 2
+    total = float(energy.sum())
+    port_phase = np.angle(a)
+    ref_phase = np.angle(ref)
+    ph = np.remainder(port_phase - ref_phase + math.pi, 2.0 * math.pi) - math.pi
+    ph = np.where(a == 0.0, 0.0, ph)
     return float(np.degrees(np.sqrt(float((energy * ph**2).sum()) / total)))
 
 
@@ -189,9 +215,36 @@ def _checkpoint_pairs(
     }
     for name, (a, b) in pairs.items():
         _validate_checkpoint_pair(name, a, b)
+    _validate_same_side_checkpoint_axes("port", port)
+    _validate_same_side_checkpoint_axes("reference", ref)
     _validate_tap_lines(port)
     _validate_tap_lines(ref)
     return pairs
+
+
+def _validate_same_side_checkpoint_axes(side: str, checkpoints: Checkpoints) -> None:
+    delayed_channels, delayed_depth = checkpoints.delayed.shape[2:4]
+    compounded_channels, compounded_depth = checkpoints.compounded.shape[1:3]
+    if delayed_channels != compounded_channels:
+        raise ValueError(
+            f"{side} same-side checkpoint 2 and 3 channel axes differ: "
+            f"{delayed_channels} and {compounded_channels}"
+        )
+    if delayed_depth != compounded_depth:
+        raise ValueError(
+            f"{side} same-side checkpoint 2 and 3 depth axes differ: "
+            f"{delayed_depth} and {compounded_depth}"
+        )
+    if checkpoints.beamformed.shape != checkpoints.compressed_db.shape:
+        raise ValueError(
+            f"{side} same-side checkpoint 6 and 7 whole-frame grids differ: "
+            f"{checkpoints.beamformed.shape} and {checkpoints.compressed_db.shape}"
+        )
+    if delayed_depth != checkpoints.beamformed.shape[0]:
+        raise ValueError(
+            f"{side} same-side checkpoint 2 and 3 depth axes must match "
+            f"checkpoint 6 depth: {delayed_depth} and {checkpoints.beamformed.shape[0]}"
+        )
 
 
 def _validate_checkpoint_pair(name: str, a: np.ndarray, b: np.ndarray) -> None:

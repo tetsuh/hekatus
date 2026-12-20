@@ -247,12 +247,13 @@ and `docs/measurements/2026-10-02-p150a-newton-schulz-l16-b8192-diagonal-catalog
 - **The recorded 1e-2 L0 gate passes three wrong-port misses at checkpoints
   1–6** (`design.md` §15, `docs/measurements/2026-12-18-l0-c99-pilot.json`):
   int16 truncation reads 3.4e-4–3.6e-4 at D=8 and 3.2e-4–3.3e-4 at D=4
-  on points/speckle, 6.5e-4 / 4.4e-4 on white RF; float32 delay geometry
-  reads 4.6e-5–5.8e-5 / 4.6e-5–5.9e-5 on points/speckle and 7.5e-5 /
-  8.5e-5 on white RF; a 6-bit fractional-delay table reads 5.1e-3 at D=8,
-  2.9e-3–3.0e-3 at D=4, and 6.9e-3 / 7.2e-3 on white RF. These are all
-  checkpoint-2 readings; each miss passes checkpoints 1–6 at 1e-2. Checkpoint
-  7 is separate and provisional (`DB_TOLERANCE = 0.08642747565285157 dB`):
+  on points/speckle, 6.5e-4 / 4.4e-4 on white RF at checkpoint 1; float32
+  delay geometry reads 4.6e-5–5.8e-5 / 4.6e-5–5.9e-5 on points/speckle and
+  7.5e-5 / 8.5e-5 on white RF; a 6-bit fractional-delay table reads 5.1e-3
+  at D=8, 2.9e-3–3.0e-3 at D=4, and 6.9e-3 / 7.2e-3 on white RF. Geometry
+  and table readings are checkpoint 2; each miss passes checkpoints 1–6 at
+  1e-2. Checkpoint 7 is separate and provisional
+  (`DB_TOLERANCE = 0.08642747565285157 dB`):
   truncation fails at 0.09365–0.301742 dB max difference, the 6-bit table
   fails at 0.488388–5.794651 dB, and float32 geometry passes at
   0.006210–0.048126 dB. Do not conflate checkpoint-7 status with the
