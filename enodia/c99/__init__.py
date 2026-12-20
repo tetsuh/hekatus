@@ -112,6 +112,21 @@ def build(out_dir: Path, *, cc: str | None = None) -> Path:
     return exe
 
 
+def _validated_record_metadata(
+    records: list[RFEventRecord] | list[IQEventRecord], decimation: int
+) -> tuple[bool, float]:
+    for k, rec in enumerate(records):
+        if rec.header.tx_event_index != k:
+            raise ValueError(f"record {k} belongs to event {rec.header.tx_event_index}")
+    from_iq = isinstance(records[0], IQEventRecord)
+    if from_iq and any(rec.decimation != decimation for rec in records):
+        raise ValueError("IQ records are not at the requested decimation ratio")
+    rf_offset = records[0].rf_offset if from_iq else 0.0
+    if from_iq and any(rec.rf_offset != rf_offset for rec in records):
+        raise ValueError("IQ records have differing rf_offset values")
+    return from_iq, rf_offset
+
+
 def run(
     exe: Path,
     profile: ProbeProfile,
@@ -143,19 +158,11 @@ def run(
         raise ValueError(f"precision must be one of {PRECISIONS}, got {precision!r}")
     if fault not in FAULTS:
         raise ValueError(f"fault must be one of {FAULTS}, got {fault!r}")
-    for k, rec in enumerate(records):
-        if rec.header.tx_event_index != k:
-            raise ValueError(f"record {k} belongs to event {rec.header.tx_event_index}")
-    from_iq = isinstance(records[0], IQEventRecord)
+    from_iq, rf_offset = _validated_record_metadata(records, decimation)
     data = np.ascontiguousarray(np.stack([rec.data for rec in records]), dtype="<i2")
     n_events, n_ch = data.shape[:2]
     n_rf = 0 if from_iq else data.shape[2]
     n_iq_in = data.shape[2] if from_iq else 0
-    if from_iq and any(rec.decimation != decimation for rec in records):
-        raise ValueError("IQ records are not at the requested decimation ratio")
-    rf_offset = records[0].rf_offset if from_iq else 0.0
-    if from_iq and any(rec.rf_offset != rf_offset for rec in records):
-        raise ValueError("IQ records have differing rf_offset values")
     indices = np.ascontiguousarray(contribution.event_indices, dtype="<i4")
     weights = np.ascontiguousarray(contribution.weights, dtype="<f8")
     header_i = [
