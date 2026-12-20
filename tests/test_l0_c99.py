@@ -11,7 +11,7 @@ the measured limits of a single 1e-2 norm-relative tolerance, written down
 so that tightening the gate has to change them on purpose.
 """
 
-import math
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -156,6 +156,104 @@ def test_compare_refuses_checkpoints_on_different_grids(exe, cheap_frame, cheap_
         l0.compare(other, ref)
 
 
+def _synthetic_checkpoints() -> l0.Checkpoints:
+    return l0.Checkpoints(
+        iq=np.ones((1, 1, 1, 2), dtype=np.int16),
+        delayed=np.full((1, 1, 1, 1), 1 + 2j, dtype=np.complex64),
+        compounded=np.full((1, 1, 1), 1 + 2j, dtype=np.complex64),
+        beamformed=np.full((1, 1), 1 + 2j, dtype=np.complex64),
+        compressed_db=np.ones((1, 1), dtype=np.float32),
+        tap_lines=(0,),
+    )
+
+
+def test_compare_accepts_valid_synthetic_checkpoints():
+    checkpoints = _synthetic_checkpoints()
+    assert l0.passed(l0.compare(checkpoints, checkpoints))
+
+
+def test_compare_rejects_a_real_port_for_complex_checkpoint():
+    """A real port discards the reference's imaginary component."""
+    checkpoints = _synthetic_checkpoints()
+    real_port = replace(checkpoints, delayed=checkpoints.delayed.real)
+    with pytest.raises(ValueError, match="complex"):
+        l0.compare(real_port, checkpoints)
+
+
+def test_compare_rejects_a_real_reference_for_complex_checkpoint():
+    """A complex checkpoint cannot be established from a real reference."""
+    checkpoints = _synthetic_checkpoints()
+    real_reference = replace(checkpoints, delayed=checkpoints.delayed.real)
+    with pytest.raises(ValueError, match="complex"):
+        l0.compare(checkpoints, real_reference)
+
+
+def test_compare_rejects_wrong_checkpoint_1_dtype_kind():
+    """Checkpoint 1's contract is int16 complex planes, not float planes."""
+    checkpoints = _synthetic_checkpoints()
+    float_port = replace(checkpoints, iq=checkpoints.iq.astype(np.float32))
+    with pytest.raises(ValueError, match="checkpoint 1.*dtype"):
+        l0.compare(float_port, checkpoints)
+
+
+def test_compare_rejects_wrong_checkpoint_7_dtype_kind():
+    """Checkpoint 7 is a real dB quantity, not a complex quantity."""
+    checkpoints = _synthetic_checkpoints()
+    complex_port = replace(
+        checkpoints, compressed_db=checkpoints.compressed_db.astype(np.complex64)
+    )
+    with pytest.raises(ValueError, match="checkpoint 7.*dtype"):
+        l0.compare(complex_port, checkpoints)
+
+
+def test_compare_rejects_empty_tap_selection():
+    """Empty tap comparisons contain no checkpoint 2 or 3 evidence."""
+    checkpoints = _synthetic_checkpoints()
+    empty_taps = replace(checkpoints, tap_lines=())
+    with pytest.raises(ValueError, match="tap lines.*empty"):
+        l0.compare(empty_taps, empty_taps)
+
+
+def test_compare_rejects_zero_element_checkpoint():
+    """An empty array can produce a vacuous zero error."""
+    checkpoints = _synthetic_checkpoints()
+    empty = checkpoints.beamformed[:0]
+    empty_checkpoints = replace(checkpoints, beamformed=empty)
+    with pytest.raises(ValueError, match="zero elements"):
+        l0.compare(empty_checkpoints, empty_checkpoints)
+
+
+@pytest.mark.parametrize("invalid", [np.nan, np.inf, -np.inf])
+def test_compare_rejects_non_finite_checkpoint_value(invalid):
+    """NaN and infinities do not define a numerical comparison."""
+    checkpoints = _synthetic_checkpoints()
+    delayed = checkpoints.delayed.copy()
+    delayed[0, 0, 0, 0] = invalid
+    invalid_port = replace(checkpoints, delayed=delayed)
+    with pytest.raises(ValueError, match="finite"):
+        l0.compare(invalid_port, checkpoints)
+
+
+def test_compare_rejects_matching_non_finite_checkpoint_values():
+    """Matching invalid values remain invalid evidence."""
+    checkpoints = _synthetic_checkpoints()
+    delayed = checkpoints.delayed.copy()
+    delayed[0, 0, 0, 0] = np.nan
+    invalid = replace(checkpoints, delayed=delayed)
+    with pytest.raises(ValueError, match="finite"):
+        l0.compare(invalid, invalid)
+
+
+def test_compare_rejects_a_zero_norm_reference():
+    """Relative error has no denominator when the reference norm is zero."""
+    checkpoints = _synthetic_checkpoints()
+    zero = np.zeros_like(checkpoints.delayed)
+    zero_reference = replace(checkpoints, delayed=zero)
+    zero_port = replace(checkpoints, delayed=zero)
+    with pytest.raises(ValueError, match="zero norm"):
+        l0.compare(zero_port, zero_reference)
+
+
 def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):
     profile, _, records, _ = cheap_frame
     with pytest.raises(c99.PortError, match="int16"):
@@ -165,10 +263,21 @@ def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):
         )  # fmt: skip
 
 
-def test_relative_error_against_a_zero_reference():
+def test_relative_error_rejects_a_zero_reference():
     zero = np.zeros(4, dtype=np.complex64)
-    assert l0.relative_error(zero, zero) == 0.0
-    assert math.isinf(l0.relative_error(zero + 1e-30, zero))
+    with pytest.raises(ValueError, match="zero norm"):
+        l0.relative_error(zero, zero)
+    with pytest.raises(ValueError, match="zero norm"):
+        l0.relative_error(zero + 1e-30, zero)
+
+
+def test_relative_error_rejects_real_complex_dtype_mismatch():
+    real = np.ones(1, dtype=np.float32)
+    complex_values = np.ones(1, dtype=np.complex64)
+    with pytest.raises(ValueError, match="complex"):
+        l0.relative_error(real, complex_values)
+    with pytest.raises(ValueError, match="complex"):
+        l0.relative_error(complex_values, real)
 
 
 def test_pilot_record_stays_beneath_the_current_directory(tmp_path, monkeypatch):

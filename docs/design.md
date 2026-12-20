@@ -2994,6 +2994,8 @@ reference quantity to compare with. Checkpoint 3 is defined by the harness
 as Σ_s weight·x over a line's slots, because `das_iq` sums channels inside
 each slot and never holds it. Checkpoints 2 and 3 are compared on three
 lines per frame: a whole frame of them is ~400 MB against a 3 MB image.
+The harness and first-port scope are recorded in
+[ADR-0025](adr/0025-l0-harness-and-c99-port.md).
 
 Measured on the provisional `linear-5mhz` profile, three stimuli (the three
 point scatterers, a speckle patch with one cyst, white RF), D ∈ {8, 4}, four

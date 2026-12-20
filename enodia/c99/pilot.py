@@ -21,6 +21,7 @@ import json
 import subprocess
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +31,7 @@ from enodia.demo import DEFAULT_SCATTERERS
 from enodia.spec import l0
 from enodia.spec.phantom import anechoic_cysts
 from enodia.spec.probe import ProbeProfile, linear_5mhz
-from enodia.spec.records import RFEventRecord
+from enodia.spec.records import IQEventRecord, RFEventRecord
 from enodia.spec.sequence import TransmitConfig, make_bmode_config
 from enodia.spec.sequence.contribution import (
     ContributionMap,
@@ -120,6 +121,185 @@ def _destination(out: Path) -> Path:
     return destination
 
 
+@dataclass
+class _PilotContext:
+    exe: Path
+    profile: ProbeProfile
+    events: list
+    rows: list[dict]
+
+
+@dataclass(frozen=True)
+class _IdentityCase:
+    records: list[RFEventRecord]
+    contribution: ContributionMap
+    decimation: int
+    taps: tuple[int, ...]
+    reference: l0.Checkpoints
+    iq: list[IQEventRecord]
+    tags: dict
+
+
+def _reference(
+    context: _PilotContext,
+    records: list[RFEventRecord],
+    contribution: ContributionMap,
+    decimation: int,
+    tap_x: tuple[float, ...],
+) -> tuple[tuple[int, ...], l0.Checkpoints, list]:
+    taps = _tap_lines(contribution, tap_x)
+    reference, iq = l0.reference_checkpoints(
+        context.profile,
+        context.events,
+        records,
+        contribution,
+        decimation=decimation,
+        tap_lines=taps,
+    )
+    return taps, reference, iq
+
+
+def _port(
+    context: _PilotContext,
+    records: list[RFEventRecord] | list[IQEventRecord],
+    contribution: ContributionMap,
+    decimation: int,
+    taps: tuple[int, ...],
+    **options,
+) -> l0.Checkpoints:
+    return c99.run(
+        context.exe,
+        context.profile,
+        records,
+        contribution,
+        decimation=decimation,
+        tap_lines=taps,
+        **options,
+    )
+
+
+def _record(
+    context: _PilotContext, section: str, reference: l0.Checkpoints, port: l0.Checkpoints, **tags
+) -> None:
+    results = l0.compare(port, reference)
+    context.rows.append({"section": section, **tags, "passed": l0.passed(results),
+                         "checkpoints": l0.as_records(results)})  # fmt: skip
+    worst = max((result.relative_error or 0.0) for result in results)
+    print(f"{section:9s} {tags} pass={l0.passed(results)} worst_rel={worst:.3g}", flush=True)
+
+
+def _record_identity_sweeps(context: _PilotContext, case: _IdentityCase) -> None:
+    for fault in c99.FAULTS[1:]:
+        _record(
+            context,
+            "faults",
+            case.reference,
+            _port(
+                context, case.records, case.contribution, case.decimation, case.taps, fault=fault
+            ),
+            fault=fault,
+            **case.tags,
+        )
+    for fault in ("none", "kernel_keys"):
+        for mode, source in (("from_rf", case.records), ("from_iq", case.iq)):
+            _record(
+                context,
+                "bf16",
+                case.reference,
+                _port(
+                    context,
+                    source,
+                    case.contribution,
+                    case.decimation,
+                    case.taps,
+                    precision="bf16",
+                    fault=fault,
+                ),
+                fault=fault,
+                mode=mode,
+                **case.tags,
+            )
+    for bits in (4, 6, 8, 10, 12):
+        _record(
+            context,
+            "mu_bits",
+            case.reference,
+            _port(context, case.iq, case.contribution, case.decimation, case.taps, mu_bits=bits),
+            mu_bits=bits,
+            **case.tags,
+        )
+
+
+def _record_case(
+    context: _PilotContext,
+    records: list[RFEventRecord],
+    stimulus: str,
+    map_name: str,
+    contribution: ContributionMap,
+    decimation: int,
+    tap_x: tuple[float, ...],
+) -> None:
+    taps, reference, iq = _reference(context, records, contribution, decimation, tap_x)
+    tags = {"stimulus": stimulus, "decimation": decimation, "map": map_name}
+    _record(
+        context,
+        "baseline",
+        reference,
+        _port(context, records, contribution, decimation, taps),
+        **tags,
+    )
+    _record(
+        context, "isolated", reference, _port(context, iq, contribution, decimation, taps), **tags
+    )
+    if map_name == "identity":
+        _record_identity_sweeps(
+            context, _IdentityCase(records, contribution, decimation, taps, reference, iq, tags)
+        )
+
+
+def _run_frame_cases(
+    context: _PilotContext,
+    frames: dict[str, list[RFEventRecord]],
+    maps: dict[str, ContributionMap],
+) -> None:
+    for stimulus, records in frames.items():
+        for decimation in DECIMATIONS:
+            for map_name, contribution in maps.items():
+                _record_case(
+                    context,
+                    records,
+                    stimulus,
+                    map_name,
+                    contribution,
+                    decimation,
+                    TAP_X_M[stimulus],
+                )
+        _run_level_cases(context, stimulus, records, maps["identity"])
+
+
+def _run_level_cases(
+    context: _PilotContext,
+    stimulus: str,
+    records: list[RFEventRecord],
+    contribution: ContributionMap,
+) -> None:
+    tap_x = TAP_X_M[stimulus]
+    for shift in (4, 8):
+        weak = _scaled(records, shift)
+        taps, reference, _ = _reference(context, weak, contribution, 8, tap_x)
+        weak_port = _port(context, weak, contribution, 8, taps)
+        _record(
+            context,
+            "level",
+            reference,
+            weak_port,
+            stimulus=stimulus,
+            decimation=8,
+            map="identity",
+            level_shift_bits=shift,
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -136,55 +316,8 @@ def main() -> None:
     started = time.time()
 
     with tempfile.TemporaryDirectory(prefix="enodia-c99-build-") as tmp:
-        exe = c99.build(Path(tmp))
-
-        def reference(rf, map_name, decimation, tap_x):
-            contribution = maps[map_name]
-            taps = _tap_lines(contribution, tap_x)
-            ref, iq = l0.reference_checkpoints(
-                profile, events, rf, contribution, decimation=decimation, tap_lines=taps
-            )
-            return contribution, taps, ref, iq
-
-        def record(section, ref, port, **tags):
-            results = l0.compare(port, ref)
-            rows.append({"section": section, **tags, "passed": l0.passed(results),
-                         "checkpoints": l0.as_records(results)})  # fmt: skip
-            worst = max((r.relative_error or 0.0) for r in results)
-            print(
-                f"{section:9s} {tags} pass={l0.passed(results)} worst_rel={worst:.3g}", flush=True
-            )
-
-        for stimulus, rf in frames.items():
-            tap_x = TAP_X_M[stimulus]
-            for decimation in DECIMATIONS:
-                for map_name in maps:
-                    contribution, taps, ref, iq = reference(rf, map_name, decimation, tap_x)
-                    tags = {"stimulus": stimulus, "decimation": decimation, "map": map_name}
-
-                    def port(records=rf, contribution=contribution, taps=taps, d=decimation, **kw):
-                        return c99.run(
-                            exe, profile, records, contribution, decimation=d, tap_lines=taps, **kw
-                        )
-
-                    record("baseline", ref, port(), **tags)
-                    record("isolated", ref, port(records=iq), **tags)
-                    if map_name != "identity":
-                        continue
-                    for fault in c99.FAULTS[1:]:
-                        record("faults", ref, port(fault=fault), fault=fault, **tags)
-                    for fault in ("none", "kernel_keys"):
-                        for mode, records in (("from_rf", rf), ("from_iq", iq)):
-                            record("bf16", ref, port(records=records, precision="bf16", fault=fault),
-                                   fault=fault, mode=mode, **tags)  # fmt: skip
-                    for bits in (4, 6, 8, 10, 12):
-                        record("mu_bits", ref, port(records=iq, mu_bits=bits), mu_bits=bits, **tags)
-            for shift in (4, 8):
-                weak = _scaled(rf, shift)
-                contribution, taps, ref, _ = reference(weak, "identity", 8, tap_x)
-                weak_port = c99.run(exe, profile, weak, contribution, decimation=8, tap_lines=taps)
-                record("level", ref, weak_port, stimulus=stimulus, decimation=8, map="identity",
-                       level_shift_bits=shift)  # fmt: skip
+        context = _PilotContext(c99.build(Path(tmp)), profile, events, rows)
+        _run_frame_cases(context, frames, maps)
 
     compiler = subprocess.run(["cc", "--version"], capture_output=True, text=True, check=False)
     out = {

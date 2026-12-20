@@ -42,7 +42,9 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 import numpy as np
 
@@ -70,6 +72,29 @@ class PortError(RuntimeError):
     """The port could not be built, or refused the frame."""
 
 
+@dataclass(frozen=True)
+class _RunOptions:
+    precision: str = "f32"
+    fault: str = "none"
+    mu_bits: int = 0
+    dynamic_range_db: float = 50.0
+    z_min_m: float = 2e-3
+    n_taps: int = N_TAPS
+    cutoff_frac: float = CUTOFF_FRAC
+    iq_scale: float = IQ_SCALE
+
+
+class _RunKeywords(TypedDict, total=False):
+    precision: str
+    fault: str
+    mu_bits: int
+    dynamic_range_db: float
+    z_min_m: float
+    n_taps: int
+    cutoff_frac: float
+    iq_scale: float
+
+
 def build(out_dir: Path, *, cc: str | None = None) -> Path:
     """Compile the port into ``out_dir`` and return the executable."""
     compiler = cc or shutil.which("cc")
@@ -95,20 +120,25 @@ def run(
     *,
     decimation: int,
     tap_lines: tuple[int, ...],
-    precision: str = "f32",
-    fault: str = "none",
-    mu_bits: int = 0,
-    dynamic_range_db: float = 50.0,
-    z_min_m: float = 2e-3,
-    n_taps: int = N_TAPS,
-    cutoff_frac: float = CUTOFF_FRAC,
-    iq_scale: float = IQ_SCALE,
+    **options: Unpack[_RunKeywords],
 ) -> Checkpoints:
     """Run one frame through the port; RF records in, or IQ records for a stage-isolated run.
 
     ``records[k]`` must be event k's record: the map's event indices index
     this list.
     """
+    unknown = next((key for key in options if key not in _RunKeywords.__annotations__), None)
+    if unknown is not None:
+        raise TypeError(f"run() got an unexpected keyword argument {unknown!r}")
+    settings = _RunOptions(**options)
+    precision = settings.precision
+    fault = settings.fault
+    mu_bits = settings.mu_bits
+    dynamic_range_db = settings.dynamic_range_db
+    z_min_m = settings.z_min_m
+    n_taps = settings.n_taps
+    cutoff_frac = settings.cutoff_frac
+    iq_scale = settings.iq_scale
     if precision not in PRECISIONS:
         raise ValueError(f"precision must be one of {PRECISIONS}, got {precision!r}")
     if fault not in FAULTS:

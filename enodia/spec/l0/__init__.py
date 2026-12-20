@@ -81,11 +81,21 @@ class CheckpointResult:
 
 def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     """‖a − ref‖ / ‖ref‖ over the whole array, in float64."""
-    a = np.asarray(a).astype(np.complex128 if np.iscomplexobj(a) else np.float64)
-    ref = np.asarray(ref).astype(a.dtype)
+    a = np.asarray(a)
+    ref = np.asarray(ref)
+    if a.shape != ref.shape:
+        raise ValueError(f"relative-error shapes differ: {a.shape} and {ref.shape}")
+    if np.iscomplexobj(a) != np.iscomplexobj(ref):
+        raise ValueError("relative error requires both arrays to be real or both to be complex")
+    if a.size == 0:
+        raise ValueError("relative error is undefined for arrays with zero elements")
+    if not np.isfinite(a).all() or not np.isfinite(ref).all():
+        raise ValueError("relative error requires finite values on both sides")
+    a = a.astype(np.complex128 if np.iscomplexobj(a) else np.float64)
+    ref = ref.astype(a.dtype)
     denom = float(np.linalg.norm(ref))
-    if denom <= 0.0:
-        return 0.0 if np.count_nonzero(a) == 0 else math.inf
+    if denom == 0.0:
+        raise ValueError("relative error is undefined for a reference with zero norm")
     return float(np.linalg.norm(a - ref) / denom)
 
 
@@ -175,6 +185,8 @@ def compare(
     A shape disagreement is an error, not a failed comparison: the two sides
     are not on the same grid and no figure computed from them means anything.
     """
+    if not port.tap_lines or not ref.tap_lines:
+        raise ValueError("tap lines must not be empty")
     if port.tap_lines != ref.tap_lines:
         raise ValueError(f"tap lines differ: port {port.tap_lines}, reference {ref.tap_lines}")
     pairs = {
@@ -187,6 +199,23 @@ def compare(
     for name, (a, b) in pairs.items():
         if a.shape != b.shape:
             raise ValueError(f"checkpoint {name}: port shape {a.shape}, reference {b.shape}")
+        if a.size == 0:
+            raise ValueError(f"checkpoint {name}: arrays must not have zero elements")
+        if name.startswith("1") and (
+            a.dtype.kind != "i"
+            or a.dtype.itemsize != 2
+            or b.dtype.kind != "i"
+            or b.dtype.itemsize != 2
+        ):
+            raise ValueError(
+                f"checkpoint 1 front-end output dtype must be int16, got {a.dtype} and {b.dtype}"
+            )
+        if name.startswith(("2", "3", "6")) and (a.dtype.kind != "c" or b.dtype.kind != "c"):
+            raise ValueError(f"checkpoint {name} arrays must have complex dtype")
+        if name.startswith("7") and (a.dtype.kind not in "iuf" or b.dtype.kind not in "iuf"):
+            raise ValueError("checkpoint 7 envelope and log compression dtype must be real")
+        if not np.isfinite(a).all() or not np.isfinite(b).all():
+            raise ValueError(f"checkpoint {name} values must be finite on both sides")
     results: list[CheckpointResult] = []
     for name, (a, b) in pairs.items():
         if name.startswith("7"):
