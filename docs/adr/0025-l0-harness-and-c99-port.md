@@ -57,8 +57,10 @@ produce a failed numerical result: it makes the comparison invalid.
 
 Checkpoints 4 and 5 remain unimplemented in this harness until the reference
 provides R formation and an MV solver. In addition to tap-selection and shape
-mismatches, real/complex mismatches, zero-element arrays, non-finite values,
-and a zero reference norm make comparison invalid. This record does not
+mismatches, invalid grid/shape inputs (wrong checkpoint ranks or checkpoint-1
+I/Q axis; non-integer, duplicate, out-of-range, or count-mismatched tap lines),
+real/complex mismatches, zero-element arrays, non-finite values or derived
+metrics, and a zero reference norm make comparison invalid. This record does not
 select tolerance classes, the checkpoint 7 metric, the stimulus set,
 or whether per-stage tolerance applies to cumulative RF-through error or
 stage-alone error; all four remain undecided. The current harness settings and

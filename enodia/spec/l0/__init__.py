@@ -189,10 +189,19 @@ def _checkpoint_pairs(
     }
     for name, (a, b) in pairs.items():
         _validate_checkpoint_pair(name, a, b)
+    _validate_tap_lines(port)
+    _validate_tap_lines(ref)
     return pairs
 
 
 def _validate_checkpoint_pair(name: str, a: np.ndarray, b: np.ndarray) -> None:
+    expected_rank = {"1": 4, "2": 4, "3": 3, "6": 2, "7": 2}[name[0]]
+    if a.ndim != expected_rank or b.ndim != expected_rank:
+        raise ValueError(
+            f"checkpoint {name} rank must be {expected_rank}, got {a.ndim} and {b.ndim}"
+        )
+    if name.startswith("1") and (a.shape[-1] != 2 or b.shape[-1] != 2):
+        raise ValueError(f"checkpoint {name} final axis must contain exactly two I/Q planes")
     if a.shape != b.shape:
         raise ValueError(f"checkpoint {name}: port shape {a.shape}, reference shape {b.shape}")
     if a.size == 0:
@@ -200,6 +209,28 @@ def _validate_checkpoint_pair(name: str, a: np.ndarray, b: np.ndarray) -> None:
     _validate_checkpoint_dtype(name, a, b)
     if not np.isfinite(a).all() or not np.isfinite(b).all():
         raise ValueError(f"checkpoint {name} values must be finite on both sides")
+
+
+def _validate_tap_lines(checkpoints: Checkpoints) -> None:
+    taps = checkpoints.tap_lines
+    if any(
+        isinstance(line, (bool, np.bool_)) or not isinstance(line, (int, np.integer))
+        for line in taps
+    ):
+        raise ValueError("tap lines must contain only integers")
+    if len(set(taps)) != len(taps):
+        raise ValueError("tap lines must be unique")
+    n_lines = checkpoints.beamformed.shape[1]
+    if any(line < 0 or line >= n_lines for line in taps):
+        raise ValueError(f"tap lines must be in range [0, {n_lines})")
+    for name, values in (
+        ("checkpoint 2", checkpoints.delayed),
+        ("checkpoint 3", checkpoints.compounded),
+    ):
+        if len(taps) != values.shape[0]:
+            raise ValueError(
+                f"tap line count {len(taps)} does not match {name} leading axis {values.shape[0]}"
+            )
 
 
 def _validate_checkpoint_dtype(name: str, a: np.ndarray, b: np.ndarray) -> None:
@@ -224,18 +255,23 @@ def _compare_checkpoint_pair(
     db_tolerance: float,
 ) -> CheckpointResult:
     if name.startswith("7"):
-        diff = a.astype(np.float64) - b.astype(np.float64)
-        db_max = float(np.abs(diff).max())
-        db_rms = float(np.sqrt(np.mean(diff**2)))
+        with np.errstate(over="ignore", invalid="ignore"):
+            diff = a.astype(np.float64) - b.astype(np.float64)
+            db_max = float(np.abs(diff).max())
+            db_rms = float(np.sqrt(np.mean(diff**2)))
+        if not math.isfinite(db_max) or not math.isfinite(db_rms):
+            raise ValueError(f"checkpoint {name} produced a non-finite metric")
         return CheckpointResult(
             name, None, None, db_max, db_rms, db_tolerance, db_max <= db_tolerance
         )
     if name.startswith("1"):
         a, b = _iq_complex(a), _iq_complex(b)
-    rel = relative_error(a, b)
-    return CheckpointResult(
-        name, rel, phase_error_deg(a, b), None, None, tolerance, rel <= tolerance
-    )
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        rel = relative_error(a, b)
+        phase = phase_error_deg(a, b)
+    if not math.isfinite(rel) or not math.isfinite(phase):
+        raise ValueError(f"checkpoint {name} produced a non-finite metric")
+    return CheckpointResult(name, rel, phase, None, None, tolerance, rel <= tolerance)
 
 
 def compare(

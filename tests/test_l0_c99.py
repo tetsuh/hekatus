@@ -20,12 +20,14 @@ import pytest
 from enodia import c99
 from enodia.c99 import pilot
 from enodia.spec import l0
+from enodia.spec.beamform.iq_das import das_iq
 from enodia.spec.records import RFEventRecord
 from enodia.spec.sequence.contribution import identity_map, mla_map, synthetic_uniform_map
 
 MAPS = {
     "identity": identity_map,
     "mla2": lambda config: mla_map(config, mla=2),
+    "mla4": lambda config: mla_map(config, mla=4),
     "compound3": lambda config: synthetic_uniform_map(config, cap=3),
 }
 FLOAT32_CLASS = 1e-6  # a float32 data path against a float32 reference, stage-isolated
@@ -134,13 +136,26 @@ def test_limit_point_targets_at_d4_do_not_expose_a_wrong_kernel(exe, cheap_frame
     assert all(results[key].passed for key in ("1", "2", "3", "6")), results
 
 
-def test_limit_float32_geometry_passes_the_gate(exe, cheap_frame, cheap_config):
-    """Measured limit: float32 delay geometry is ~1e-4, far above float32 class, under 1e-2."""
+@pytest.mark.parametrize("decimation", [8, 4])
+def test_limit_float32_geometry_passes_checkpoints_1_to_6_for_mla4(
+    exe, cheap_frame, cheap_config, decimation
+):
+    """Recorded float32 geometry miss stays inside the measured checkpoint-2 interval."""
     profile, events, records, _ = cheap_frame
     results = _both(
-        exe, profile, events, records, identity_map(cheap_config), 8, from_iq=True, fault="geom_f32"
+        exe,
+        profile,
+        events,
+        records,
+        mla_map(cheap_config, mla=4),
+        decimation,
+        from_iq=True,
+        fault="geom_f32",
     )
-    assert FLOAT32_CLASS * 10 < results["2"].relative_error < l0.STAGE_TOLERANCE, results["2"]
+    assert results["1"].relative_error == 0.0
+    assert results["1"].passed
+    assert 4.6e-5 <= results["2"].relative_error <= (5.8e-5 if decimation == 8 else 5.9e-5)
+    assert all(results[key].passed for key in ("1", "2", "3", "6")), results
 
 
 def test_compare_refuses_checkpoints_on_different_grids(exe, cheap_frame, cheap_config):
@@ -172,6 +187,19 @@ def test_compare_accepts_valid_synthetic_checkpoints():
     assert l0.passed(l0.compare(checkpoints, checkpoints))
 
 
+def test_compare_accepts_reordered_tap_lines():
+    checkpoints = _synthetic_checkpoints()
+    reordered = replace(
+        checkpoints,
+        delayed=np.repeat(checkpoints.delayed, 2, axis=0),
+        compounded=np.repeat(checkpoints.compounded, 2, axis=0),
+        beamformed=np.repeat(checkpoints.beamformed, 2, axis=1),
+        compressed_db=np.repeat(checkpoints.compressed_db, 2, axis=1),
+        tap_lines=(1, 0),
+    )
+    assert l0.passed(l0.compare(reordered, reordered))
+
+
 def test_compare_rejects_a_real_port_for_complex_checkpoint():
     """A real port discards the reference's imaginary component."""
     checkpoints = _synthetic_checkpoints()
@@ -186,6 +214,30 @@ def test_compare_rejects_a_real_reference_for_complex_checkpoint():
     real_reference = replace(checkpoints, delayed=checkpoints.delayed.real)
     with pytest.raises(ValueError, match="complex"):
         l0.compare(checkpoints, real_reference)
+
+
+@pytest.mark.parametrize(
+    ("field", "malformed"),
+    [
+        ("iq", lambda cp: cp.iq[..., 0]),
+        ("delayed", lambda cp: cp.delayed[0]),
+        ("compounded", lambda cp: cp.compounded[0]),
+        ("beamformed", lambda cp: cp.beamformed[0]),
+        ("compressed_db", lambda cp: cp.compressed_db[0]),
+    ],
+)
+def test_compare_rejects_wrong_checkpoint_rank(field, malformed):
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(checkpoints, **{field: malformed(checkpoints)})
+    with pytest.raises(ValueError, match="rank"):
+        l0.compare(invalid, invalid)
+
+
+def test_compare_rejects_checkpoint_1_without_two_iq_planes():
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(checkpoints, iq=np.ones((1, 1, 1, 3), dtype=np.int16))
+    with pytest.raises(ValueError, match="checkpoint 1.*I/Q"):
+        l0.compare(invalid, invalid)
 
 
 def test_compare_rejects_wrong_checkpoint_1_dtype_kind():
@@ -212,6 +264,39 @@ def test_compare_rejects_empty_tap_selection():
     empty_taps = replace(checkpoints, tap_lines=())
     with pytest.raises(ValueError, match="tap lines.*empty"):
         l0.compare(empty_taps, empty_taps)
+
+
+def test_compare_rejects_non_integer_tap_lines():
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(checkpoints, tap_lines=(0.0,))
+    with pytest.raises(ValueError, match="tap lines.*integer"):
+        l0.compare(invalid, invalid)
+
+
+def test_compare_rejects_duplicate_tap_lines():
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(checkpoints, tap_lines=(0, 0))
+    with pytest.raises(ValueError, match="tap lines.*unique"):
+        l0.compare(invalid, invalid)
+
+
+def test_compare_rejects_out_of_range_tap_lines():
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(checkpoints, tap_lines=(1,))
+    with pytest.raises(ValueError, match="tap lines.*range"):
+        l0.compare(invalid, invalid)
+
+
+def test_compare_rejects_tap_count_that_differs_from_checkpoint_axes():
+    checkpoints = _synthetic_checkpoints()
+    invalid = replace(
+        checkpoints,
+        beamformed=np.repeat(checkpoints.beamformed, 2, axis=1),
+        compressed_db=np.repeat(checkpoints.compressed_db, 2, axis=1),
+        tap_lines=(0, 1),
+    )
+    with pytest.raises(ValueError, match="tap line count.*leading axis"):
+        l0.compare(invalid, invalid)
 
 
 def test_compare_rejects_zero_element_checkpoint():
@@ -254,6 +339,43 @@ def test_compare_rejects_a_zero_norm_reference():
         l0.compare(zero_port, zero_reference)
 
 
+@pytest.mark.parametrize("metric", ["relative", "phase", "db"])
+def test_compare_rejects_non_finite_computed_metrics(metric):
+    checkpoints = _synthetic_checkpoints()
+    if metric == "relative":
+        port = replace(
+            checkpoints,
+            delayed=np.full((1, 1, 1, 1), 1e200 + 0j, dtype=np.complex128),
+        )
+        reference = replace(
+            checkpoints,
+            delayed=np.full((1, 1, 1, 1), 1e100 + 0j, dtype=np.complex128),
+        )
+    elif metric == "phase":
+        port = replace(
+            checkpoints,
+            delayed=np.full((1, 1, 1, 1), 1e154 * np.exp(1.4j), dtype=np.complex128),
+        )
+        reference = replace(
+            checkpoints,
+            delayed=np.full((1, 1, 1, 1), 1e154 + 0j, dtype=np.complex128),
+        )
+    else:
+        port = replace(
+            checkpoints,
+            compressed_db=np.array([[1e308]], dtype=np.float64),
+        )
+        reference = replace(
+            checkpoints,
+            compressed_db=np.array([[-1e308]], dtype=np.float64),
+        )
+    with (
+        np.errstate(over="ignore", invalid="ignore"),
+        pytest.raises(ValueError, match="non-finite metric"),
+    ):
+        l0.compare(port, reference)
+
+
 def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):
     profile, _, records, _ = cheap_frame
     with pytest.raises(c99.PortError, match="int16"):
@@ -261,6 +383,161 @@ def test_port_refuses_a_frame_that_leaves_int16(exe, cheap_frame, cheap_config):
             exe, profile, records, identity_map(cheap_config),
             decimation=8, tap_lines=(0,), iq_scale=64.0,
         )  # fmt: skip
+
+
+@pytest.mark.parametrize("component", [0, 1], ids=["real", "imaginary"])
+@pytest.mark.parametrize("endpoint", [-32768, 32767])
+def test_port_accepts_signed_int16_endpoints(exe, cheap_frame, cheap_config, component, endpoint):
+    profile, _, records, _ = cheap_frame
+    base_records = _carrier_frame(records, profile, component)
+    base_records, index, iq_scale = _scale_for_iq_target(
+        exe, profile, base_records, cheap_config, component, endpoint
+    )
+    output = c99.run(
+        exe,
+        profile,
+        base_records,
+        identity_map(cheap_config),
+        decimation=8,
+        tap_lines=(0,),
+        iq_scale=iq_scale,
+    )
+    assert output.iq[..., component][index] == endpoint
+
+
+@pytest.mark.parametrize("component", [0, 1], ids=["real", "imaginary"])
+@pytest.mark.parametrize("outside", [-32769, 32768])
+def test_port_refuses_values_outside_signed_int16(
+    exe, cheap_frame, cheap_config, component, outside
+):
+    profile, _, records, _ = cheap_frame
+    base_records = _carrier_frame(records, profile, component)
+    base_records, _, iq_scale = _scale_for_iq_target(
+        exe, profile, base_records, cheap_config, component, outside
+    )
+    with pytest.raises(c99.PortError, match="int16"):
+        c99.run(
+            exe,
+            profile,
+            base_records,
+            identity_map(cheap_config),
+            decimation=8,
+            tap_lines=(0,),
+            iq_scale=iq_scale,
+        )
+
+
+def _carrier_frame(records, profile, component):
+    n_rf = records[0].data.shape[-1]
+    n = np.arange(n_rf, dtype=np.float64)
+    phase = 2 * np.pi * profile.f0_hz * n / profile.fs_hz
+    carrier = np.cos(phase) if component == 0 else np.sin(phase)
+    samples = np.rint(28000 * carrier).astype(np.int16)
+    return [
+        RFEventRecord(header=record.header, data=np.broadcast_to(samples, record.data.shape).copy())
+        for record in records
+    ]
+
+
+def _negate_rf_records(records):
+    return [RFEventRecord(header=record.header, data=-record.data) for record in records]
+
+
+def _scale_for_iq_target(exe, profile, records, config, component, target):
+    contribution = identity_map(config)
+    base = c99.run(exe, profile, records, contribution, decimation=8, tap_lines=(0,))
+    values = base.iq[..., component]
+    index = np.unravel_index(np.argmax(np.abs(values)), values.shape)
+    if np.sign(values[index]) != np.sign(target):
+        records = _negate_rf_records(records)
+        base = c99.run(exe, profile, records, contribution, decimation=8, tap_lines=(0,))
+        values = base.iq[..., component]
+        index = np.unravel_index(np.argmax(np.abs(values)), values.shape)
+    scale = abs(target) / abs(float(values[index]))
+    if target < -32768 or target > 32767:
+        return records, index, scale * 1.00005
+    for step in range(-20, 21):
+        candidate = scale * (1.0 + step * 1e-6)
+        try:
+            output = c99.run(
+                exe,
+                profile,
+                records,
+                contribution,
+                decimation=8,
+                tap_lines=(0,),
+                iq_scale=candidate,
+            )
+        except c99.PortError:
+            continue
+        if int(output.iq[..., component][index]) == target:
+            return records, index, candidate
+    raise AssertionError(f"could not scale the selected IQ component to {target}")
+
+
+def test_iq_rf_offset_is_used_and_matches_reference(exe, cheap_frame, cheap_config):
+    profile, events, rf_records, _ = cheap_frame
+    contribution = identity_map(cheap_config)
+    _, iq_records = l0.reference_checkpoints(
+        profile, events, rf_records, contribution, decimation=8, tap_lines=(0, 1)
+    )
+    outputs = {}
+    for rf_offset in (0.0, 0.5):
+        iq_with_offset = [replace(record, rf_offset=rf_offset) for record in iq_records]
+        output = c99.run(exe, profile, iq_with_offset, contribution, decimation=8, tap_lines=(0, 1))
+        outputs[rf_offset] = output
+        expected_delayed = _reference_delayed(
+            profile, iq_with_offset, contribution, decimation=8, tap_lines=(0, 1)
+        )
+        expected_image, _, _ = das_iq(
+            profile, events, iq_with_offset, decimation=8, contribution=contribution
+        )
+        assert l0.relative_error(output.delayed, expected_delayed) < FLOAT32_CLASS
+        assert l0.relative_error(output.beamformed, expected_image) < FLOAT32_CLASS
+    assert not np.array_equal(outputs[0.0].delayed, outputs[0.5].delayed)
+
+
+def test_iq_records_with_different_rf_offsets_are_rejected(exe, cheap_frame, cheap_config):
+    profile, events, records, _ = cheap_frame
+    _, iq_records = l0.reference_checkpoints(
+        profile, events, records, identity_map(cheap_config), decimation=8, tap_lines=(0,)
+    )
+    inconsistent = [replace(record, rf_offset=0.0) for record in iq_records]
+    inconsistent[-1] = replace(inconsistent[-1], rf_offset=0.5)
+    with pytest.raises(ValueError, match="rf_offset"):
+        c99.run(
+            exe,
+            profile,
+            inconsistent,
+            identity_map(cheap_config),
+            decimation=8,
+            tap_lines=(0,),
+        )
+
+
+def _reference_delayed(profile, iq_records, contribution, *, decimation, tap_lines):
+    from enodia.spec.beamform import depth_grid
+    from enodia.spec.beamform.iq_das import delayed_channel_vectors
+
+    z = depth_grid(profile, z_min_m=2e-3)
+    by_event = {record.header.tx_event_index: record for record in iq_records}
+    return np.stack(
+        [
+            np.stack(
+                [
+                    delayed_channel_vectors(
+                        profile,
+                        contribution.line_x_m[line],
+                        by_event[int(contribution.event_indices[line, slot])],
+                        z,
+                        decimation=decimation,
+                    )
+                    for slot in range(contribution.cap)
+                ]
+            )
+            for line in tap_lines
+        ]
+    )
 
 
 def test_relative_error_rejects_a_zero_reference():

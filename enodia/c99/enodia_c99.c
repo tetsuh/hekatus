@@ -191,10 +191,14 @@ int main(int argc, char **argv)
                     float zi = yr * r_im[m] + yi * r_re[m];
                     float rr = fault == FAULT_ROUND_TRUNC ? truncf(zr) : rintf(zr);
                     float ri = fault == FAULT_ROUND_TRUNC ? truncf(zi) : rintf(zi);
-                    status |= !(rr >= -32768.0f && rr <= 32767.0f);
-                    status |= !(ri >= -32768.0f && ri <= 32767.0f);
-                    dst[2 * m] = (int16_t)rr;
-                    dst[2 * m + 1] = (int16_t)ri;
+                    if (rr >= -32768.0f && rr <= 32767.0f)
+                        dst[2 * m] = (int16_t)rr;
+                    else
+                        status = 1;
+                    if (ri >= -32768.0f && ri <= 32767.0f)
+                        dst[2 * m + 1] = (int16_t)ri;
+                    else
+                        status = 1;
                 }
             }
         }
@@ -216,7 +220,8 @@ int main(int argc, char **argv)
     const double dz = c / (2.0 * fs);
     const int n_depth = (int)((depth - z_min) / dz);
     const double fs_dec = fs / dec;
-    const double delta = fault == FAULT_RF_OFFSET_ZERO ? 0.0 : n_taps / 2 - (n_taps - 1) / 2.0;
+    const double delta = fault == FAULT_RF_OFFSET_ZERO ? 0.0
+        : (input_kind == 1 ? hd[9] : n_taps / 2 - (n_taps - 1) / 2.0);
     const double rot_sign = fault == FAULT_PHASE_SIGN ? 1.0 : -1.0;
     const double mu_steps = mu_bits > 0 ? (double)(1 << mu_bits) : 0.0;
     const size_t plane = (size_t)n_ch * n_depth;

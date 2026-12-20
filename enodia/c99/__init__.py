@@ -17,12 +17,12 @@ tables would compare the reference with itself.
 **Job file** (little-endian): ``HKL0JOB1``; 16 int32 (n_ch, n_rf, n_events,
 decimation, n_taps, n_lines, cap, n_tap_lines, input_kind, n_iq_in,
 precision, fault, mu_bits, 3 reserved); 16 float64 (fs, f0, c, f_number,
-z_min, depth, cutoff_frac, iq_scale, dynamic_range_db, 7 reserved);
-element_x f64[n_ch]; line_x f64[n_lines]; event_indices i32[n_lines·cap];
-weights f64[n_lines·cap]; tap_lines i32[n_tap_lines]; then the records,
-int16: RF (n_events, n_ch, n_rf) for input_kind 0, IQ (n_events, n_ch,
-n_iq, 2) for input_kind 1. Records are in the order of the event indices
-the map uses.
+z_min, depth, cutoff_frac, iq_scale, dynamic_range_db, rf_offset for IQ
+input, 6 reserved); element_x f64[n_ch]; line_x f64[n_lines]; event_indices
+i32[n_lines·cap]; weights f64[n_lines·cap]; tap_lines i32[n_tap_lines];
+then the records, int16: RF (n_events, n_ch, n_rf) for input_kind 0, IQ
+(n_events, n_ch, n_iq, 2) for input_kind 1. Records are in the order of the
+event indices the map uses.
 
 **Output file**: ``HKL0OUT1``; 8 int32 (n_depth, n_iq, n_lines, n_tap_lines,
 cap, n_ch, n_events, status); checkpoint 1 int16; checkpoints 2, 3, 6 as
@@ -153,6 +153,9 @@ def run(
     n_iq_in = data.shape[2] if from_iq else 0
     if from_iq and any(rec.decimation != decimation for rec in records):
         raise ValueError("IQ records are not at the requested decimation ratio")
+    rf_offset = records[0].rf_offset if from_iq else 0.0
+    if from_iq and any(rec.rf_offset != rf_offset for rec in records):
+        raise ValueError("IQ records have differing rf_offset values")
     indices = np.ascontiguousarray(contribution.event_indices, dtype="<i4")
     weights = np.ascontiguousarray(contribution.weights, dtype="<f8")
     header_i = [
@@ -162,7 +165,7 @@ def run(
     ]  # fmt: skip
     header_d = [
         profile.fs_hz, profile.f0_hz, profile.c_m_s, profile.f_number, z_min_m,
-        profile.depth_m, cutoff_frac, iq_scale, dynamic_range_db, 0, 0, 0, 0, 0, 0, 0,
+        profile.depth_m, cutoff_frac, iq_scale, dynamic_range_db, rf_offset, 0, 0, 0, 0, 0, 0,
     ]  # fmt: skip
     with tempfile.TemporaryDirectory(prefix="enodia-c99-") as tmp:
         job, out = Path(tmp) / "job.bin", Path(tmp) / "out.bin"
