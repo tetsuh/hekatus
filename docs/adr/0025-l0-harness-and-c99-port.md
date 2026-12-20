@@ -1,9 +1,12 @@
 # ADR-0025: the executable L0 harness and first C99 port
 
-- Status: **Proposed** — 2026-12-18
+- Status: **Accepted** — 2026-12-21
 - Date: 2026-12-18
 
 ## Context
+
+L0 is the first layer of design.md §15's four-layer verification: L0 numerical
+equivalence, L1 simulation, L2 phantom, and L3 in vivo.
 
 Design.md §15 defines L0 as numerical equivalence at intermediate
 checkpoints, but before Issue #225 no port had been compared with the float32
@@ -31,6 +34,12 @@ Use `enodia/spec/l0` as an executable comparison harness against the float32
 reference, and use `enodia/c99` as the first port run through L0. The C99
 implementation is a host port, not a hardware placement.
 
+The harness is part of the specification and owns checkpoint definitions,
+metrics, and comparison. A port supplies checkpoint values and does not bring
+its own judge. Error-injection switches and bfloat16 emulation measure the
+gate and are not design options. The C99 port makes no performance claim.
+`das_iq` is unchanged.
+
 Checkpoint 3 is the compounded channel vector before the aperture/channel
 sum. For line `l`, channel `i`, and depth `n`, it is
 
@@ -47,10 +56,13 @@ and reference must carry the same non-empty selection. Checkpoints 1, 6, and
 produce a failed numerical result: it makes the comparison invalid.
 
 Checkpoints 4 and 5 remain unimplemented in this harness until the reference
-provides R formation and an MV solver. This record does not select tolerance
-classes, the checkpoint 7 metric, or the stimulus set; all three remain
-undecided. The current harness settings and pilot stimuli do not settle those
-choices.
+provides R formation and an MV solver. In addition to tap-selection and shape
+mismatches, real/complex mismatches, zero-element arrays, non-finite values,
+and a zero reference norm make comparison invalid. This record does not
+select tolerance classes, the checkpoint 7 metric, the stimulus set,
+or whether per-stage tolerance applies to cumulative RF-through error or
+stage-alone error; all four remain undecided. The current harness settings and
+pilot stimuli do not settle those choices.
 
 ## Consequences
 
@@ -64,8 +76,9 @@ classes, checkpoint 7 metric, or stimulus set.
 The selected tap lines bound the size of the checkpoint 2 and 3 comparisons.
 Checkpoints 4 and 5 cannot be compared until the required reference
 quantities exist. The C99 result is evidence for a host port only and is not
-placement evidence.
+placement evidence. One test module in CI requires a C compiler.
 
 ## Status history
 
 - 2026-12-18: Proposed in pull request #226 for owner review.
+- 2026-12-21: Accepted in pull request #226 on owner instruction.

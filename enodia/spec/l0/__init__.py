@@ -94,7 +94,7 @@ def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     a = a.astype(np.complex128 if np.iscomplexobj(a) else np.float64)
     ref = ref.astype(a.dtype)
     denom = float(np.linalg.norm(ref))
-    if denom == 0.0:
+    if denom <= 0.0:
         raise ValueError("relative error is undefined for a reference with zero norm")
     return float(np.linalg.norm(a - ref) / denom)
 
@@ -173,18 +173,9 @@ def reference_checkpoints(
     return checkpoints, ordered
 
 
-def compare(
-    port: Checkpoints,
-    ref: Checkpoints,
-    *,
-    tolerance: float = STAGE_TOLERANCE,
-    db_tolerance: float = DB_TOLERANCE,
-) -> list[CheckpointResult]:
-    """Compare a port with the reference at every checkpoint both carry.
-
-    A shape disagreement is an error, not a failed comparison: the two sides
-    are not on the same grid and no figure computed from them means anything.
-    """
+def _checkpoint_pairs(
+    port: Checkpoints, ref: Checkpoints
+) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     if not port.tap_lines or not ref.tap_lines:
         raise ValueError("tap lines must not be empty")
     if port.tap_lines != ref.tap_lines:
@@ -197,46 +188,73 @@ def compare(
         "7 envelope and log compression": (port.compressed_db, ref.compressed_db),
     }
     for name, (a, b) in pairs.items():
-        if a.shape != b.shape:
-            raise ValueError(f"checkpoint {name}: port shape {a.shape}, reference {b.shape}")
-        if a.size == 0:
-            raise ValueError(f"checkpoint {name}: arrays must not have zero elements")
-        if name.startswith("1") and (
-            a.dtype.kind != "i"
-            or a.dtype.itemsize != 2
-            or b.dtype.kind != "i"
-            or b.dtype.itemsize != 2
-        ):
-            raise ValueError(
-                f"checkpoint 1 front-end output dtype must be int16, got {a.dtype} and {b.dtype}"
-            )
-        if name.startswith(("2", "3", "6")) and (a.dtype.kind != "c" or b.dtype.kind != "c"):
-            raise ValueError(f"checkpoint {name} arrays must have complex dtype")
-        if name.startswith("7") and (a.dtype.kind not in "iuf" or b.dtype.kind not in "iuf"):
-            raise ValueError("checkpoint 7 envelope and log compression dtype must be real")
-        if not np.isfinite(a).all() or not np.isfinite(b).all():
-            raise ValueError(f"checkpoint {name} values must be finite on both sides")
-    results: list[CheckpointResult] = []
-    for name, (a, b) in pairs.items():
-        if name.startswith("7"):
-            diff = a.astype(np.float64) - b.astype(np.float64)
-            db_max = float(np.abs(diff).max())
-            db_rms = float(np.sqrt(np.mean(diff**2)))
-            results.append(
-                CheckpointResult(
-                    name, None, None, db_max, db_rms, db_tolerance, db_max <= db_tolerance
-                )
-            )
-            continue
-        if name.startswith("1"):
-            a, b = _iq_complex(a), _iq_complex(b)
-        rel = relative_error(a, b)
-        results.append(
-            CheckpointResult(
-                name, rel, phase_error_deg(a, b), None, None, tolerance, rel <= tolerance
-            )
+        _validate_checkpoint_pair(name, a, b)
+    return pairs
+
+
+def _validate_checkpoint_pair(name: str, a: np.ndarray, b: np.ndarray) -> None:
+    if a.shape != b.shape:
+        raise ValueError(f"checkpoint {name}: port shape {a.shape}, reference shape {b.shape}")
+    if a.size == 0:
+        raise ValueError(f"checkpoint {name}: arrays must not have zero elements")
+    _validate_checkpoint_dtype(name, a, b)
+    if not np.isfinite(a).all() or not np.isfinite(b).all():
+        raise ValueError(f"checkpoint {name} values must be finite on both sides")
+
+
+def _validate_checkpoint_dtype(name: str, a: np.ndarray, b: np.ndarray) -> None:
+    if name.startswith("1") and (
+        a.dtype.kind != "i" or a.dtype.itemsize != 2 or b.dtype.kind != "i" or b.dtype.itemsize != 2
+    ):
+        raise ValueError(
+            f"checkpoint 1 front-end output dtype must be int16, got {a.dtype} and {b.dtype}"
         )
-    return results
+    if name.startswith(("2", "3", "6")) and (a.dtype.kind != "c" or b.dtype.kind != "c"):
+        raise ValueError(f"checkpoint {name} arrays must have complex dtype")
+    if name.startswith("7") and (a.dtype.kind not in "iuf" or b.dtype.kind not in "iuf"):
+        raise ValueError("checkpoint 7 envelope and log compression dtype must be real")
+
+
+def _compare_checkpoint_pair(
+    name: str,
+    a: np.ndarray,
+    b: np.ndarray,
+    *,
+    tolerance: float,
+    db_tolerance: float,
+) -> CheckpointResult:
+    if name.startswith("7"):
+        diff = a.astype(np.float64) - b.astype(np.float64)
+        db_max = float(np.abs(diff).max())
+        db_rms = float(np.sqrt(np.mean(diff**2)))
+        return CheckpointResult(
+            name, None, None, db_max, db_rms, db_tolerance, db_max <= db_tolerance
+        )
+    if name.startswith("1"):
+        a, b = _iq_complex(a), _iq_complex(b)
+    rel = relative_error(a, b)
+    return CheckpointResult(
+        name, rel, phase_error_deg(a, b), None, None, tolerance, rel <= tolerance
+    )
+
+
+def compare(
+    port: Checkpoints,
+    ref: Checkpoints,
+    *,
+    tolerance: float = STAGE_TOLERANCE,
+    db_tolerance: float = DB_TOLERANCE,
+) -> list[CheckpointResult]:
+    """Compare a port with the reference at every checkpoint both carry.
+
+    A shape disagreement is an error, not a failed comparison: the two sides
+    are not on the same grid and no figure computed from them means anything.
+    """
+    pairs = _checkpoint_pairs(port, ref)
+    return [
+        _compare_checkpoint_pair(name, a, b, tolerance=tolerance, db_tolerance=db_tolerance)
+        for name, (a, b) in pairs.items()
+    ]
 
 
 def passed(results: list[CheckpointResult]) -> bool:
