@@ -94,7 +94,7 @@ def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     a = a.astype(np.complex128 if np.iscomplexobj(a) else np.float64)
     ref = ref.astype(a.dtype)
     denom = float(np.linalg.norm(ref))
-    if denom <= 0.0:
+    if denom <= 0.0:  # a norm is never negative; this is the zero test without a float equality
         raise ValueError("relative error is undefined for a reference with zero norm")
     return float(np.linalg.norm(a - ref) / denom)
 
