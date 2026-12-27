@@ -237,6 +237,46 @@ and `docs/measurements/2026-10-02-p150a-newton-schulz-l16-b8192-diagonal-catalog
   the preregistered pinning band and no other limiter hypothesis qualified.
   The physical mechanism remains unestablished; the original prediction and
   criteria were not changed.
+- **The L0 tolerance does not refuse what ADR-0007 says it must**
+  (design.md §15, `docs/measurements/2026-12-18-l0-c99-pilot.json`): at D=4
+  a Catmull-Rom port reads 0.0091 at checkpoint 2 on point and speckle
+  stimuli and passes 1e-2; white RF reads 0.054. Decide the L0 stimulus set
+  (echo-like frames alone do not exercise the band edge), and whether the
+  tolerance is one figure or one per arithmetic class — a float32 port sits
+  at 1e-7 when run from the reference's IQ and 1e-5 from RF, a bfloat16 data path at 4e-3–8e-3
+- **The recorded 1e-2 L0 gate passes three wrong-port misses at checkpoints
+  1–6** (`design.md` §15, `docs/measurements/2026-12-18-l0-c99-pilot.json`):
+  int16 truncation reads 3.4e-4–3.6e-4 at D=8 and 3.2e-4–3.3e-4 at D=4
+  on points/speckle, 6.5e-4 / 4.4e-4 on white RF at checkpoint 1; float32
+  delay geometry reads 4.6e-5–5.8e-5 / 4.6e-5–5.9e-5 on points/speckle and
+  7.5e-5 / 8.5e-5 on white RF; a 6-bit fractional-delay table reads 5.1e-3
+  at D=8, 2.9e-3–3.0e-3 at D=4, and 6.9e-3 / 7.2e-3 on white RF. Geometry
+  and table readings are checkpoint 2; each miss passes checkpoints 1–6 at
+  1e-2. Checkpoint 7 is separate and provisional
+  (`DB_TOLERANCE = 0.08642747565285157 dB`):
+  truncation fails at 0.09365–0.301742 dB max difference, the 6-bit table
+  fails at 0.488388–5.794651 dB, and float32 geometry passes at
+  0.006210–0.048126 dB. Do not conflate checkpoint-7 status with the
+  checkpoints-1–6 gate.
+- **Finer fractional-delay tables also pass checkpoints 1–6** in all six
+  recorded conditions per width (points, speckle, white RF at D=8 and D=4,
+  identity map; same record). Checkpoint 2 reads 7.3e-4–1.8e-3 at 8 bits,
+  1.8e-4–4.5e-4 at 10 bits and 4.6e-5–1.1e-4 at 12 bits. The provisional
+  checkpoint 7 refuses 8 bits in all six (0.159687–2.081772 dB), passes
+  10 bits in three (points at both D, speckle at D=4; 0.052071–0.617668 dB
+  over the six) and passes 12 bits in five (all but white RF at D=4;
+  0.011635–0.144180 dB over the six). A 4-bit table is refused at
+  checkpoint 2 (0.012–0.029)
+- **"Per stage" is not yet defined as cumulative or stage-alone**, and the
+  two differ by two orders at a float32 port because of int16 rounding at
+  checkpoint 1; the cumulative figure also moves with signal level
+- **Checkpoint 7's dB difference has no figure and no pixel set**: the
+  per-pixel maximum reads 1–3 dB for a bfloat16 path that passes 1–6
+- **Checkpoints 4 and 5 have no reference quantity** until R formation and
+  an MV solver exist in `enodia/spec`; the on-device Newton-Schulz kernel was
+  accepted against its own NumPy oracle with a bfloat16-rounded R, and reads
+  2.1–2.2 % against the float inverse of the original R
+  (`docs/measurements/2026-10-10-p150a-newton-schulz-issue88-fp32-r-final-runner-retake-summary.json`)
 - **The latency budget does not close across the full range of its own
   stage estimates** (docs/budget.md): the critical path sums to ~27 ms at
   the optimistic end and ~39 ms at the pessimistic end, against a ≤ 30 ms
