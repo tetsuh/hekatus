@@ -243,7 +243,7 @@ and `docs/measurements/2026-10-02-p150a-newton-schulz-l16-b8192-diagonal-catalog
   stimuli and passes 1e-2; white RF reads 0.054. Decide the L0 stimulus set
   (echo-like frames alone do not exercise the band edge), and whether the
   tolerance is one figure or one per arithmetic class — a float32 port sits
-  at 1e-7 stage-alone and 1e-5 from RF, a bfloat16 data path at 4e-3–8e-3
+  at 1e-7 when run from the reference's IQ and 1e-5 from RF, a bfloat16 data path at 4e-3–8e-3
 - **The recorded 1e-2 L0 gate passes three wrong-port misses at checkpoints
   1–6** (`design.md` §15, `docs/measurements/2026-12-18-l0-c99-pilot.json`):
   int16 truncation reads 3.4e-4–3.6e-4 at D=8 and 3.2e-4–3.3e-4 at D=4
@@ -258,6 +258,15 @@ and `docs/measurements/2026-10-02-p150a-newton-schulz-l16-b8192-diagonal-catalog
   fails at 0.488388–5.794651 dB, and float32 geometry passes at
   0.006210–0.048126 dB. Do not conflate checkpoint-7 status with the
   checkpoints-1–6 gate.
+- **Finer fractional-delay tables also pass checkpoints 1–6** in all six
+  recorded conditions per width (points, speckle, white RF at D=8 and D=4,
+  identity map; same record). Checkpoint 2 reads 7.3e-4–1.8e-3 at 8 bits,
+  1.8e-4–4.5e-4 at 10 bits and 4.6e-5–1.1e-4 at 12 bits. The provisional
+  checkpoint 7 refuses 8 bits in all six (0.159687–2.081772 dB), passes
+  10 bits in three (points at both D, speckle at D=4; 0.052071–0.617668 dB
+  over the six) and passes 12 bits in five (all but white RF at D=4;
+  0.011635–0.144180 dB over the six). A 4-bit table is refused at
+  checkpoint 2 (0.012–0.029)
 - **"Per stage" is not yet defined as cumulative or stage-alone**, and the
   two differ by two orders at a float32 port because of int16 rounding at
   checkpoint 1; the cumulative figure also moves with signal level

@@ -5,7 +5,7 @@
 Five questions, one section of the record each:
 
 - ``baseline``  does the port pass L0, from RF, on every stimulus, ratio and map?
-- ``isolated``  the same from the reference's own IQ: each stage alone
+- ``isolated``  the same from the reference's own IQ: cumulative from checkpoint 1
 - ``faults``    which deliberate porting errors does the 1e-2 gate catch?
 - ``bf16``      where does a bfloat16 data path sit, and does it hide a wrong kernel?
 - ``mu_bits``   how coarse may the fractional-delay table be?

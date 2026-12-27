@@ -3003,7 +3003,7 @@ maps (identity, MLA 2, MLA 4, uniform compounding of 3); the record is
 `docs/measurements/2026-12-18-l0-c99-pilot.json`. Relative error against the
 float32 reference, worst case over the 24 conditions:
 
-| checkpoint | from RF (cumulative) | from the reference's IQ (stage alone) |
+| checkpoint | from RF (cumulative) | from the reference's IQ (cumulative from there) |
 |---|---|---|
 | 1 front-end output | 1.0e-5 | — |
 | 2 post-delay channel vectors | 1.1e-5 | 8.5e-8 |
@@ -3014,7 +3014,7 @@ float32 reference, worst case over the 24 conditions:
 **enodia-c99 passes.** The cumulative column is the int16 boundary: a
 float32 FIR and the reference's float64 one round a few samples in a
 million to different integers (checkpoint 1 is integer-valued, so the
-stage-alone column has no entry for it), and everything downstream carries
+second column has no entry for it), and everything downstream carries
 that. The
 same port on white RF 48 dB down reads 1.8e-4 at checkpoint 1, so the figure
 is a function of signal level and "per stage" has to say which column it
