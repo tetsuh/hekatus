@@ -100,14 +100,14 @@ def relative_error(a: np.ndarray, ref: np.ndarray) -> float:
     a = a.astype(np.complex128 if np.iscomplexobj(a) else np.float64)
     ref = ref.astype(a.dtype)
     ref_scale = _max_component_abs(ref)
-    if ref_scale == 0.0:
+    if not ref_scale:
         raise ValueError("relative error is undefined for a reference with zero norm")
     scale = max(_max_component_abs(a), ref_scale)
     with np.errstate(under="ignore"):
         scaled_a = a / scale
         scaled_ref = ref / scale
         denom = float(np.linalg.norm(scaled_ref))
-        if denom == 0.0:
+        if not denom:
             raise ValueError("relative error produced a non-finite metric")
         numerator = float(np.linalg.norm(scaled_a - scaled_ref))
     with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
@@ -124,7 +124,7 @@ def phase_error_deg(a: np.ndarray, ref: np.ndarray) -> float:
     if ref.size == 0:
         return 0.0
     ref_scale = _max_component_abs(ref)
-    if ref_scale == 0.0:
+    if not ref_scale:
         return 0.0
     with np.errstate(under="ignore"):
         scaled_ref = ref / ref_scale
@@ -133,7 +133,7 @@ def phase_error_deg(a: np.ndarray, ref: np.ndarray) -> float:
     port_phase = np.angle(a)
     ref_phase = np.angle(ref)
     ph = np.remainder(port_phase - ref_phase + math.pi, 2.0 * math.pi) - math.pi
-    ph = np.where(a == 0.0, 0.0, ph)
+    ph = np.where(a.astype(bool), ph, 0.0)
     return float(np.degrees(np.sqrt(float((energy * ph**2).sum()) / total)))
 
 
