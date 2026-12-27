@@ -71,7 +71,8 @@ def test_official_compile_row_identity_is_bound_to_manifest():
     proof = compile_report("test")
     rtt.compile_inventory(proof)
     bad = copy.deepcopy(proof)
-    bad["official_cases"][0]["processor"] = "ncrisc"
+    row = bad["official_cases"][0]
+    row["processor"] = "brisc" if row["processor"] == "ncrisc" else "ncrisc"
     with pytest.raises(ValueError, match="^rtt_compile_case_identity$"):
         rtt.compile_inventory(bad)
 
