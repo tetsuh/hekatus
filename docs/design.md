@@ -521,7 +521,7 @@ RTT/health result**, notwithstanding native PASS and parseable raw diagnostics.
 See the [run record](measurements/2026-11-29-issue207-a-b4-l0/README.md),including
 the stop-handling limitation. Both approvals are consumed;next work is board-free
 teardown/stop-path investigation,with recovery or another run owner-only.
-Accepted numerical B4/jitter,B5/B6 and physical attribution remain open.
+The board-free [Issue #218 teardown study](measurements/issue218-teardown-study.md) records the lifecycle comparison and corrected stop boundary. Accepted numerical B4/jitter,B5/B6 and physical attribution remain open.
 
 ---
 

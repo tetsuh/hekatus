@@ -11,6 +11,7 @@ import math
 import os
 import re
 import statistics
+from pathlib import Path
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue30_formats as formats
@@ -32,7 +33,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v10.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v11.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -245,11 +246,18 @@ def _compile_rows(proof):
 
 
 def _validate_official_compile_rows(rows):
-    official_identity = _official_compile_identities()
+    manifest = _official_compile_identities()
     for row in rows:
-        expected = official_identity[row["id"]]
-        if any(row.get(field) != expected[field] for field in ("kernel", "processor", "origin")):
-            raise ValueError("rtt_compile_case_identity")
+        expected = manifest[row["id"]]
+        _validate_compile_case(row, expected, "rtt_compile_case_identity")
+
+
+def _validate_compile_case(row, case, reason):
+    expected = build_sources.compile_argv(
+        _compile_manifest(), case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
+    if (any(row.get(field) != case[field] for field in ("kernel", "processor", "origin"))
+            or row.get("argv") != expected):
+        raise ValueError(reason)
 
 
 def _validate_compile_negative(proof, echo):
@@ -277,22 +285,41 @@ def _validate_host_compile(proof):
             raise ValueError("rtt_host_compile_role")
 
 
-def _official_compile_identities():
+def _compile_manifest():
     from enodia.tt.bench import issue196_compile
 
     manifest = formats.load(issue196_compile.MANIFEST.read_bytes())
     issue196_compile.validate_manifest(manifest)
-    return {case["id"]: {field: case[field] for field in ("kernel", "processor", "origin")}
-            for case in manifest["cases"]}
+    return manifest
+
+
+def _official_compile_identities():
+    return {case["id"]: case for case in _compile_manifest()["cases"]}
 
 
 def _compile_echo_identity(row, role):
-    arguments = [arg for arg in row["argv"] if arg.startswith("-DKERNEL_COMPILE_TIME_ARGS=")]
-    if arguments != ["-DKERNEL_COMPILE_TIME_ARGS=" + str(role)]:
+    if row.get("id") == "echo-missing-api":
+        case = build_sources.echo_case(_compile_manifest(), 0) | {"id": "echo-missing-api"}
+    elif row.get("id") == "echo-role-" + str(role):
+        case = build_sources.echo_case(_compile_manifest(), role)
+    else:
         raise ValueError("rtt_compile_role")
+    expected = build_sources.compile_argv(
+        _compile_manifest(), case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
+    role_arguments = [arg for arg in row.get("argv", [])
+                      if arg.startswith(("-DKERNEL_COMPILE_TIME_ARGS", "-UKERNEL_COMPILE_TIME_ARGS"))
+                      or arg in ("-D", "-U", "KERNEL_COMPILE_TIME_ARGS=0", "KERNEL_COMPILE_TIME_ARGS=1")]
+    expected_role = "-DKERNEL_COMPILE_TIME_ARGS=" + str(role if row.get("id") != "echo-missing-api" else 0)
+    if role_arguments != [expected_role]:
+        raise ValueError("rtt_compile_role")
+    if row.get("argv") != expected:
+        raise ValueError("rtt_compile_argv_binding")
     request = row.get("normalized_request")
-    expected = build_sources.normalized_compile_argv(row["argv"], row["id"])
-    if type(request) is not dict or not formats.equal(request.get("argv"), expected):
+    normalized = build_sources.normalized_compile_argv(expected, row["id"])
+    expected_include = '#include "/capture/offline-inputs/' + row["id"] + '/echo.cpp"' + "\n"
+    if (type(request) is not dict or not formats.equal(request.get("argv"), normalized)
+            or request.get("cwd") != "{case}/brisc"
+            or request.get("generated_include") != expected_include):
         raise ValueError("rtt_compile_argv_binding")
 
 
@@ -358,6 +385,12 @@ def require_native_stop(exit_code, stdout, stderr):
         raise ValueError("rtt_native_stop_" + reason)
 
 
+def postflight_observation(exit_code, stdout, stderr, observer):
+    """Check retained native evidence before invoking any board observer."""
+    require_native_stop(exit_code, stdout, stderr)
+    return observer()
+
+
 def native_inventory(execution, identity):
     prefix = f"native-{identity}/result/"
     names = [entry["path"] for entry in execution["artifacts"] if entry["path"].startswith("native-")]
@@ -388,21 +421,17 @@ def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
     build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
     if not build:
-        unicode_key = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/([^/]+)/brisc)/", tokens[0])
-        if (unicode_key and unicode_key.group(2).isdecimal() and not unicode_key.group(2).isascii()
-                and _mentions_echo_role(tokens)):
-            return None
         if _mentions_echo_role(tokens):
             raise ValueError("rtt_generated_echo_identity")
         return None
     directory, key = build.groups()
     definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME")]
     arguments = [t for t in tokens[1:] if t.startswith("ARGS")]
+    definition_value = (definitions[0].partition("=")[2].replace('"', '').replace("\\", "")
+                        if len(definitions) == 1 else None)
     if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
-            or len(definitions) != 1 or not definitions[0].startswith("FULL_KERNEL_NAME=")
-            or len(arguments) != 1 or not arguments[0].startswith("ARGS=")
-            or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
-            or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or definition_value != f"echo/{key}/"
+            or len(arguments) != 1 or arguments[0] not in ("ARGS=0", "ARGS=1")
             or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
@@ -467,8 +496,17 @@ def capture_phase(identity):
     host["Binds"] += ["/dev/hugepages-1G:/dev/hugepages-1G:rw"]
     host["Ulimits"] = [{"Name": "memlock", "Soft": -1, "Hard": -1}]
     payload["Env"] += ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)]
-    base.capture("B", identity, base.ASSETS, output, approved_payload=payload,
-                 observations=environment, binary_name=BINARY)
+    state = base.capture("B", identity, base.ASSETS, output, approved_payload=payload,
+                         observations=environment, binary_name=BINARY)
+    if (type(state) is not dict
+            or not {"exit", "terminated", "containers_clean"} <= set(state)):
+        raise ValueError("rtt_capture_state")
+    if (state.get("error_type") or not state["terminated"]
+            or not state["containers_clean"]):
+        raise ValueError("rtt_capture_stop")
+    stdout = base._read(output / base.STDOUT_FILE, output)
+    stderr = base._read(output / base.STDERR_FILE, output)
+    require_native_stop(state["exit"], stdout, stderr)
     return 2  # Capture alone is never success.
 
 

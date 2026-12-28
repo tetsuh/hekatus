@@ -3,6 +3,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -164,12 +165,19 @@ def test_checker_refuses_source_before_build(monkeypatch):
 
 def compile_report(identity):
     from enodia.tt.bench import issue196_compile as old
-    official = {case["id"]: case for case in json.loads(old.MANIFEST.read_bytes())["cases"]}
+    manifest = json.loads(old.MANIFEST.read_bytes())
+    official = {case["id"]: case for case in manifest["cases"]}
     def row(key):
         role = 1 if key == "echo-role-1" else 0
         directory = "/capture/offline-inputs/" + key
-        argv = [old.COMPILER, "-O2", "-DKERNEL_COMPILE_TIME_ARGS=" + str(role), "-c", "driver.cc",
-                "-o", directory + "/brisc/kernel.o", "-MF", directory + "/brisc/kernel.d"]
+        if key in official:
+            case = official[key]
+            source = "/capture/runtime/" + old.driver(case)
+            argv = sources.compile_argv(manifest, case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
+        else:
+            case = sources.echo_case(manifest, role) | {"id": key}
+            source = directory + "/echo.cpp"
+            argv = sources.compile_argv(manifest, case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
         normalized = sources.normalized_compile_argv(argv, key) if key.startswith("echo-") else argv.copy()
         result = {"id": key, "exit": 0,
                   "argv": argv,
@@ -179,7 +187,7 @@ def compile_report(identity):
                   "input_dependencies": [{"path": "driver.cc", "sha256": rtt.base.digest(b"driver")}],
                   "normalized_request": {"argv": normalized,
                       "cwd": "{case}/brisc", "environment": {}, "source": "fabric_set_unicast_route<false>(header, 1);",
-                      "generated_include": '#include "{kernel}"\n',
+                      "generated_include": '#include "' + source + '"\n',
                       "clock_header_sha256": rtt.base.digest(b"clock"), "descriptor_sha256": rtt.base.digest(b"descriptor")}}
         if key in official:
             result.update({field: official[key][field] for field in ("kernel", "processor", "origin")})

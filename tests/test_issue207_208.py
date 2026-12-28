@@ -79,10 +79,20 @@ def test_full_normalized_request_comparison(tmp_path):
     assert controls.request_differences(positive, negative) == ["/Env", "/HostConfig/MaskedPaths"]
 
 
+def test_control_normalization_only_rewrites_the_profile_attempt_slot(tmp_path):
+    payload = rtt.base.request("B", "compile-positive", tmp_path / "assets", tmp_path / "positive", uid=1000, gid=1000)
+    payload["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
+    payload["Env"] += ["ISSUE199_COMPILE_ATTEMPT=compile-positive", "ISSUE199_ATTEMPT=compile-positive"]
+    normalized = controls.normalize_request(payload, "compile-positive", tmp_path / "positive")
+    assert "ISSUE199_COMPILE_ATTEMPT={attempt}" in normalized["Env"]
+    assert "ISSUE199_ATTEMPT=compile-positive" in normalized["Env"]
+
+
 def test_snapshot_request_normalization_does_not_hide_an_extra_mount(tmp_path):
     identity = "compile-positive"
     output = tmp_path / identity
     original = rtt.base.request("B", identity, tmp_path / "assets", output, uid=1000, gid=1000)
+    original["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
     original["Env"].append("ISSUE199_COMPILE_ATTEMPT=" + identity)
     original["HostConfig"]["Binds"] = [f"{output}:/capture:rw",
         f"{output}-inputs/source:/source:ro", f"{output}-inputs/harness:/harness:ro",
@@ -188,8 +198,9 @@ def test_echo_build_keys_remain_ascii_only():
     name = "cache/build/kernels/kernel_args.csv"
     line = '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0'
     assert rtt._echo_csv_identity(line, name) == (0, "cache/build/kernels/echo/123/brisc")
-    # A non-ASCII decimal key is not a pinned JIT identity.
-    assert rtt._echo_csv_identity(line.replace("123", "\u0661\u0662\u0663"), name) is None
+    # A non-ASCII decimal key is a malformed named echo identity.
+    with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
+        rtt._echo_csv_identity(line.replace("123", "\u0661\u0662\u0663"), name)
     with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
         rtt._echo_csv_identity(line + ", 3", name)
 
@@ -218,7 +229,7 @@ def test_clock_legacy_and_ambiguity_refuse():
 
 @pytest.mark.parametrize("first,second", [(True, 1), (1, 1.0)])
 def test_final_control_metadata_is_type_sensitive(first, second):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
     positive = deepcopy(proof["echo_cases"][0]["normalized_request"])
     negative = deepcopy(proof["single_mutation"]["normalized_request"])
     positive["environment"]["PROBE"] = first
@@ -269,7 +280,7 @@ def test_final_snapshot_unlistable_directory_refuses(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("group", ["echo_cases", "single_mutation"])
 def test_final_recorded_and_normalized_argv_are_bound(group):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
     rtt.compile_inventory(proof)
     row = proof[group][0] if group == "echo_cases" else proof[group]
     row["argv"][row["argv"].index("-O2")] = "-O0"
@@ -278,7 +289,7 @@ def test_final_recorded_and_normalized_argv_are_bound(group):
 
 
 def test_final_echo_role_matches_recorded_compile_argument():
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
     rtt.compile_inventory(proof)
     row = next(row for row in proof["echo_cases"] if row["id"] == "echo-role-1")
     for argv in (row["argv"], row["normalized_request"]["argv"]):
@@ -289,7 +300,7 @@ def test_final_echo_role_matches_recorded_compile_argument():
 
 @pytest.mark.parametrize("role,other", [("host_configure", "host_build"), ("host_build", "host_configure")])
 def test_final_host_step_matches_its_role(role, other):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
     rtt.compile_inventory(proof)
     proof[role]["argv"] = proof[other]["argv"].copy()
     with pytest.raises(ValueError, match="^rtt_host_compile_role$"):
@@ -300,6 +311,7 @@ def test_final_host_step_matches_its_role(role, other):
 def test_final_attempt_replacement_is_exact_marker_only(tmp_path, identity):
     output = tmp_path / identity
     original = rtt.base.request("B", identity, tmp_path / "assets", output, uid=1000, gid=1000)
+    original["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
     original["Env"].append("ISSUE199_COMPILE_ATTEMPT=" + identity)
     positive, _ = controls._build_control_request(original, identity, identity, output,
                                                  "source", rtt.base.SOURCE_ROOT)

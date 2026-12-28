@@ -19,10 +19,10 @@ probes exited 1 at `No chips detected in the cluster` (T tt_cluster.cpp:122),
 with empty local chip/PCIe enumeration. The wrapper returned 2, not acceptance.
 The original [build receipt](build-receipt.json) / [historical G0 receipt](receipt.json)
 remain immutable evidence for their original head. **Current host admission selects
-[G0 receipt v22](receipt-v22.json)** for the separately approved Issue199 phase
-and66 source hashes. V18 and the #205 attempt remain historical, unchanged;
-[v6 qualification](../issue199/host-qualification-v6.json) binds the final #207/#208/#218
-board-free clock/evidence guard correction. V19 remains immutable. Its new echo objects/host link were checked in a no-device
+[G0 receipt v23](receipt-v23.json)** for the separately approved Issue199 phase
+and66 source hashes. The Issue #218 successor records are [compile-proof-v11](../issue199/compile-proof-v11.json), [bootstrap-controls-v5](../issue199/bootstrap-controls-v5.json), [snapshot-controls-v5](../issue199/snapshot-controls-v5.json), and [host-qualification-v7](../issue199/host-qualification-v7.json); they keep `execution_authorized=false` and add no hardware authority. V18 and the #205 attempt remain historical, unchanged;
+[v7 qualification](../issue199/host-qualification-v7.json) binds the final #207/#208/#218
+board-free clock, teardown, and evidence-guard correction. V19 remains immutable. Its new echo objects/host link were checked in a no-device
 compiler container, not on a board; see [RTT records](../issue199-records.md).
 The official native qualification is reused unchanged. The following correction
 and audit history describes [v17](receipt-v17.json), not a new native rerun.

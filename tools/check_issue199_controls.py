@@ -32,10 +32,21 @@ def normalize_request(payload, identity, output):
     return _normalize_attempt(value, identity)
 
 
+def _profile_marker(request):
+    command = request.get("Cmd")
+    if command == ["python3", "/harness/tools/check_issue199.py"]:
+        return "ISSUE199_COMPILE_ATTEMPT="
+    if (type(command) is list and len(command) >= 2
+            and command[-2:] == ["/harness/enodia/tt/bench/issue199/runtime.py", command[-1]]):
+        return "ISSUE199_ATTEMPT="
+    raise ValueError("rtt_control_profile")
+
+
 def _normalize_attempt(request, identity):
+    marker = _profile_marker(request)
     command = request.get("Cmd")
     runtime = "/harness/enodia/tt/bench/issue199/runtime.py"
-    if type(command) is list and len(command) >= 2 and command[-2] == runtime:
+    if marker == "ISSUE199_ATTEMPT=" and type(command) is list and len(command) >= 2 and command[-2] == runtime:
         if command[-1] == identity:
             command[-1] = "{attempt}"
         elif command[-1] == identity + "-foreign":
@@ -43,10 +54,8 @@ def _normalize_attempt(request, identity):
     environment = request.get("Env")
     if type(environment) is list:
         for index, entry in enumerate(environment):
-            for marker in ("ISSUE199_ATTEMPT=", "ISSUE199_COMPILE_ATTEMPT="):
-                if entry == marker + identity:
-                    environment[index] = marker + "{attempt}"
-                    break
+            if entry == marker + identity:
+                environment[index] = marker + "{attempt}"
     return request
 
 
@@ -137,15 +146,24 @@ def file_inventory(root):
             for path in root.rglob("*") if path.is_file() or path.is_symlink()}
 
 
+def inventory_summary(value):
+    return {"files": len(value), "sha256": base.digest(json.dumps(value, sort_keys=True).encode())}
+
+
 def _mutated_snapshot(snapshot, storage, mode, root_role, relative):
     changed = storage / mode / root_role
     shutil.copytree(snapshot / root_role, changed, symlinks=True)
     target = changed / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes((target.read_bytes() if target.exists() else b"") + b"\n// single input mutation\n")
-    before, after = file_inventory(snapshot / root_role), file_inventory(changed)
-    mutations = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
-    assert mutations == [relative]
+    if mode == "unlistable-harness":
+        target.chmod(0)
+        before, after = file_inventory(snapshot / root_role), file_inventory(changed)
+        mutations = [relative]
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((target.read_bytes() if target.exists() else b"") + b"\n// single input mutation\n")
+        before, after = file_inventory(snapshot / root_role), file_inventory(changed)
+        mutations = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        assert mutations == [relative]
     if mode == "ignored-shadow":
         # Git metadata is OUTSIDE the mounted compiler snapshot.
         metadata = storage / "ignore-check"
@@ -187,7 +205,9 @@ def build_controls(prefix, compile_attempt):
     cases = (("ignored-shadow", "source", "fabric_fixture.hpp", "rtt_source_extra"),
              ("git-metadata", "source", ".git/unverified", "rtt_source_extra"),
              ("gitlink-extra", "source", "tt_metal/third_party/tracy/shadow.hpp", "rtt_source_extra"),
-             ("googletest-byte", "deps", "googletest/googletest/include/gtest/gtest.h", "rtt_source_bytes"))
+             ("googletest-byte", "deps", "googletest/googletest/include/gtest/gtest.h", "rtt_source_bytes"),
+             ("deps-extra-root", "deps", "unexpected-root/header.hpp", "rtt_dependency_root"),
+             ("unlistable-harness", "harness", "enodia/tt/bench/issue199", "rtt_source_walk"))
     for mode, root_role, relative, reason in cases:
         changed, before, after, mutations = _mutated_snapshot(snapshot, storage, mode, root_role, relative)
         identity = base._identity(prefix + "-" + mode)
@@ -210,6 +230,30 @@ def build_controls(prefix, compile_attempt):
             "scope": "strict snapshot single-file mutations; no compiler/worker/device execution in negatives"}
 
 
+def _public_strings(value):
+    if isinstance(value, str):
+        return value.replace(str(base.ROOT.resolve()), "{worktree}")
+    if isinstance(value, list):
+        return [_public_strings(child) for child in value]
+    if isinstance(value, dict):
+        return {key: _public_strings(child) for key, child in value.items()}
+    return value
+
+
+def _public_record(raw, raw_path, *, compact_inventory=False):
+    public = deepcopy(raw)
+    public = _public_strings(public)
+    if compact_inventory:
+        for row, raw_row in zip(public["checks"], raw["checks"], strict=True):
+            for key in ("positive_inventory", "negative_inventory"):
+                row[key] = inventory_summary(raw_row[key])
+    public["private_original_sha256"] = base.digest(raw_path.read_bytes())
+    public["public_copy_policy"] = (
+        "Raw request pairs and inventory contents retained under out/; public record keeps normalized pairs, "
+        "inventory counts, hashes, and differences")
+    return public
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attempt", required=True)
@@ -220,11 +264,15 @@ def main():
     output = base.ROOT / QUALIFICATION_DIRECTORY / (prefix + "-proof")
     output.mkdir(mode=0o700)
     bootstrap = bootstrap_controls(prefix + "-boot")
-    base.publish(output / "bootstrap.json", bootstrap)
+    raw_bootstrap = output / "bootstrap.raw.json"
+    base.publish(raw_bootstrap, bootstrap)
+    base.publish(output / "bootstrap.json", _public_record(bootstrap, raw_bootstrap))
     if not bootstrap["all_passed"]:
         return 2
     build = build_controls(prefix + "-build", args.compile_attempt)
-    base.publish(output / "build-inputs.json", build)
+    raw_build = output / "build-inputs.raw.json"
+    base.publish(raw_build, build)
+    base.publish(output / "build-inputs.json", _public_record(build, raw_build, compact_inventory=True))
     return 0 if build["all_passed"] else 2
 
 

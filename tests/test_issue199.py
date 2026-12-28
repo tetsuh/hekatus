@@ -177,7 +177,8 @@ def test_phase_uses_inherited_transport_only_after_approval(monkeypatch):
     monkeypatch.setattr(m.base, "_read", lambda *a: b"binary")
     monkeypatch.setattr(m.base, "_approved_nodes", lambda *a: calls.append("nodes") or ["/dev/tenstorrent/0", "/dev/tenstorrent/1"])
     captured = []
-    monkeypatch.setattr(m.base, "capture", lambda *a, **kw: captured.append(kw))
+    monkeypatch.setattr(m.base, "capture", lambda *a, **kw: captured.append(kw) or {
+        "exit": 0, "terminated": True, "containers_clean": True})
     assert m.capture_phase(env["attempt"]) == 2
     assert calls == ["binary", "nodes"]
     assert captured[0]["binary_name"] == m.BINARY
@@ -189,6 +190,33 @@ def test_phase_uses_inherited_transport_only_after_approval(monkeypatch):
         m.capture_phase(env["attempt"])
     assert calls == []
     assert len(captured) == 1
+
+
+@pytest.mark.parametrize("exit_code,stdout,stderr,reason", [
+    (134, b"", b"", "native_exit"),
+    (0, b"Timed out while waiting for active Ethernet core 24-25 to become active again" + b"\n", b"", "native_ethernet_heartbeat_timeout"),
+    (0, b"", b"| critical | teardown diagnostic" + b"\n", "teardown_critical"),
+])
+def test_capture_phase_stops_each_native_failure(monkeypatch, exit_code, stdout, stderr, reason):
+    env, receipt = modern_env(), qualification()
+    approval = m.approval_record(env, receipt, "head")
+    monkeypatch.setattr(m.base, "_authorize_environment", lambda *a: (env, receipt))
+    monkeypatch.setattr(m.base, "_load", lambda *a: approval)
+    monkeypatch.setattr(m.base, "_git", lambda *a: "head")
+    monkeypatch.setattr(m, "_compile_qualification", lambda *a: None)
+    monkeypatch.setattr(m.base, "_binary_binding", lambda *a: None)
+    monkeypatch.setattr(m.base, "_approved_nodes", lambda *a: ["/dev/tenstorrent/0", "/dev/tenstorrent/1"])
+    def read(path, *args, **kwargs):
+        if str(path).endswith("stdout.bin"):
+            return stdout
+        if str(path).endswith("stderr.bin"):
+            return stderr
+        return b"binary"
+    monkeypatch.setattr(m.base, "_read", read)
+    monkeypatch.setattr(m.base, "capture", lambda *a, **kw: {
+        "exit": exit_code, "terminated": True, "containers_clean": True})
+    with pytest.raises(ValueError, match="^rtt_native_stop_" + reason + "$|^rtt_capture_stop$"):
+        m.capture_phase(env["attempt"])
 
 
 def test_capture_manifest_contains_native_atomic_result(tmp_path):

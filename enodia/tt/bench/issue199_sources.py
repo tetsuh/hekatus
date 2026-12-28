@@ -44,12 +44,56 @@ DEPENDENCY_PINS = {
     "tt-logger": ("359183f6549c65f8b1a4aee7940fa9d966c2b626", "a91c04366aed14a90e57399ca2ca81c2273738f9d65c7c04c1b9f618f9c5cd32")}
 
 
+def _compiler_case(request):
+    argv = request.get("argv")
+    if type(argv) is not list or argv.count("-o") != 1 or argv.index("-o") + 1 >= len(argv):
+        raise ValueError("rtt_compile_control")
+    output = argv[argv.index("-o") + 1]
+    if output == "{case}/brisc/kernel.o":
+        return "{case}"
+    match = re.fullmatch(r"(/capture/offline-inputs/[^/]+)/brisc/kernel\.o", output, re.ASCII)
+    if match is None:
+        raise ValueError("rtt_compile_control")
+    return match.group(1)
+
+
+def _compiler_control_view(request):
+    case = _compiler_case(request)
+    include = request.get("generated_include")
+    prefix, suffix = '#include "', '"\n'
+    if type(include) is not str or not include.startswith(prefix) or not include.endswith(suffix):
+        raise ValueError("rtt_compile_control")
+    included = include[len(prefix):-len(suffix)]
+    if case == "{case}":
+        if request.get("cwd") != "{case}/brisc":
+            raise ValueError("rtt_compile_control")
+        match = re.fullmatch(r"/capture/offline-inputs/[^/]+(/echo\.cpp)", included, re.ASCII)
+        if match is None:
+            raise ValueError("rtt_compile_control")
+        included = "{case}" + match.group(1)
+    elif included == case + "/echo.cpp" and request.get("cwd") == case + "/brisc":
+        included = "{case}/echo.cpp"
+    else:
+        raise ValueError("rtt_compile_control")
+    view = dict(request)
+    view["argv"] = [_replace_case_path(value, case) for value in request["argv"]]
+    view["cwd"] = _replace_case_path(view.get("cwd", ""), case)
+    view["generated_include"] = prefix + included + suffix
+    return view
+
+
+def _replace_case_path(value, case):
+    if value == case or value.startswith(case + "/"):
+        return "{case}" + value[len(case):]
+    return value
+
+
 def compiler_control(positive, negative):
-    """Retain the whole normalized compiler request, differing in one API token."""
+    """Retain actual compiler inputs, differing in one API token."""
+    fields = {"argv", "cwd", "environment", "source", "generated_include",
+              "clock_header_sha256", "descriptor_sha256"}
     if (type(positive) is not dict or type(negative) is not dict
-            or set(positive) != {"argv", "cwd", "environment", "source", "generated_include",
-                                 "clock_header_sha256", "descriptor_sha256"}
-            or set(negative) != set(positive)):
+            or set(positive) != fields or set(negative) != fields):
         raise ValueError("rtt_compile_control")
     before, after = positive["source"], negative["source"]
     if (type(before) is not str or type(after) is not str
@@ -57,9 +101,9 @@ def compiler_control(positive, negative):
             or after != before.replace("fabric_set_unicast_route<false>", "issue199_missing_api<false>")):
         raise ValueError("rtt_compile_control")
     try:
-        left = json.dumps({key: value for key, value in positive.items() if key != "source"},
+        left = json.dumps(_compiler_control_view(positive) | {"source": None},
                           sort_keys=True, allow_nan=False)
-        right = json.dumps({key: value for key, value in negative.items() if key != "source"},
+        right = json.dumps(_compiler_control_view(negative) | {"source": None},
                            sort_keys=True, allow_nan=False)
     except (TypeError, ValueError) as exc:
         raise ValueError("rtt_compile_control") from exc
@@ -67,6 +111,29 @@ def compiler_control(positive, negative):
         raise ValueError("rtt_compile_control")
     return {"positive_request": positive, "negative_request": negative,
             "differences": ["/source"], "single_factor": "one missing API token"}
+
+
+def echo_case(value, role):
+    from copy import deepcopy
+
+    case = deepcopy(next(case for case in value["cases"] if case["id"] == "captured-rx"))
+    case["id"] = "echo-role-" + str(role)
+    case["kernel"] = "/harness/enodia/tt/bench/issue199/echo.cpp"
+    case["origin"] = "pinned BRISC/Watcher/NOC0 options; new role-only compile vector"
+    case["defines"] = [x for x in case["defines"]
+                       if not x.startswith(("FULL_KERNEL_NAME=", "KERNEL_COMPILE_TIME_ARGS="))]
+    case["defines"] += ['FULL_KERNEL_NAME="issue199_echo/role' + str(role) + '/"',
+                         "KERNEL_COMPILE_TIME_ARGS=" + str(role)]
+    return case
+
+
+def compile_argv(value, case, root, output_root):
+    from enodia.tt.bench import issue196_compile as old
+
+    working = output_root / case["id"] / case["processor"]
+    return [old.COMPILER, *old.options(value, case, root), "-c",
+            "-o", str(working / "kernel.o"), str(root / old.driver(case)),
+            "-MF", str(working / "kernel.d")]
 
 
 def normalized_compile_argv(argv, identity):
@@ -167,8 +234,20 @@ def verify_snapshot(metal, umd, inventory):
 
 
 def verify_dependencies(deps, inventory, *, snapshot=False):
+    if snapshot:
+        _verify_dependency_root(deps)
     return _verify({role: deps / role for role in DEPENDENCY_PINS}, DEPENDENCY_PINS,
                    inventory, snapshot=snapshot)
+
+
+def _verify_dependency_root(deps):
+    try:
+        entries = {entry.name: entry for entry in os.scandir(deps)}
+    except OSError as exc:
+        raise ValueError("rtt_dependency_root") from exc
+    expected = set(DEPENDENCY_PINS)
+    if set(entries) != expected or any(not entry.is_dir(follow_symlinks=False) for entry in entries.values()):
+        raise ValueError("rtt_dependency_root")
 
 
 def _verify(roots, pins, inventory, *, snapshot=False, graft=None):
@@ -264,9 +343,27 @@ def copy_harness(root, output, names=COMPILE_INPUTS):
 
 
 def verify_harness(root):
-    names = {path.relative_to(root).as_posix() for path in root.rglob("*")
-             if path.is_file() or path.is_symlink()}
-    if names != set(COMPILE_INPUTS):
+    allowed = set(COMPILE_INPUTS)
+    parents = _snapshot_parents(root, allowed, None)
+    found = set()
+    try:
+        walker = os.walk(root, followlinks=False, onerror=_snapshot_walk_error)
+        for parent, directories, files in walker:
+            directory = type(root)(parent)
+            for name in directories:
+                path = directory / name
+                _snapshot_directory(path, root, allowed, parents, None)
+                if path.is_symlink():
+                    raise ValueError("rtt_source_extra")
+            for name in files:
+                path = directory / name
+                relative = path.relative_to(root).as_posix()
+                if relative not in allowed or path.is_dir():
+                    raise ValueError("rtt_source_extra")
+                found.add(relative)
+    except OSError as exc:
+        raise ValueError("rtt_source_walk") from exc
+    if found != allowed:
         raise ValueError("rtt_source_extra")
 
 
