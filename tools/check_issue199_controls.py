@@ -15,6 +15,7 @@ from enodia.tt.bench import issue199_sources as sources
 
 LIBRARY = "/opt/venv/lib/python3.12/site-packages/ttnn/build/lib/libtt_metal.so"
 MISSING_LIBRARY = "missing-library"
+ATTEMPT_SLOT = "{attempt}"
 SOURCE_DIRECTORY = "source"
 CHECK_DIRECTORY = "g0/checks"
 QUALIFICATION_DIRECTORY = "out/issue199"
@@ -45,7 +46,7 @@ def _profile_marker(request):
 
 def _contains_literal(value):
     if isinstance(value, str):
-        return "{attempt}" in value
+        return ATTEMPT_SLOT in value
     if isinstance(value, list):
         return any(_contains_literal(child) for child in value)
     if isinstance(value, dict):
@@ -65,36 +66,33 @@ def _normalize_attempt(request, identity):
     owned = [entry for entry in entries if entry == marker + identity]
     if len(entries) != 1 or len(owned) != 1:
         raise ValueError("rtt_control_attempt")
-    environment[environment.index(owned[0])] = marker + "{attempt}"
+    environment[environment.index(owned[0])] = marker + ATTEMPT_SLOT
     runtime = "/harness/enodia/tt/bench/issue199/runtime.py"
     if marker == "ISSUE199_ATTEMPT=":
         if (type(command) is not list or len(command) < 2 or command[-2] != runtime
                 or command[-1] not in (identity, identity + "-foreign")):
             raise ValueError("rtt_control_attempt")
-        command[-1] = "{attempt}" if command[-1] == identity else "{attempt}-foreign"
+        command[-1] = ATTEMPT_SLOT + command[-1].removeprefix(identity)
     return request
 
 
+def _children(value):
+    """Name the children of an object or list; None for a scalar."""
+    if type(value) is dict:
+        return value
+    return dict(enumerate(value)) if type(value) is list else None
+
+
 def request_differences(positive, negative, path=""):
-    if type(positive) is dict and type(negative) is dict:
-        result = []
-        for key in sorted(positive.keys() | negative.keys()):
-            subpath = path + "/" + key
-            if key not in positive or key not in negative:
-                result.append(subpath)
-            else:
-                result += request_differences(positive[key], negative[key], subpath)
-        return result
-    if type(positive) is list and type(negative) is list:
-        result = []
-        for index in range(max(len(positive), len(negative))):
-            subpath = path + "/" + str(index)
-            if index >= len(positive) or index >= len(negative):
-                result.append(subpath)
-            else:
-                result += request_differences(positive[index], negative[index], subpath)
-        return result
-    return [] if positive == negative and type(positive) is type(negative) else [path]
+    left, right = _children(positive), _children(negative)
+    if type(positive) is not type(negative) or left is None:
+        return [] if positive == negative and type(positive) is type(negative) else [path]
+    result = []
+    for key in sorted(left.keys() | right.keys()):
+        subpath = f"{path}/{key}"
+        both = key in left and key in right
+        result += request_differences(left[key], right[key], subpath) if both else [subpath]
+    return result
 
 
 def comparison(positive, negative, factor, expected):

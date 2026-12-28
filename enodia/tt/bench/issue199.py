@@ -228,7 +228,8 @@ def validate_compile_proof(proof):
 def compile_environment(identity):
     """The environment the sandbox request sets; the image adds its own entries."""
     entries = base.request("B", identity, base.ASSETS, WORK / "unused", uid=1000, gid=1000)["Env"]
-    return dict(entry.split("=", 1) for entry in entries) | {"ISSUE199_COMPILE_ATTEMPT": identity}
+    settings = {name: value for name, _, value in (entry.partition("=") for entry in entries)}
+    return settings | {"ISSUE199_COMPILE_ATTEMPT": identity}
 
 
 def _validate_compile_environment(proof, rows):

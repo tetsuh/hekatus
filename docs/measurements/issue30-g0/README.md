@@ -19,7 +19,7 @@ probes exited 1 at `No chips detected in the cluster` (T tt_cluster.cpp:122),
 with empty local chip/PCIe enumeration. The wrapper returned 2, not acceptance.
 The original [build receipt](build-receipt.json) / [historical G0 receipt](receipt.json)
 remain immutable evidence for their original head. **Current host admission selects
-[G0 receipt v24](receipt-v24.json)** for the separately approved Issue199 phase
+[G0 receipt v25](receipt-v25.json)** for the separately approved Issue199 phase
 and66 source hashes. The Issue #218 successor records are [compile-proof-v12](../issue199/compile-proof-v12.json), [bootstrap-controls-v6](../issue199/bootstrap-controls-v6.json), [snapshot-controls-v6](../issue199/snapshot-controls-v6.json), and [host-qualification-v8](../issue199/host-qualification-v8.json); they keep `execution_authorized=false` and add no hardware authority. V18 and the #205 attempt remain historical, unchanged;
 [v8 qualification](../issue199/host-qualification-v8.json) binds the final #207/#208/#218
 board-free clock, teardown, and evidence-guard correction. V19 remains immutable. Its new echo objects/host link were checked in a no-device
