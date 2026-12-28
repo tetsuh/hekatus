@@ -24,6 +24,7 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
                   "docs/measurements/2026-11-24-issue30-b-smoke/B-native-evidence.tar.gz")
 SOURCE_BYTES_REASON = "rtt_source_bytes"
 COMPILE_SOURCES_REASON = "rtt_compile_sources"
+CASE_SLOT = "{case}"
 HOST_COMMANDS = {
     "host_configure": ("cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host",
                        "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"),
@@ -49,8 +50,8 @@ def _compiler_case(request):
     if type(argv) is not list or argv.count("-o") != 1 or argv.index("-o") + 1 >= len(argv):
         raise ValueError("rtt_compile_control")
     output = argv[argv.index("-o") + 1]
-    if output == "{case}/brisc/kernel.o":
-        return "{case}"
+    if output == CASE_SLOT + "/brisc/kernel.o":
+        return CASE_SLOT
     match = re.fullmatch(r"(/capture/offline-inputs/[^/]+)/brisc/kernel\.o", output, re.ASCII)
     if match is None:
         raise ValueError("rtt_compile_control")
@@ -64,15 +65,15 @@ def _compiler_control_view(request):
     if type(include) is not str or not include.startswith(prefix) or not include.endswith(suffix):
         raise ValueError("rtt_compile_control")
     included = include[len(prefix):-len(suffix)]
-    if case == "{case}":
-        if request.get("cwd") != "{case}/brisc":
+    if case == CASE_SLOT:
+        if request.get("cwd") != CASE_SLOT + "/brisc":
             raise ValueError("rtt_compile_control")
         match = re.fullmatch(r"/capture/offline-inputs/[^/]+(/echo\.cpp)", included, re.ASCII)
         if match is None:
             raise ValueError("rtt_compile_control")
-        included = "{case}" + match.group(1)
+        included = CASE_SLOT + match.group(1)
     elif included == case + "/echo.cpp" and request.get("cwd") == case + "/brisc":
-        included = "{case}/echo.cpp"
+        included = CASE_SLOT + "/echo.cpp"
     else:
         raise ValueError("rtt_compile_control")
     view = dict(request)
@@ -84,7 +85,7 @@ def _compiler_control_view(request):
 
 def _replace_case_path(value, case):
     if value == case or value.startswith(case + "/"):
-        return "{case}" + value[len(case):]
+        return CASE_SLOT + value[len(case):]
     return value
 
 
@@ -149,9 +150,9 @@ def normalized_compile_argv(argv, identity):
     normalized = []
     for arg in argv:
         if arg == directory:
-            normalized.append("{case}")
+            normalized.append(CASE_SLOT)
         elif arg.startswith(directory + "/"):
-            normalized.append("{case}" + arg[len(directory):])
+            normalized.append(CASE_SLOT + arg[len(directory):])
         else:
             normalized.append(arg)
     return normalized

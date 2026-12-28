@@ -10,13 +10,13 @@
           "40s",
           "python3",
           "/harness/enodia/tt/bench/issue199/runtime.py",
-          "issue218-controls-v10-boot-positive"
+          "issue218-controls-v11-boot-positive"
         ],
         "artifacts": [
           {
             "bytes": 390,
             "path": "capture-clock.json",
-            "sha256": "58fbced7bcd2176e6dd107bb3e6cb638c4a8a3e3a83b14d7110393de61178a7c"
+            "sha256": "b063c807206cdfab6e6c94eb38c2b2756ad81f0dac259e0fcec3cf1e7a907a90"
           },
           {
             "bytes": 23,
@@ -41,7 +41,7 @@
           {
             "bytes": 691,
             "path": "native/gtest.xml",
-            "sha256": "04a426a60620a3f6489250806a6e07813395a7c3630d7bfb7277217461764ce8"
+            "sha256": "b2fec16bf15154dafb81512f3c65ef870c821b991370789eda27a1b62cdb2976"
           },
           {
             "bytes": 337,
@@ -56,16 +56,16 @@
           {
             "bytes": 5960,
             "path": "stdout.bin",
-            "sha256": "decacb38f54560e0267c60f6cec55b3a329a264eb3ecd5d41913896a3ebae9ee"
+            "sha256": "79dfee41aef996ecd06a905567b13f12c8433557a12199c508b1d73c8ecec026"
           }
         ],
-        "attempt": "issue218-controls-v10-boot-positive",
+        "attempt": "issue218-controls-v11-boot-positive",
         "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 0.5180033240030752,
+        "elapsed_seconds": 0.5163396130083129,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -75,7 +75,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_ATTEMPT=issue218-controls-v10-boot-positive"
+          "ISSUE199_ATTEMPT=issue218-controls-v11-boot-positive"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -90,7 +90,7 @@
       "qualified": true,
       "reason": "actual native zero-chip refusal after successful production bootstrap",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "stdout_sha256": "decacb38f54560e0267c60f6cec55b3a329a264eb3ecd5d41913896a3ebae9ee"
+      "stdout_sha256": "79dfee41aef996ecd06a905567b13f12c8433557a12199c508b1d73c8ecec026"
     },
     {
       "comparison": {
@@ -225,13 +225,13 @@
           "40s",
           "python3",
           "/harness/enodia/tt/bench/issue199/runtime.py",
-          "issue218-controls-v10-boot-missing-library"
+          "issue218-controls-v11-boot-missing-library"
         ],
         "artifacts": [
           {
-            "bytes": 395,
+            "bytes": 398,
             "path": "capture-clock.json",
-            "sha256": "b9e6500bdfdddb41ff14f3ed6253debf2e8899bc22984dd3b9dd064b74d91b39"
+            "sha256": "ecaca34553070b7e3975c45141a70d05ccf5e3b88884603c445175e4d06e682f"
           },
           {
             "bytes": 23,
@@ -264,13 +264,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue218-controls-v10-boot-missing-library",
+        "attempt": "issue218-controls-v11-boot-missing-library",
         "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 0.415616587997647,
+        "elapsed_seconds": 0.4129538900015177,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -280,7 +280,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_ATTEMPT=issue218-controls-v10-boot-missing-library"
+          "ISSUE199_ATTEMPT=issue218-controls-v11-boot-missing-library"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -429,13 +429,13 @@
           "40s",
           "python3",
           "/harness/enodia/tt/bench/issue199/runtime.py",
-          "issue218-controls-v10-boot-identity-mismatch-foreign"
+          "issue218-controls-v11-boot-identity-mismatch-foreign"
         ],
         "artifacts": [
           {
             "bytes": 397,
             "path": "capture-clock.json",
-            "sha256": "acf68c6ed625cb22eadbe5214c96facf6b0a045a76b6c650a920fa260da3bec8"
+            "sha256": "93a3756f88ea71853214d9daec21226d139d83f18c147f149ec43f525a8a31b9"
           },
           {
             "bytes": 23,
@@ -468,13 +468,13 @@
             "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
         ],
-        "attempt": "issue218-controls-v10-boot-identity-mismatch",
+        "attempt": "issue218-controls-v11-boot-identity-mismatch",
         "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
         "client_exit": 1,
         "containers_clean": true,
         "create_status": "identified",
         "device_free": true,
-        "elapsed_seconds": 0.2657937819894869,
+        "elapsed_seconds": 0.26528712500294205,
         "environment": [
           "TT_METAL_WATCHER=1",
           "HOME=/scratch",
@@ -484,7 +484,7 @@
           "TT_METAL_KERNEL_PATH=/source",
           "TT_METAL_CACHE=/capture/cache",
           "TT_METAL_LOGS_PATH=/capture/logs",
-          "ISSUE199_ATTEMPT=issue218-controls-v10-boot-identity-mismatch"
+          "ISSUE199_ATTEMPT=issue218-controls-v11-boot-identity-mismatch"
         ],
         "exit": 1,
         "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
@@ -502,7 +502,7 @@
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
-  "private_original_sha256": "d494fcda4f909044f3467a79ad5e008084e75242d895a58c1a1224c6f057c94a",
+  "private_original_sha256": "8e6f903bd396ab27b1981b16d3bb3a3a28a0459ade92bad4ec7792183d540953",
   "public_copy_policy": "Raw request pairs and inventory contents retained under out/; public record keeps normalized pairs, inventory counts, hashes, and differences",
   "schema": "issue199-production-bootstrap-controls-v2",
   "scope": "exact production argv/environment; no mapped devices/discovery, no dispatch or timing"

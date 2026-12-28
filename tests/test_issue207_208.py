@@ -199,10 +199,12 @@ def test_echo_build_keys_remain_ascii_only():
     line = '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0'
     assert rtt._echo_csv_identity(line, name) == (0, "cache/build/kernels/echo/123/brisc")
     # A non-ASCII decimal key is a malformed named echo identity.
+    malformed = line.replace("123", "\u0661\u0662\u0663")
     with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
-        rtt._echo_csv_identity(line.replace("123", "\u0661\u0662\u0663"), name)
+        rtt._echo_csv_identity(malformed, name)
+    extra_field = line + ", 3"
     with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
-        rtt._echo_csv_identity(line + ", 3", name)
+        rtt._echo_csv_identity(extra_field, name)
 
 
 def test_compiler_control_refuses_second_request_factor():
