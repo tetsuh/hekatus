@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import re
 import shutil
+import stat
 from pathlib import Path
 
 import pytest
@@ -15,6 +18,16 @@ from tools import check_issue199_controls as controls
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN_RESULT = ROOT / "docs/measurements/2026-11-29-issue207-a-b4-l0/run-result.json"
+# Compiler output the sandbox observed. No repository input derives it, so the judge can only
+# check its form; the receipt binds the exact published bytes. Everything else must be judged.
+OBSERVED_CHANGES = {
+    r"(binary|compiler)_sha256": "sandbox file bytes",
+    r"(official_cases|echo_cases)\.\d+\.(stdout|stderr|object|dependency)_sha256": "compiler output",
+    r"(single_mutation|host_configure|host_build)\.(stdout|stderr)_sha256": "compiler output",
+    r"single_mutation\.exit": "any non-zero diagnostic exit",
+    r"(official_cases|echo_cases)\.\d+\.input_dependencies\.\d+\.(path|sha256)": "compiler dependency output",
+    r"(source|dependency)_verification\.[\w-]+\.verified_files": "count behind the pinned tree hash",
+}
 
 
 def recorded_failure():
@@ -75,7 +88,7 @@ def test_control_normalization_does_not_rewrite_unowned_strings(tmp_path):
     positive = rtt.request("prefix", tmp_path / "positive", uid=1000, gid=1000)
     negative = rtt.request("other", tmp_path / "negative", uid=1000, gid=1000)
     positive["HostConfig"]["unowned"] = "prefix"
-    negative["HostConfig"]["unowned"] = "{attempt}"
+    negative["HostConfig"]["unowned"] = "other"
     left = controls.normalize_request(positive, "prefix", tmp_path / "positive")
     right = controls.normalize_request(negative, "other", tmp_path / "negative")
     assert controls.request_differences(left, right) == ["/HostConfig/unowned"]
@@ -88,6 +101,25 @@ def test_case_directory_normalization_does_not_rewrite_siblings():
     normalized = sources.normalized_compile_argv(argv, "echo-role-0")
     assert normalized[1] == "-I" + directory + "-sibling/include"
     assert normalized[3] == "{case}/brisc/kernel.o"
+
+
+@pytest.mark.parametrize("kind", ["external-symlink", "dangling-symlink", "fifo"])
+def test_harness_rejects_non_regular_expected_entries(tmp_path, kind):
+    for name in sources.COMPILE_INPUTS:
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"input")
+    target = tmp_path / sources.COMPILE_INPUTS[0]
+    target.unlink()
+    if kind == "external-symlink":
+        target.symlink_to(tmp_path / "outside.cpp")
+        (tmp_path / "outside.cpp").write_bytes(b"outside")
+    elif kind == "dangling-symlink":
+        target.symlink_to(tmp_path / "missing.cpp")
+    else:
+        os.mkfifo(target)
+    with pytest.raises(ValueError, match="^rtt_source_extra$"):
+        sources.verify_harness(tmp_path)
 
 
 def test_harness_requires_exact_inputs_and_real_directories(tmp_path):
@@ -167,7 +199,7 @@ def test_official_compile_row_identity_is_bound_to_manifest():
 
 
 def test_official_compile_row_rejects_option_substitution():
-    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
+    proof = compile_report("test-option-substitution")
     rows = proof["official_cases"]
     ncrisc = next(row for row in rows if row["processor"] == "ncrisc")
     brisc = next(row for row in rows if row["processor"] == "brisc")
@@ -191,7 +223,7 @@ def test_official_compile_row_rejects_swapped_command():
                                     ["-U" + "KERNEL_COMPILE_TIME_ARGS"],
                                     ["-U", "KERNEL_COMPILE_TIME_ARGS"]])
 def test_echo_compile_role_rejects_split_or_undefined_role(extra):
-    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
+    proof = compile_report("test-role-mutation")
     proof["echo_cases"][0]["argv"][1:1] = extra
     with pytest.raises(ValueError, match="^rtt_compile_role$"):
         rtt.compile_inventory(proof)
@@ -205,6 +237,15 @@ def test_echo_compile_role_rejects_competing_or_bare_definitions():
         bad["echo_cases"][0]["argv"].insert(1, definition)
         with pytest.raises(ValueError, match="^rtt_compile_role$"):
             rtt.compile_inventory(bad)
+
+
+@pytest.mark.parametrize("value", [
+    '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0',
+    '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="\\"echo/123/\\"", ARGS=0',
+])
+def test_live_echo_role_accepts_only_observed_macro_forms(value):
+    line = value
+    assert rtt._echo_csv_identity(line, "cache/build/kernels/kernel_args.csv")[0] == 0
 
 
 def test_live_echo_role_rejects_malformed_definition():
@@ -239,13 +280,187 @@ def test_lifecycle_study_and_planning_links_are_current():
     study = (ROOT / "docs/measurements/issue218-teardown-study.md").read_text()
     design = (ROOT / "docs/design.md").read_text()
     issues = (ROOT / "docs/open-issues.md").read_text()
-    assert "tt_fabric_1d_tx.cpp:291-297" in study
-    assert "publishes final status at `:306`" in study
-    assert "tt_fabric_latency_sender.cpp:174-182" in study
+    assert "tt_fabric_1d_tx.cpp:292-295" in study
+    assert "stores final status at `:302`" in study
+    assert "tt_fabric_latency_sender.cpp:176" in study
     assert "measurements/issue218-teardown-study.md" in design
     assert "measurements/issue218-teardown-study.md" in issues
     assert "root cause remains unconfirmed" in study
     assert "no hardware authority" in study
+
+
+def _leaves(value, path=()):
+    if path:
+        yield path, value
+    children = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
+    for key, child in children:
+        yield from _leaves(child, (*path, key))
+
+
+def _changed(value):
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, int):
+        return value + 1
+    if len(value) == 64:
+        return "0" * 64 if value[0] != "0" else "1" * 64
+    return value + "x"
+
+
+def _single_edits(path, value):
+    """Delete the node, add a key to an object, or change a scalar."""
+    yield "delete", None
+    if isinstance(value, dict):
+        yield "extra", value | {"unexpected": True}
+    elif isinstance(value, list):
+        yield "extra", [*value, "unexpected"]
+    else:
+        yield "change", _changed(value)
+
+
+def _edited(proof, path, kind, replacement):
+    bad = copy.deepcopy(proof)
+    parent = bad
+    for key in path[:-1]:
+        parent = parent[key]
+    if kind == "delete":
+        del parent[path[-1]]
+    else:
+        parent[path[-1]] = replacement
+    return bad
+
+
+def _accepted_edits(proof):
+    accepted = []
+    # The 24 official rows share one schema and one rule; the last one stands for them.
+    skipped = {("official_cases", index) for index in range(23)}
+    for path, value in _leaves(proof):
+        if path[:2] in skipped:
+            continue
+        for kind, replacement in _single_edits(path, value):
+            try:
+                rtt.validate_compile_proof(_edited(proof, path, kind, replacement))
+            except ValueError:
+                continue
+            accepted.append((kind, ".".join(map(str, path))))
+    return accepted
+
+
+def test_every_single_edit_of_a_compile_proof_is_refused_or_listed_as_observed(monkeypatch):
+    proof = compile_report("mutation")
+    driver = {"path": "/source/second.h", "sha256": rtt.base.digest(b"second")}
+    for row in proof["official_cases"] + proof["echo_cases"]:
+        row["input_dependencies"].append(dict(driver))
+    manifest = rtt._compile_manifest()
+    monkeypatch.setattr(rtt, "_compile_manifest", lambda: manifest)
+    rtt.validate_compile_proof(proof)
+    accepted = _accepted_edits(proof)
+    dependency_row = re.compile(r"(official_cases|echo_cases)\.\d+\.input_dependencies\.\d+")
+    image_entry = re.compile(r"(echo_cases|single_mutation)\..*environment")
+    unlisted = [(kind, path) for kind, path in accepted
+                if not (kind == "change" and any(re.fullmatch(rule, path) for rule in OBSERVED_CHANGES))
+                and not (kind == "delete" and dependency_row.fullmatch(path))]
+    assert unlisted == []
+    assert not any(image_entry.match(path) for _, path in accepted)
+    used = {rule for rule in OBSERVED_CHANGES for kind, path in accepted if re.fullmatch(rule, path)}
+    assert used == set(OBSERVED_CHANGES)  # No stale exception.
+
+
+@pytest.mark.parametrize("path", ["/elsewhere/x.h", "/source/../etc/x.h", "relative.h", "/source//x.h",
+                                  "/sourcery/x.h", "/source/x\0.h", "/source", None])
+def test_dependency_path_must_be_normalized_under_an_allowed_root(path):
+    assert sources.require_dependency_path("/source/x.h") == "/source/x.h"
+    with pytest.raises(ValueError, match="^rtt_compile_dependency$"):
+        sources.require_dependency_path(path)
+
+
+def test_compile_environment_must_match_in_every_row_and_carry_the_request():
+    for change in ({"TT_METAL_WATCHER": "0"}, {"ISSUE199_COMPILE_ATTEMPT": "other"}):
+        bad = compile_report("environment")
+        for row in [*bad["echo_cases"], bad["single_mutation"]]:
+            row["normalized_request"]["environment"].update(change)
+        bad["single_mutation"]["comparison"] = sources.compiler_control(
+            bad["echo_cases"][0]["normalized_request"], bad["single_mutation"]["normalized_request"])
+        with pytest.raises(ValueError, match="^rtt_compile_environment$"):
+            rtt.validate_compile_proof(bad)
+
+
+def _echo_line(name='FULL_KERNEL_NAME="echo/123/"', arguments="ARGS=0"):
+    return f"/capture/cache/build/kernels/echo/123/brisc/, {name}, {arguments}"
+
+
+@pytest.mark.parametrize("line", [
+    _echo_line('FULL_KERNEL_NAME_ALT="echo/123/"'), _echo_line('FULL_KERNEL_NAME ="echo/123/"'),
+    _echo_line('FULL_KERNEL_NAME="echo/123/\\"'), _echo_line('FULL_KERNEL_NAME=echo/123/'),
+    _echo_line('FULL_KERNEL_NAME="ec\\ho/123/"'), _echo_line('FULL_KERNEL_NAME="\\"echo/123/"'),
+    _echo_line('FULL_KERNEL_NAME="echo/124/"'), _echo_line(arguments="ARGS_ALT=0"),
+    _echo_line(arguments="ARGS =0"), _echo_line(arguments='ARGS="0"'), _echo_line(arguments="ARGS=0, ARGS=1"),
+])
+def test_live_echo_macro_single_edits_are_refused(line):
+    name = "cache/build/kernels/kernel_args.csv"
+    assert rtt._echo_csv_identity(_echo_line(), name) == (0, "cache/build/kernels/echo/123/brisc")
+    with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
+        rtt._echo_csv_identity(line, name)
+
+
+def test_every_single_edit_of_a_control_request_is_a_second_factor(tmp_path):
+    def normalized(identity):
+        output = tmp_path / identity
+        return controls.normalize_request(rtt.request(identity, output, uid=1000, gid=1000), identity, output)
+
+    positive = normalized("positive")
+    factor, expected = controls._bootstrap_expectation(controls.MISSING_LIBRARY, positive)
+    assert controls.comparison(positive, expected, factor, expected)["differences"] == [factor]
+    edits = 0
+    for path, value in _leaves(expected):
+        for kind, replacement in _single_edits(path, value):
+            bad = _edited(expected, path, kind, replacement)
+            edits += 1
+            with pytest.raises(ValueError, match="^rtt_control_not_single_mutation$"):
+                controls.comparison(positive, bad, factor, expected)
+    assert edits > 50
+
+
+def test_qualification_and_receipt_name_current_record_bytes():
+    def bindings(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("path"), str) and "sha256" in value:
+                yield value["path"], value["sha256"]
+            for child in value.values():
+                yield from bindings(child)
+
+    receipt = json.loads(rtt.base.CURRENT_RECEIPT.read_bytes())
+    qualification = json.loads((ROOT / receipt["host_input_qualification"]["path"]).read_bytes())
+    named = [*bindings(receipt), *bindings(qualification)]
+    assert rtt.COMPILE_PROOF in dict(named)
+    assert [path for path, digest in named if rtt.base.digest((ROOT / path).read_bytes()) != digest] == []
+    rtt._compile_qualification(receipt)
+
+
+def test_control_normalization_rejects_duplicate_attempt_and_literal_placeholder(tmp_path):
+    positive = rtt.request("positive", tmp_path / "positive", uid=1000, gid=1000)
+    positive["Env"].append("ISSUE199_ATTEMPT=positive")
+    with pytest.raises(ValueError, match="^rtt_control_attempt$"):
+        controls.normalize_request(positive, "positive", tmp_path / "positive")
+
+    literal = rtt.request("literal", tmp_path / "literal", uid=1000, gid=1000)
+    literal["Env"].append("MARKER={attempt}")
+    with pytest.raises(ValueError, match="^rtt_control_attempt$"):
+        controls.normalize_request(literal, "literal", tmp_path / "literal")
+
+
+def test_unlistable_mutation_inventory_is_derived_and_mode_is_restored(tmp_path):
+    snapshot = tmp_path / "snapshot"
+    storage = tmp_path / "storage"
+    (snapshot / "harness" / "dir").mkdir(parents=True)
+    (snapshot / "harness" / "dir" / "input.cpp").write_bytes(b"input")
+    (snapshot / "harness" / "dir").chmod(0o755)
+    changed, before, after, mutations, transition = controls._mutated_snapshot(
+        snapshot, storage, "unlistable-harness", "harness", "dir")
+    assert before == after
+    assert mutations == []
+    assert transition == {"path": "dir", "before": "0o755", "after": "0o0"}
+    assert stat.S_IMODE((changed / "dir").stat().st_mode) == 0o755
 
 
 def test_compiler_control_rejects_placeholder_include_evidence():
@@ -280,15 +495,10 @@ def test_compiler_control_accepts_only_a_real_include_newline(ending):
             sources.compiler_control(*pair)
 
 
-def test_receipt_binds_the_current_host_qualification():
-    receipt = json.loads(rtt.base.CURRENT_RECEIPT.read_bytes())
-    bound = receipt["host_input_qualification"]
-    assert rtt.base.digest((ROOT / bound["path"]).read_bytes()) == bound["sha256"]
-
-
 def test_public_controls_are_derived_from_raw_records(tmp_path):
     root = str(controls.base.ROOT.resolve())
-    comparison = controls.comparison({"Env": ["A=1", root + "/x"]}, {"Env": ["A=2", root + "/x"]}, "/Env/0")
+    comparison = controls.comparison({"Env": ["A=1", root + "/x"]}, {"Env": ["A=2", root + "/x"]}, "/Env/0",
+                                     {"Env": ["A=2", root + "/x"]})
     raw = {"checks": [{"comparison": comparison, "positive_inventory": {"a": "1"},
                        "negative_inventory": {"a": "1", "b": "2"}}], "all_passed": True}
     path = tmp_path / "record.raw.json"
@@ -304,7 +514,7 @@ def test_public_controls_are_derived_from_raw_records(tmp_path):
 
 
 def test_public_snapshot_controls_are_compact_and_private_bound():
-    public = ROOT / "docs/measurements/issue199/snapshot-controls-v5.json"
+    public = ROOT / "docs/measurements/issue199/snapshot-controls-v6.json"
     value = json.loads(public.read_bytes())
     assert public.stat().st_size < 100_000
     assert isinstance(value.get("private_original_sha256"), str)
@@ -323,13 +533,13 @@ def test_public_snapshot_controls_are_compact_and_private_bound():
         return False
 
     assert not contains_inventory(value)
-    bootstrap = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v5.json").read_bytes())
+    bootstrap = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v6.json").read_bytes())
     historical = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v4.json").read_bytes())
     assert set(historical) - {"private_original_sha256", "public_copy_policy"} <= set(bootstrap)
 
 
 def test_include_binding_rejects_other_case_and_wrong_cwd():
-    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v11.json").read_bytes())
+    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
     bad = copy.deepcopy(proof)
     bad["single_mutation"]["normalized_request"]["generated_include"] = (
         bad["echo_cases"][0]["normalized_request"]["generated_include"])

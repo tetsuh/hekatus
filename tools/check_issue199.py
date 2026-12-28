@@ -28,10 +28,20 @@ def run_step(name, command, cwd, *, timeout=240):
             "stderr_sha256": old.sha(stderr_path.read_bytes())}
 
 
+def _dependency_evidence(path, cwd):
+    text = path.read_text().replace("\\\n", " ").partition(":")[2]
+    entries = []
+    for name in sorted(set(text.split())):
+        normalized = sources.resolve_dependency(name, cwd)
+        entries.append({"path": normalized, "sha256": old.sha(Path(normalized).read_bytes())})
+    return entries
+
+
 def new_compile(value, case, root, inputs, *, negative=False):
     directory = inputs / case["id"]
     directory.mkdir()
-    (directory / "chlkc_descriptors.h").write_bytes((inputs / "captured-rx/chlkc_descriptors.h").read_bytes())
+    descriptor = directory / "chlkc_descriptors.h"
+    descriptor.write_bytes((inputs / "captured-rx/chlkc_descriptors.h").read_bytes())
     original = Path(case["kernel"])
     raw = original.read_bytes()
     if negative:
@@ -46,19 +56,17 @@ def new_compile(value, case, root, inputs, *, negative=False):
     working.mkdir()
     command = sources.compile_argv(value, case, root, inputs)
     result = run_step("compile", command, working, timeout=40)
-    result |= {"id": case["id"], "kernel_sha256": old.sha(kernel.read_bytes()), "input_dependencies": [],
+    source = raw.decode()
+    result |= {"id": case["id"], "cwd": str(working), "kernel_sha256": old.sha(raw),
+               "source": source, "clock_header_sha256": old.sha(clock.read_bytes()),
+               "descriptor_sha256": old.sha(descriptor.read_bytes()), "input_dependencies": [],
                "normalized_request": {"argv": sources.normalized_compile_argv(command, case["id"]),
                    "cwd": "{case}/brisc", "environment": dict(os.environ),
-                   "source": kernel.read_text(), "generated_include": '#include "' + str(kernel) + '"\n',
+                   "source": source, "generated_include": '#include "' + str(kernel) + '"\n',
                    "clock_header_sha256": old.sha(clock.read_bytes()),
-                   "descriptor_sha256": old.sha((directory / "chlkc_descriptors.h").read_bytes())}}
+                   "descriptor_sha256": old.sha(descriptor.read_bytes())}}
     if result["exit"] == 0:
-        text = (working / KERNEL_DEPENDENCY).read_text().replace("\\\n", " ").partition(":")[2]
-        for name in sorted(set(text.split())):
-            path = (Path(name) if Path(name).is_absolute() else working / name).resolve()
-            if not any(path.is_relative_to(p) for p in (HARNESS, Path("/capture"), Path("/source"), runtime.IMAGE_ROOT, Path("/opt/tenstorrent/sfpi"))):
-                raise ValueError("compile_dependency_escape")
-            result["input_dependencies"].append({"path": name, "sha256": old.sha(path.read_bytes())})
+        result["input_dependencies"] = _dependency_evidence(working / KERNEL_DEPENDENCY, working)
         result["object_sha256"] = old.sha((working / KERNEL_OBJECT).read_bytes())
         result["dependency_sha256"] = old.sha((working / KERNEL_DEPENDENCY).read_bytes())
     else:
@@ -77,11 +85,11 @@ def compile_official(value, case, root, inputs):
     command = sources.compile_argv(value, case, root, inputs)
     result = run_step("compile", command, working, timeout=40)
     result |= {"id": case["id"], "kernel": case["kernel"], "processor": case["processor"],
-               "origin": case["origin"], "input_dependencies": []}
+               "origin": case["origin"], "cwd": str(working), "input_dependencies": []}
     if result["exit"] == 0:
         result["object_sha256"] = old.sha(obj.read_bytes())
         result["dependency_sha256"] = old.sha(dep.read_bytes())
-        result["input_dependencies"] = old.dependency_hashes(dep)
+        result["input_dependencies"] = _dependency_evidence(dep, working)
     return result
 
 
@@ -128,7 +136,7 @@ def main():
               "host_configure": configure, "host_build": build,
               "compiler_sha256": old.sha(Path(old.COMPILER).read_bytes()),
               "binary_sha256": old.sha(Path("/capture/host/issue199_rtt").read_bytes()) if build["exit"] == 0 else None,
-              "scope": "object compilation and host link only; no dispatch, ELF firmware link or timing claim"}
+              "scope": sources.COMPILE_SCOPE}
     source_after = sources.verify_snapshot(runtime.SOURCE_ROOT, runtime.SOURCE_ROOT / UMD_RELATIVE, inventory)
     dependencies_after = sources.verify_dependencies(DEPENDENCIES, inventory, snapshot=True)
     sources.verify_harness(HARNESS)

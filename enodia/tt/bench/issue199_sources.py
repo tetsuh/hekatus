@@ -8,8 +8,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
+import stat
 import subprocess
 
 COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199/host.cpp",
@@ -25,6 +27,10 @@ COMPILE_INPUTS = ("enodia/tt/bench/issue199/echo.cpp", "enodia/tt/bench/issue199
 SOURCE_BYTES_REASON = "rtt_source_bytes"
 COMPILE_SOURCES_REASON = "rtt_compile_sources"
 CASE_SLOT = "{case}"
+DEPENDENCY_PATH_REASON = "rtt_compile_dependency"
+COMPILE_SCOPE = "object compilation and host link only; no dispatch, ELF firmware link or timing claim"
+COMPILE_ALLOWED_ROOTS = ("/harness", "/capture", "/source", "/opt/tenstorrent/sfpi",
+                        "/opt/venv/lib/python3.12/site-packages/ttnn")
 HOST_COMMANDS = {
     "host_configure": ("cmake", "-S", "/harness/enodia/tt/bench/issue199", "-B", "/capture/host",
                        "-G", "Ninja", "-DCMAKE_CXX_COMPILER=/usr/bin/c++", "-DCMAKE_BUILD_TYPE=Release"),
@@ -359,13 +365,31 @@ def verify_harness(root):
             for name in files:
                 path = directory / name
                 relative = path.relative_to(root).as_posix()
-                if relative not in allowed or path.is_dir():
+                mode = os.stat(path, follow_symlinks=False).st_mode
+                if relative not in allowed or not stat.S_ISREG(mode):
                     raise ValueError("rtt_source_extra")
                 found.add(relative)
     except OSError as exc:
         raise ValueError("rtt_source_walk") from exc
     if found != allowed:
         raise ValueError("rtt_source_extra")
+
+
+def require_dependency_path(value):
+    """Lexical rule shared by producer and judge; never consults the judging host's files."""
+    if (type(value) is not str or "\0" in value or not value.startswith("/")
+            or posixpath.normpath(value) != value
+            or not any(value.startswith(root + "/") for root in COMPILE_ALLOWED_ROOTS)):
+        raise ValueError(DEPENDENCY_PATH_REASON)
+    return value
+
+
+def resolve_dependency(name, cwd):
+    """Producer side: resolve inside the sandbox, then apply the shared rule."""
+    path = (cwd / name).resolve()
+    if not path.is_file():
+        raise ValueError(DEPENDENCY_PATH_REASON)
+    return require_dependency_path(path.as_posix())
 
 
 def input_digests(root, names=COMPILE_INPUTS):
@@ -384,6 +408,7 @@ def _verification_field(value, pins, reason):
         raise ValueError(reason)
     for role, (pin, tree) in pins.items():
         row = value[role]
-        if (type(row) is not dict or row.get("commit") != pin or row.get("tree_sha256") != tree
+        if (type(row) is not dict or set(row) != {"commit", "tree_sha256", "verified_files"}
+                or row.get("commit") != pin or row.get("tree_sha256") != tree
                 or type(row.get("verified_files")) is not int or row["verified_files"] <= 0):
             raise ValueError(reason)

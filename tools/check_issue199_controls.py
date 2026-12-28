@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 from copy import deepcopy
+from stat import S_IMODE
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue199 as rtt
@@ -42,20 +43,35 @@ def _profile_marker(request):
     raise ValueError("rtt_control_profile")
 
 
+def _contains_literal(value):
+    if isinstance(value, str):
+        return "{attempt}" in value
+    if isinstance(value, list):
+        return any(_contains_literal(child) for child in value)
+    if isinstance(value, dict):
+        return any(_contains_literal(child) for child in value.values())
+    return False
+
+
 def _normalize_attempt(request, identity):
+    if _contains_literal(request):
+        raise ValueError("rtt_control_attempt")
     marker = _profile_marker(request)
     command = request.get("Cmd")
-    runtime = "/harness/enodia/tt/bench/issue199/runtime.py"
-    if marker == "ISSUE199_ATTEMPT=" and type(command) is list and len(command) >= 2 and command[-2] == runtime:
-        if command[-1] == identity:
-            command[-1] = "{attempt}"
-        elif command[-1] == identity + "-foreign":
-            command[-1] = "{attempt}-foreign"
     environment = request.get("Env")
-    if type(environment) is list:
-        for index, entry in enumerate(environment):
-            if entry == marker + identity:
-                environment[index] = marker + "{attempt}"
+    if type(environment) is not list:
+        raise ValueError("rtt_control_attempt")
+    entries = [entry for entry in environment if type(entry) is str and entry.startswith(marker)]
+    owned = [entry for entry in entries if entry == marker + identity]
+    if len(entries) != 1 or len(owned) != 1:
+        raise ValueError("rtt_control_attempt")
+    environment[environment.index(owned[0])] = marker + "{attempt}"
+    runtime = "/harness/enodia/tt/bench/issue199/runtime.py"
+    if marker == "ISSUE199_ATTEMPT=":
+        if (type(command) is not list or len(command) < 2 or command[-2] != runtime
+                or command[-1] not in (identity, identity + "-foreign")):
+            raise ValueError("rtt_control_attempt")
+        command[-1] = "{attempt}" if command[-1] == identity else "{attempt}-foreign"
     return request
 
 
@@ -69,15 +85,22 @@ def request_differences(positive, negative, path=""):
             else:
                 result += request_differences(positive[key], negative[key], subpath)
         return result
-    if type(positive) is list and type(negative) is list and len(positive) == len(negative):
-        return [difference for index, (left, right) in enumerate(zip(positive, negative, strict=True))
-                for difference in request_differences(left, right, path + "/" + str(index))]
+    if type(positive) is list and type(negative) is list:
+        result = []
+        for index in range(max(len(positive), len(negative))):
+            subpath = path + "/" + str(index)
+            if index >= len(positive) or index >= len(negative):
+                result.append(subpath)
+            else:
+                result += request_differences(positive[index], negative[index], subpath)
+        return result
     return [] if positive == negative and type(positive) is type(negative) else [path]
 
 
-def comparison(positive, negative, factor):
+def comparison(positive, negative, factor, expected):
+    """Accept only the intended request: the right path with a wrong value is a second factor."""
     differences = request_differences(positive, negative)
-    if differences != [factor]:
+    if differences != [factor] or not base.formats.equal(negative, expected):
         raise ValueError("rtt_control_not_single_mutation")
     return {"positive_request": positive, "negative_request": negative,
             "differences": differences, "single_factor": factor}
@@ -101,6 +124,16 @@ def capture(identity, payload):
                     "stderr_sha256": base.digest(streams[1])}, b"\n".join(streams)
 
 
+def _bootstrap_expectation(mode, positive):
+    expected = deepcopy(positive)
+    if mode == MISSING_LIBRARY:
+        masks = expected["HostConfig"]["MaskedPaths"]
+        masks.append(LIBRARY)
+        return f"/HostConfig/MaskedPaths/{len(masks) - 1}", expected
+    expected["Cmd"][-1] += "-foreign"
+    return f"/Cmd/{len(expected['Cmd']) - 1}", expected
+
+
 def bootstrap_controls(prefix):
     rows, positive = [], None
     for mode in ("positive", MISSING_LIBRARY, "identity-mismatch"):
@@ -117,8 +150,7 @@ def bootstrap_controls(prefix):
         if positive is None:
             positive = normalized
         else:
-            factor = "/HostConfig/MaskedPaths" if mode == MISSING_LIBRARY else "/Cmd/5"
-            proof = comparison(positive, normalized, factor)
+            proof = comparison(positive, normalized, *_bootstrap_expectation(mode, positive))
         output, row, raw = capture(identity, payload)
         passed, reason = bootstrap_verdict(mode, identity, output, row, raw)
         row.update(kind=mode, qualified=bool(passed), reason=reason, comparison=proof)
@@ -154,10 +186,13 @@ def _mutated_snapshot(snapshot, storage, mode, root_role, relative):
     changed = storage / mode / root_role
     shutil.copytree(snapshot / root_role, changed, symlinks=True)
     target = changed / relative
+    mode_transition = None
     if mode == "unlistable-harness":
-        target.chmod(0)
+        original_mode = S_IMODE(target.stat().st_mode)
+        mode_transition = {"path": relative, "before": oct(original_mode), "after": oct(0)}
         before, after = file_inventory(snapshot / root_role), file_inventory(changed)
-        mutations = [relative]
+        mutations = sorted(name for name in before.keys() | after.keys()
+                           if before.get(name) != after.get(name))
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((target.read_bytes() if target.exists() else b"") + b"\n// single input mutation\n")
@@ -172,7 +207,7 @@ def _mutated_snapshot(snapshot, storage, mode, root_role, relative):
         (metadata / ".git/info/exclude").write_text("/fabric_fixture.hpp\n")
         subprocess.run(["git", "--git-dir", str(metadata / ".git"), "--work-tree", str(changed),
                         "check-ignore", "-q", relative], check=True, env=sources.git_environment())
-    return changed, before, after, mutations
+    return changed, before, after, mutations, mode_transition
 
 
 def _build_control_request(original, compile_attempt, identity, output, root_role, changed):
@@ -194,8 +229,7 @@ def _build_control_request(original, compile_attempt, identity, output, root_rol
 def build_controls(prefix, compile_attempt):
     positive = base.ROOT / QUALIFICATION_DIRECTORY / compile_attempt
     proof = json.loads((positive / "compile-report.json").read_bytes())
-    rtt.compile_inventory(proof)
-    assert proof["all_passed"] is True
+    rtt.validate_compile_proof(proof)
     snapshot = positive.with_name(positive.name + "-inputs")
     storage = base.ROOT / QUALIFICATION_DIRECTORY / prefix
     storage.mkdir(mode=0o700)
@@ -209,18 +243,29 @@ def build_controls(prefix, compile_attempt):
              ("deps-extra-root", "deps", "unexpected-root/header.hpp", "rtt_dependency_root"),
              ("unlistable-harness", "harness", "enodia/tt/bench/issue199", "rtt_source_walk"))
     for mode, root_role, relative, reason in cases:
-        changed, before, after, mutations = _mutated_snapshot(snapshot, storage, mode, root_role, relative)
+        changed, before, after, mutations, mode_transition = _mutated_snapshot(
+            snapshot, storage, mode, root_role, relative)
         identity = base._identity(prefix + "-" + mode)
         output = base.WORK / CHECK_DIRECTORY / identity
         payload, factor = _build_control_request(original, compile_attempt, identity, output, root_role, changed)
         normalized = normalize_request(payload, identity, output)
-        pair = comparison(normalized_positive, normalized, factor)
-        output, row, raw = capture(identity, payload)
+        expected = deepcopy(normalized_positive)
+        bind_index = int(factor.rsplit("/", 1)[1])
+        expected["HostConfig"]["Binds"][bind_index] = f"{changed}:/{root_role}:ro"
+        pair = comparison(normalized_positive, normalized, factor, expected)
+        try:
+            if mode_transition is not None:
+                (changed / mode_transition["path"]).chmod(0)
+            output, row, raw = capture(identity, payload)
+        finally:
+            if mode_transition is not None:
+                (changed / mode_transition["path"]).chmod(int(mode_transition["before"], 8))
         passed = (row["execution"]["exit"] != 0 and reason.encode() in raw
                   and not (output / "offline-inputs").exists() and not (output / "host").exists())
         row.update(kind=mode, qualified=bool(passed), reason=reason, before_any_compile=True,
                    comparison=pair, inventory_mutations=mutations,
-                   positive_inventory=before, negative_inventory=after)
+                   positive_inventory=before, negative_inventory=after,
+                   mode_transition=mode_transition, refusal_reason=reason)
         rows.append(row)
         if not passed:
             break

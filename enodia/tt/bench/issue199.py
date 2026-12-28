@@ -33,7 +33,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v11.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v12.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -209,13 +209,35 @@ def _compile_qualification(receipt):
     if base.digest(raw) != expected["compile_proof_sha256"]:
         raise ValueError("rtt_compile_binding")
     proof = formats.load(raw)
-    if (proof.get("schema") != "issue199-board-free-compile-v1"
-            or proof.get("all_passed") is not True or proof.get("device_free") is not True
-            or proof.get("inputs_unchanged") is not True
-            or proof.get("binary_sha256") != expected["binary_sha256"]):
+    if type(proof) is not dict or proof.get("binary_sha256") != expected["binary_sha256"]:
         raise ValueError("rtt_compile_binding")
+    validate_compile_proof(proof)
+
+
+def validate_compile_proof(proof):
+    """Judge every field; hashes of compiler output stay observations of the sandbox."""
+    _exact_fields(proof, COMPILE_PROOF_FIELDS, "rtt_compile_report")
+    if (proof["schema"] != "issue199-board-free-compile-v1" or proof["scope"] != build_sources.COMPILE_SCOPE
+            or any(proof[key] is not True for key in ("all_passed", "device_free", "inputs_unchanged"))
+            or any(not _sha(proof[key]) for key in ("binary_sha256", "compiler_sha256"))):
+        raise ValueError("rtt_compile_report")
     compile_inventory(proof)
     build_sources.validate_provenance(proof, base.ROOT)
+
+
+def compile_environment(identity):
+    """The environment the sandbox request sets; the image adds its own entries."""
+    entries = base.request("B", identity, base.ASSETS, WORK / "unused", uid=1000, gid=1000)["Env"]
+    return dict(entry.split("=", 1) for entry in entries) | {"ISSUE199_COMPILE_ATTEMPT": identity}
+
+
+def _validate_compile_environment(proof, rows):
+    observed = rows[0]["normalized_request"]["environment"]
+    required = compile_environment(proof.get("attempt"))
+    if (type(observed) is not dict or any(type(value) is not str for value in observed.values())
+            or any(observed.get(key) != value for key, value in required.items())
+            or any(row["normalized_request"]["environment"] != observed for row in rows)):
+        raise ValueError("rtt_compile_environment")
 
 
 def compile_inventory(proof):
@@ -226,7 +248,38 @@ def compile_inventory(proof):
     for row in echo:
         _compile_echo_identity(row, int(row["id"][-1]))
     _validate_compile_negative(proof, echo)
+    source_rows = [*echo, proof["single_mutation"]]
+    if len({row["descriptor_sha256"] for row in source_rows}) != 1:
+        raise ValueError("rtt_compile_descriptor_binding")
+    _validate_compile_environment(proof, source_rows)
     _validate_host_compile(proof)
+
+
+COMPILE_PROOF_FIELDS = frozenset({
+    "schema", "attempt", "device_free", "all_passed", "source_verification", "dependency_verification",
+    "include_roots_closed", "inputs", "inputs_unchanged", "official_cases", "echo_cases", "single_mutation",
+    "host_configure", "host_build", "compiler_sha256", "binary_sha256", "scope"})
+HOST_STEP_FIELDS = frozenset({"argv", "exit", "stdout_sha256", "stderr_sha256"})
+OFFICIAL_COMPILE_FIELDS = frozenset({
+    "id", "kernel", "processor", "origin", "argv", "cwd", "exit",
+    "stdout_sha256", "stderr_sha256", "object_sha256", "dependency_sha256",
+    "input_dependencies"})
+ECHO_COMPILE_FIELDS = frozenset({
+    "id", "argv", "cwd", "exit", "stdout_sha256", "stderr_sha256",
+    "object_sha256", "dependency_sha256", "input_dependencies", "kernel_sha256",
+    "source", "clock_header_sha256", "descriptor_sha256", "normalized_request"})
+NEGATIVE_COMPILE_FIELDS = frozenset({
+    "id", "argv", "cwd", "exit", "stdout_sha256", "stderr_sha256",
+    "input_dependencies", "kernel_sha256", "source", "clock_header_sha256",
+    "descriptor_sha256", "normalized_request", "missing_api_control", "comparison"})
+REQUEST_FIELDS = frozenset({
+    "argv", "cwd", "environment", "source", "generated_include",
+    "clock_header_sha256", "descriptor_sha256"})
+
+
+def _exact_fields(value, expected, reason):
+    if type(value) is not dict or set(value) != expected:
+        raise ValueError(reason)
 
 
 def _compile_rows(proof):
@@ -242,6 +295,11 @@ def _compile_rows(proof):
              and all(type(row.get("exit")) is int and row["exit"] == 0 for row in rows + echo))
     if not valid:
         raise ValueError("rtt_compile_inventory")
+    for row in rows:
+        _exact_fields(row, OFFICIAL_COMPILE_FIELDS, "rtt_compile_inventory")
+    for row in echo:
+        _exact_fields(row, ECHO_COMPILE_FIELDS, "rtt_compile_inventory")
+    _exact_fields(proof.get("single_mutation"), NEGATIVE_COMPILE_FIELDS, "rtt_compile_inventory")
     return rows, echo
 
 
@@ -255,8 +313,9 @@ def _validate_official_compile_rows(rows):
 def _validate_compile_case(row, case, reason):
     expected = build_sources.compile_argv(
         _compile_manifest(), case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
+    expected_cwd = "/capture/offline-inputs/" + case["id"] + "/" + case["processor"]
     if (any(row.get(field) != case[field] for field in ("kernel", "processor", "origin"))
-            or row.get("argv") != expected):
+            or row.get("argv") != expected or row.get("cwd") != expected_cwd):
         raise ValueError(reason)
 
 
@@ -278,7 +337,8 @@ def _validate_compile_negative(proof, echo):
 def _validate_host_compile(proof):
     for role in ("host_configure", "host_build"):
         row = proof.get(role, {})
-        if type(row) is not dict or not formats.equal(row.get("exit"), 0):
+        _exact_fields(row, HOST_STEP_FIELDS, "rtt_host_compile")
+        if not formats.equal(row["exit"], 0):
             raise ValueError("rtt_host_compile")
         _compile_streams(row)
         if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
@@ -317,14 +377,32 @@ def _compile_echo_identity(row, role):
     request = row.get("normalized_request")
     normalized = build_sources.normalized_compile_argv(expected, row["id"])
     expected_include = '#include "/capture/offline-inputs/' + row["id"] + '/echo.cpp"' + "\n"
-    if (type(request) is not dict or not formats.equal(request.get("argv"), normalized)
+    if (type(request) is not dict or set(request) != REQUEST_FIELDS
+            or request.get("argv") != normalized
             or request.get("cwd") != "{case}/brisc"
-            or request.get("generated_include") != expected_include):
+            or request.get("generated_include") != expected_include
+            or row.get("cwd") != "/capture/offline-inputs/" + row["id"] + "/brisc"):
         raise ValueError("rtt_compile_argv_binding")
+    _validate_echo_bytes(row, row.get("id") == "echo-missing-api")
 
 
 def _sha(value):
     return type(value) is str and re.fullmatch(formats.SHA, value) is not None
+
+
+def _validate_echo_bytes(row, negative):
+    source_path = base.ROOT / KERNEL
+    source = source_path.read_bytes()
+    if negative:
+        source = source.replace(b"fabric_set_unicast_route<false>", b"issue199_missing_api<false>")
+    if (row.get("source") != source.decode()
+            or row.get("kernel_sha256") != base.digest(source)
+            or row.get("clock_header_sha256") != base.digest((source_path.with_name("clock.hpp")).read_bytes())
+            or any(row["normalized_request"].get(key) != row[key]
+                   for key in ("source", "clock_header_sha256", "descriptor_sha256"))):
+        raise ValueError("rtt_compile_source_binding")
+    if not _sha(row.get("descriptor_sha256")):
+        raise ValueError("rtt_compile_descriptor_binding")
 
 
 def _compile_streams(row):
@@ -343,14 +421,18 @@ def _compile_case_evidence(row, *, success=True):
             or any(flag not in argv or argv.index(flag) + 1 >= len(argv) for flag in ("-o", "-MF"))):
         raise ValueError("rtt_compile_case_evidence")
     if not success:
+        if row.get("input_dependencies") != []:
+            raise ValueError("rtt_compile_case_evidence")
         return
     dependencies = row.get("input_dependencies")
     if (any(not _sha(row.get(key)) for key in ("object_sha256", "dependency_sha256"))
             or type(dependencies) is not list or not dependencies
-            or any(type(entry) is not dict or type(entry.get("path")) is not str
-                   or not entry["path"] or not _sha(entry.get("sha256")) for entry in dependencies)
+            or any(type(entry) is not dict or set(entry) != {"path", "sha256"}
+                   or not _sha(entry.get("sha256")) for entry in dependencies)
             or len({entry["path"] for entry in dependencies}) != len(dependencies)):
         raise ValueError("rtt_compile_case_evidence")
+    for entry in dependencies:
+        build_sources.require_dependency_path(entry["path"])
 
 
 def native_stop_reason(exit_code, stdout, stderr):
@@ -425,13 +507,15 @@ def _echo_csv_identity(line, name):
             raise ValueError("rtt_generated_echo_identity")
         return None
     directory, key = build.groups()
-    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME")]
-    arguments = [t for t in tokens[1:] if t.startswith("ARGS")]
-    definition_value = (definitions[0].partition("=")[2].replace('"', '').replace("\\", "")
-                        if len(definitions) == 1 else None)
+    definitions = [token for token in tokens[1:] if token.startswith("FULL_KERNEL_NAME")]
+    arguments = [token for token in tokens[1:] if token.startswith("ARGS")]
+    expected_values = (f'FULL_KERNEL_NAME="echo/{key}/"',
+                       f'FULL_KERNEL_NAME="\\"echo/{key}/\\""')
     if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
-            or definition_value != f"echo/{key}/"
+            or definitions not in ([expected_values[0]], [expected_values[1]])
             or len(arguments) != 1 or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or any(re.match(r"(?:FULL_KERNEL_NAME|ARGS)[^=]*=", token)
+                   and token not in definitions + arguments for token in tokens[1:])
             or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
