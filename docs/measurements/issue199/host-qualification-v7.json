@@ -1,0 +1,45 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v11.json",
+    "sha256": "d6f317fba37ed42c498e1155d455482fdbf22debb2af32bbd1756e6c53c6d763"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v5.json",
+      "sha256": "4ea8e53466927331c4816cb14b1cc6556a1c5b7755609626424e5d4bf36d72a9"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 6,
+      "path": "docs/measurements/issue199/snapshot-controls-v5.json",
+      "sha256": "1ffa6c09e9990b4e539da5fca7e1e77e9c0d187e4e710696e2ec67a05ba3bb2c"
+    }
+  },
+  "cpu": {
+    "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue203.py tests/test_issue207_208.py tests/test_issue218.py",
+    "passed": 310
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208,
+    218
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "v10 proof, controls-v4 and receipt-v22 remain immutable; this successor renews the Issue #218 stop-before-acquisition, snapshot-closure, compile-case-identity, control-normalization, source-count and lifecycle guards",
+  "red": {
+    "classification": "The review1-fix probe exposed four remaining regressions before implementation: raw/public control-record provenance, include/cwd binding, literal backslash-n acceptance, and qualification metadata. All positives and one-factor negatives now pass the successor suite.",
+    "command": "PYTHONDONTWRITEBYTECODE=1 UV_NO_SYNC=1 uv run --no-sync pytest -q -p no:cacheprovider tests/test_issue218.py tests/test_issue203.py tests/test_issue207_208.py tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py",
+    "failed": 4
+  },
+  "schema": "issue199-host-qualification-v7",
+  "scope": "board-free RTT teardown, native-stop and evidence-guard renewal; no physical device, timing or execution authority"
+}

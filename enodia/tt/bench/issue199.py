@@ -11,6 +11,7 @@ import math
 import os
 import re
 import statistics
+from pathlib import Path
 
 from enodia.tt.bench import issue30 as base
 from enodia.tt.bench import issue30_formats as formats
@@ -32,7 +33,10 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v9.json"
+CLOCK_HEADER = "clock.hpp"
+SOURCE_PREFIX = "/source/"
+OFFLINE_INPUTS = "/capture/offline-inputs/"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v13.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -208,33 +212,175 @@ def _compile_qualification(receipt):
     if base.digest(raw) != expected["compile_proof_sha256"]:
         raise ValueError("rtt_compile_binding")
     proof = formats.load(raw)
-    if (proof.get("schema") != "issue199-board-free-compile-v1"
-            or proof.get("all_passed") is not True or proof.get("device_free") is not True
-            or proof.get("inputs_unchanged") is not True
-            or proof.get("binary_sha256") != expected["binary_sha256"]):
+    if type(proof) is not dict or proof.get("binary_sha256") != expected["binary_sha256"]:
         raise ValueError("rtt_compile_binding")
+    validate_compile_proof(proof)
+
+
+def validate_compile_proof(proof):
+    """Judge every field; hashes of compiler output stay observations of the sandbox."""
+    _exact_fields(proof, COMPILE_PROOF_FIELDS, "rtt_compile_report")
+    if (proof["schema"] != "issue199-board-free-compile-v1" or proof["scope"] != build_sources.COMPILE_SCOPE
+            or any(proof[key] is not True for key in ("all_passed", "device_free", "inputs_unchanged"))
+            or any(not _sha(proof[key]) for key in ("binary_sha256", "compiler_sha256"))):
+        raise ValueError("rtt_compile_report")
     compile_inventory(proof)
     build_sources.validate_provenance(proof, base.ROOT)
 
 
+def compile_environment(identity):
+    """The environment the sandbox request sets; the image adds its own entries."""
+    entries = base.request("B", identity, base.ASSETS, WORK / "unused", uid=1000, gid=1000)["Env"]
+    settings = {name: value for name, _, value in (entry.partition("=") for entry in entries)}
+    return settings | {"ISSUE199_COMPILE_ATTEMPT": identity}
+
+
+def _validate_compile_environment(proof, rows):
+    observed = rows[0]["normalized_request"]["environment"]
+    required = compile_environment(proof.get("attempt"))
+    if (type(observed) is not dict or any(type(value) is not str for value in observed.values())
+            or any(observed.get(key) != value for key, value in required.items())
+            or any(row["normalized_request"]["environment"] != observed for row in rows)):
+        raise ValueError("rtt_compile_environment")
+
+
 def compile_inventory(proof):
-    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
-    rows = proof.get("official_cases", [])
-    echo = proof.get("echo_cases", [])
-    if (type(rows) is not list or len(rows) != 24
-            or type(echo) is not list or len(echo) != 2
-            or any(type(r) is not dict or type(r.get("id")) is not str for r in rows + echo)
-            or {r["id"] for r in rows} != EXPECTED_IDS
-            or {r["id"] for r in echo} != {"echo-role-0", "echo-role-1"}
-            or any(type(r.get("exit")) is not int or r["exit"] != 0 for r in rows + echo)):
-        raise ValueError("rtt_compile_inventory")
+    rows, echo = _compile_rows(proof)
     for row in rows + echo:
         _compile_case_evidence(row)
+    _validate_official_compile_rows(rows)
+    _validate_dependencies(rows + echo)
     for row in echo:
         _compile_echo_identity(row, int(row["id"][-1]))
+    _validate_compile_negative(proof, echo)
+    source_rows = [*echo, proof["single_mutation"]]
+    descriptor = _compile_manifest()["support_sha256"]["captured-rx/chlkc_descriptors.h"]
+    if any(row["descriptor_sha256"] != descriptor for row in source_rows):
+        raise ValueError("rtt_compile_descriptor_binding")
+    _validate_compile_environment(proof, source_rows)
+    _validate_host_compile(proof)
+
+
+PINNED_BENCHMARK = "tests/tt_metal/tt_metal/perf_microbenchmark/"
+# Headers the two fabric test kernels include from the pinned source tree.
+PINNED_TEST_HEADERS = {
+    SOURCE_PREFIX + PINNED_BENCHMARK + "common/kernel_utils.hpp":
+        "e784e6dcb9f496745c9c732e5ae036edaa18b7dbb4a08054cebb207b02db4313",
+    SOURCE_PREFIX + PINNED_BENCHMARK + "routing/kernels/tt_fabric_traffic_gen.hpp":
+        "1d0ef9df8f7f7b56361ad5b980fc3880cd71c99e06b551351e83673d876fe0f3"}
+TRISC_ENTRY = {"trisc0": "chlkc_unpack.cpp", "trisc1": "chlkc_math.cpp", "trisc2": "chlkc_pack.cpp"}
+IMAGE_PREFIX = "/opt/"
+
+
+def _generated_include(identity):
+    return '#include "' + OFFLINE_INPUTS + identity + '/echo.cpp"\n'
+
+
+def pinned_dependencies(manifest, identity):
+    """Every file outside the container image that this compile row must have read."""
+    directory = OFFLINE_INPUTS + identity + "/"
+    support = manifest["support_sha256"]
+    if identity.startswith("echo-"):
+        source = base.ROOT / KERNEL
+        return {directory + "chlkc_descriptors.h": support["captured-rx/chlkc_descriptors.h"],
+                directory + "kernel_includes.hpp": base.digest(_generated_include(identity).encode()),
+                directory + CLOCK_HEADER: base.digest(source.with_name(CLOCK_HEADER).read_bytes()),
+                directory + "echo.cpp": base.digest(source.read_bytes())}
+    case = next(case for case in manifest["cases"] if case["id"] == identity)
+    entry = TRISC_ENTRY.get(case["processor"])
+    names = ["chlkc_descriptors.h"] + (["kernel_includes.hpp"] if entry is None else [entry, "defines_generated.h"])
+    result = {directory + name: support[identity + "/" + name] for name in names}
+    result[SOURCE_PREFIX + case["kernel"]] = manifest["kernel_source_sha256"][case["kernel"]]
+    return result | (PINNED_TEST_HEADERS if case["kernel"].startswith(PINNED_BENCHMARK) else {})
+
+
+def _validate_dependencies(rows):
+    """Derive what pinned inputs fix; image headers only have to agree between rows."""
+    from enodia.tt.bench import issue30_runtime, issue196_compile
+
+    manifest, image = _compile_manifest(), {}
+    for row in rows:
+        recorded = {entry["path"]: entry["sha256"] for entry in row["input_dependencies"]}
+        pinned = {path: digest for path, digest in recorded.items() if not path.startswith(IMAGE_PREFIX)}
+        processor = row.get("processor", "brisc")
+        driver = str(issue30_runtime.IMAGE_ROOT / issue196_compile.driver({"processor": processor}))
+        if pinned != pinned_dependencies(manifest, row["id"]) or driver not in recorded:
+            raise ValueError("rtt_compile_pinned_dependency")
+        for path in recorded.keys() - pinned.keys():
+            if image.setdefault(path, recorded[path]) != recorded[path]:
+                raise ValueError("rtt_compile_image_dependency")
+
+
+COMPILE_PROOF_FIELDS = frozenset({
+    "schema", "attempt", "device_free", "all_passed", "source_verification", "dependency_verification",
+    "include_roots_closed", "inputs", "inputs_unchanged", "official_cases", "echo_cases", "single_mutation",
+    "host_configure", "host_build", "compiler_sha256", "binary_sha256", "scope"})
+HOST_STEP_FIELDS = frozenset({"argv", "exit", "stdout_sha256", "stderr_sha256"})
+OFFICIAL_COMPILE_FIELDS = frozenset({
+    "id", "kernel", "processor", "origin", "argv", "cwd", "exit",
+    "stdout_sha256", "stderr_sha256", "object_sha256", "dependency_sha256",
+    "input_dependencies"})
+ECHO_COMPILE_FIELDS = frozenset({
+    "id", "argv", "cwd", "exit", "stdout_sha256", "stderr_sha256",
+    "object_sha256", "dependency_sha256", "input_dependencies", "kernel_sha256",
+    "source", "clock_header_sha256", "descriptor_sha256", "normalized_request"})
+NEGATIVE_COMPILE_FIELDS = frozenset({
+    "id", "argv", "cwd", "exit", "stdout_sha256", "stderr_sha256",
+    "input_dependencies", "kernel_sha256", "source", "clock_header_sha256",
+    "descriptor_sha256", "normalized_request", "missing_api_control", "comparison"})
+REQUEST_FIELDS = frozenset({
+    "argv", "cwd", "environment", "source", "generated_include",
+    "clock_header_sha256", "descriptor_sha256"})
+
+
+def _exact_fields(value, expected, reason):
+    if type(value) is not dict or set(value) != expected:
+        raise ValueError(reason)
+
+
+def _compile_rows(proof):
+    from enodia.tt.bench.issue196_compile import EXPECTED_IDS
+
+    rows = proof.get("official_cases", [])
+    echo = proof.get("echo_cases", [])
+    valid = (type(rows) is list and len(rows) == 24
+             and type(echo) is list and len(echo) == 2
+             and all(type(row) is dict and type(row.get("id")) is str for row in rows + echo)
+             and {row["id"] for row in rows} == EXPECTED_IDS
+             and {row["id"] for row in echo} == {"echo-role-0", "echo-role-1"}
+             and all(type(row.get("exit")) is int and row["exit"] == 0 for row in rows + echo))
+    if not valid:
+        raise ValueError("rtt_compile_inventory")
+    for row in rows:
+        _exact_fields(row, OFFICIAL_COMPILE_FIELDS, "rtt_compile_inventory")
+    for row in echo:
+        _exact_fields(row, ECHO_COMPILE_FIELDS, "rtt_compile_inventory")
+    _exact_fields(proof.get("single_mutation"), NEGATIVE_COMPILE_FIELDS, "rtt_compile_inventory")
+    return rows, echo
+
+
+def _validate_official_compile_rows(rows):
+    manifest = _official_compile_identities()
+    for row in rows:
+        expected = manifest[row["id"]]
+        _validate_compile_case(row, expected, "rtt_compile_case_identity")
+
+
+def _validate_compile_case(row, case, reason):
+    expected = build_sources.compile_argv(
+        _compile_manifest(), case, Path("/capture/runtime"), Path(OFFLINE_INPUTS))
+    expected_cwd = OFFLINE_INPUTS + case["id"] + "/" + case["processor"]
+    if (any(row.get(field) != case[field] for field in ("kernel", "processor", "origin"))
+            or row.get("argv") != expected or row.get("cwd") != expected_cwd):
+        raise ValueError(reason)
+
+
+def _validate_compile_negative(proof, echo):
     negative = proof.get("single_mutation", {})
-    if (type(negative) is not dict or negative.get("id") != "echo-missing-api"
-            or type(negative.get("exit")) is not int or negative["exit"] == 0 or negative.get("missing_api_control") is not True):
+    valid = (type(negative) is dict and negative.get("id") == "echo-missing-api"
+             and type(negative.get("exit")) is int and negative["exit"] != 0
+             and negative.get("missing_api_control") is True)
+    if not valid:
         raise ValueError("rtt_compile_control")
     _compile_case_evidence(negative, success=False)
     _compile_echo_identity(negative, 0)
@@ -242,27 +388,77 @@ def compile_inventory(proof):
     control = build_sources.compiler_control(positive.get("normalized_request"), negative.get("normalized_request"))
     if not formats.equal(negative.get("comparison"), control):
         raise ValueError("rtt_compile_control")
+
+
+def _validate_host_compile(proof):
     for role in ("host_configure", "host_build"):
         row = proof.get(role, {})
-        if type(row) is not dict or not formats.equal(row.get("exit"), 0):
+        _exact_fields(row, HOST_STEP_FIELDS, "rtt_host_compile")
+        if not formats.equal(row["exit"], 0):
             raise ValueError("rtt_host_compile")
         _compile_streams(row)
         if not formats.equal(row["argv"], list(build_sources.HOST_COMMANDS[role])):
             raise ValueError("rtt_host_compile_role")
 
 
+def _compile_manifest():
+    from enodia.tt.bench import issue196_compile
+
+    manifest = formats.load(issue196_compile.MANIFEST.read_bytes())
+    issue196_compile.validate_manifest(manifest)
+    return manifest
+
+
+def _official_compile_identities():
+    return {case["id"]: case for case in _compile_manifest()["cases"]}
+
+
 def _compile_echo_identity(row, role):
-    arguments = [arg for arg in row["argv"] if arg.startswith("-DKERNEL_COMPILE_TIME_ARGS=")]
-    if arguments != ["-DKERNEL_COMPILE_TIME_ARGS=" + str(role)]:
+    if row.get("id") == "echo-missing-api":
+        case = build_sources.echo_case(_compile_manifest(), 0) | {"id": "echo-missing-api"}
+    elif row.get("id") == "echo-role-" + str(role):
+        case = build_sources.echo_case(_compile_manifest(), role)
+    else:
         raise ValueError("rtt_compile_role")
-    request = row.get("normalized_request")
-    expected = build_sources.normalized_compile_argv(row["argv"], row["id"])
-    if type(request) is not dict or not formats.equal(request.get("argv"), expected):
+    expected = build_sources.compile_argv(
+        _compile_manifest(), case, Path("/capture/runtime"), Path(OFFLINE_INPUTS))
+    role_arguments = [arg for arg in row.get("argv", [])
+                      if arg.startswith(("-DKERNEL_COMPILE_TIME_ARGS", "-UKERNEL_COMPILE_TIME_ARGS"))
+                      or arg in ("-D", "-U", "KERNEL_COMPILE_TIME_ARGS=0", "KERNEL_COMPILE_TIME_ARGS=1")]
+    expected_role = "-DKERNEL_COMPILE_TIME_ARGS=" + str(role if row.get("id") != "echo-missing-api" else 0)
+    if role_arguments != [expected_role]:
+        raise ValueError("rtt_compile_role")
+    if row.get("argv") != expected:
         raise ValueError("rtt_compile_argv_binding")
+    request = row.get("normalized_request")
+    normalized = build_sources.normalized_compile_argv(expected, row["id"])
+    expected_include = _generated_include(row["id"])
+    if (type(request) is not dict or set(request) != REQUEST_FIELDS
+            or request.get("argv") != normalized
+            or request.get("cwd") != "{case}/brisc"
+            or request.get("generated_include") != expected_include
+            or row.get("cwd") != OFFLINE_INPUTS + row["id"] + "/brisc"):
+        raise ValueError("rtt_compile_argv_binding")
+    _validate_echo_bytes(row, row.get("id") == "echo-missing-api")
 
 
 def _sha(value):
     return type(value) is str and re.fullmatch(formats.SHA, value) is not None
+
+
+def _validate_echo_bytes(row, negative):
+    source_path = base.ROOT / KERNEL
+    source = source_path.read_bytes()
+    if negative:
+        source = source.replace(b"fabric_set_unicast_route<false>", b"issue199_missing_api<false>")
+    if (row.get("source") != source.decode()
+            or row.get("kernel_sha256") != base.digest(source)
+            or row.get("clock_header_sha256") != base.digest((source_path.with_name(CLOCK_HEADER)).read_bytes())
+            or any(row["normalized_request"].get(key) != row[key]
+                   for key in ("source", "clock_header_sha256", "descriptor_sha256"))):
+        raise ValueError("rtt_compile_source_binding")
+    if not _sha(row.get("descriptor_sha256")):
+        raise ValueError("rtt_compile_descriptor_binding")
 
 
 def _compile_streams(row):
@@ -281,14 +477,63 @@ def _compile_case_evidence(row, *, success=True):
             or any(flag not in argv or argv.index(flag) + 1 >= len(argv) for flag in ("-o", "-MF"))):
         raise ValueError("rtt_compile_case_evidence")
     if not success:
+        if row.get("input_dependencies") != []:
+            raise ValueError("rtt_compile_case_evidence")
         return
     dependencies = row.get("input_dependencies")
     if (any(not _sha(row.get(key)) for key in ("object_sha256", "dependency_sha256"))
             or type(dependencies) is not list or not dependencies
-            or any(type(entry) is not dict or type(entry.get("path")) is not str
-                   or not entry["path"] or not _sha(entry.get("sha256")) for entry in dependencies)
+            or any(type(entry) is not dict or set(entry) != {"path", "sha256"}
+                   or not _sha(entry.get("sha256")) for entry in dependencies)
             or len({entry["path"] for entry in dependencies}) != len(dependencies)):
         raise ValueError("rtt_compile_case_evidence")
+    for entry in dependencies:
+        build_sources.require_dependency_path(entry["path"])
+
+
+ANSI_SEQUENCE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def native_stop_reason(exit_code, stdout, stderr):
+    """Classify native failures without changing or discarding their raw streams.
+
+    The pinned logger colours the level field on a terminal or in CI, so terminal
+    sequences are removed from the compared text only.
+    """
+    if type(exit_code) is int and exit_code != 0:
+        return "native_exit"
+    def text_value(stream):
+        if type(stream) is bytes:
+            stream = stream.decode("utf-8", "replace")
+        return ANSI_SEQUENCE.sub("", stream) if type(stream) is str else ""
+
+    stdout_text, stderr_text = text_value(stdout), text_value(stderr)
+    text = stdout_text + "\n" + stderr_text
+    stdout_native_text = "\n".join(
+        line for line in stdout_text.splitlines()
+        if not re.search(r"\|\s*critical\s*\|", line, re.IGNORECASE))
+    heartbeat_text = stdout_native_text + "\n" + stderr_text
+    if (re.search(r"timed out while waiting for active ethernet core\b.*?to become active again", heartbeat_text,
+                  re.IGNORECASE | re.DOTALL)
+            or re.search(r"ethernet[- ]core.{0,160}heartbeat.{0,160}timeout|heartbeat.{0,160}ethernet[- ]core.{0,160}timeout",
+                         heartbeat_text, re.IGNORECASE | re.DOTALL)):
+        return "native_ethernet_heartbeat_timeout"
+    if (re.search(r"\|\s*critical\s*\|", text, re.IGNORECASE)
+            or re.search(r"critical native diagnostic", text, re.IGNORECASE)):
+        return "teardown_critical"
+    return None
+
+
+def require_native_stop(exit_code, stdout, stderr):
+    reason = native_stop_reason(exit_code, stdout, stderr)
+    if reason is not None:
+        raise ValueError("rtt_native_stop_" + reason)
+
+
+def postflight_observation(exit_code, stdout, stderr, observer):
+    """Check retained native evidence before invoking any board observer."""
+    require_native_stop(exit_code, stdout, stderr)
+    return observer()
 
 
 def native_inventory(execution, identity):
@@ -321,17 +566,33 @@ def _echo_csv_identity(line, name):
     tokens = [token.strip() for token in line.split(",")]
     build = re.fullmatch(r"/capture/(cache/[^/]+/kernels/echo/(\d+)/brisc)/", tokens[0], re.ASCII)
     if not build:
+        if _mentions_echo_role(tokens):
+            raise ValueError("rtt_generated_echo_identity")
         return None
     directory, key = build.groups()
-    definitions = [t for t in tokens[1:] if t.startswith("FULL_KERNEL_NAME=")]
-    arguments = [t for t in tokens[1:] if t.startswith("ARGS=")]
+    definitions = [token for token in tokens[1:] if token.startswith("FULL_KERNEL_NAME")]
+    arguments = [token for token in tokens[1:] if token.startswith("ARGS")]
+    expected_values = (f'FULL_KERNEL_NAME="echo/{key}/"',
+                       f'FULL_KERNEL_NAME="\\"echo/{key}/\\""')
     if (name != directory.split("/echo/", 1)[0] + "/kernel_args.csv"
-            or len(definitions) != 1 or len(arguments) != 1
-            or definitions[0].removeprefix("FULL_KERNEL_NAME=").replace('"', '').replace("\\", "") != f"echo/{key}/"
-            or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or definitions not in ([expected_values[0]], [expected_values[1]])
+            or len(arguments) != 1 or arguments[0] not in ("ARGS=0", "ARGS=1")
+            or any(re.match(r"(?:FULL_KERNEL_NAME|ARGS)[^=]*=", token)
+                   and token not in definitions + arguments for token in tokens[1:])
             or any(re.fullmatch(r"\d+", token, re.ASCII) for token in tokens[1:])):
         raise ValueError("rtt_generated_echo_identity")
     return int(arguments[0][-1]), directory
+
+
+def _mentions_echo_role(tokens):
+    if tokens and "/kernels/echo/" in tokens[0]:
+        return True
+    for index, token in enumerate(tokens):
+        if token.startswith("FULL_KERNEL_NAME"):
+            nearby = [token.partition("=")[2], *tokens[index + 1:index + 3]]
+            if any("echo/" in value.replace('"', '').replace("\\", "") for value in nearby):
+                return True
+    return False
 
 
 def _verify_echo_build(directory, execution, output, present):
@@ -382,8 +643,17 @@ def capture_phase(identity):
     host["Binds"] += ["/dev/hugepages-1G:/dev/hugepages-1G:rw"]
     host["Ulimits"] = [{"Name": "memlock", "Soft": -1, "Hard": -1}]
     payload["Env"] += ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)]
-    base.capture("B", identity, base.ASSETS, output, approved_payload=payload,
-                 observations=environment, binary_name=BINARY)
+    state = base.capture("B", identity, base.ASSETS, output, approved_payload=payload,
+                         observations=environment, binary_name=BINARY)
+    if (type(state) is not dict
+            or not {"exit", "terminated", "containers_clean"} <= set(state)):
+        raise ValueError("rtt_capture_state")
+    if (state.get("error_type") or not state["terminated"]
+            or not state["containers_clean"]):
+        raise ValueError("rtt_capture_stop")
+    stdout = base._read(output / base.STDOUT_FILE, output)
+    stderr = base._read(output / base.STDERR_FILE, output)
+    require_native_stop(state["exit"], stdout, stderr)
     return 2  # Capture alone is never success.
 
 
@@ -407,6 +677,9 @@ def judge_phase(identity):
     if (not formats.equal(execution["argv"], expected["Cmd"])
             or not formats.equal(execution["environment"], expected["Env"] + ["TT_VISIBLE_DEVICES=" + ",".join(c[1] for c in base.CARDS)])):
         raise ValueError("rtt_execution_binding")
+    stdout = base._captured(output, execution, base.STDOUT_FILE)
+    stderr = base._captured(output, execution, base.STDERR_FILE)
+    require_native_stop(execution["exit"], stdout, stderr)
     base._container_observations(output, execution)
     for entry in execution["artifacts"]:
         base._captured(output, execution, entry["path"])
@@ -417,7 +690,7 @@ def judge_phase(identity):
     execution["watcher_clean"] = base._watcher_review("B", output, execution, review)
     base._execution(execution, "B")
     base._post(before, after, identity, "B")
-    xml, stdout, stderr = base._native(output, execution)
+    xml = base._captured(output, execution, "native/gtest.xml")
     formats.xml(xml, SELECTOR)
     discovery = base._bound_discovery(inputs)
     uids = base._discovery_uids(before, discovery)

@@ -45,12 +45,7 @@ def validate_completion(state, client_exit, output, identity):
         raise ValueError("rtt_compile_report") from exc
     if type(report) is not dict or report.get("attempt") != identity:
         raise ValueError("rtt_compile_attempt")
-    if (report.get("schema") != "issue199-board-free-compile-v1"
-            or report.get("all_passed") is not True or report.get("device_free") is not True
-            or report.get("inputs_unchanged") is not True):
-        raise ValueError("rtt_compile_report")
-    rtt.compile_inventory(report)
-    sources.validate_provenance(report, base.ROOT)
+    rtt.validate_compile_proof(report)
     if base.digest(base._read(output / "host/issue199_rtt", output, limit=64 * 1024 * 1024)) != report.get("binary_sha256"):
         raise ValueError("rtt_compile_binary")
     return 0

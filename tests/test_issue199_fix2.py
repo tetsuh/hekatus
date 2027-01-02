@@ -172,7 +172,7 @@ def test_completion_requires_complete_provenance(tmp_path, fault):
     path.write_text(json.dumps(proof))
     state = {"Status": "exited", "Running": False, "ExitCode": 0}
     assert launcher.validate_completion(state, 0, tmp_path, "test") == 0
-    del proof[fault]
+    proof[fault] = {}
     path.write_text(json.dumps(proof))
     reason = "rtt_compile_dependencies" if fault == "dependency_verification" else "rtt_compile_sources"
     with pytest.raises(ValueError, match="^" + reason + "$"):

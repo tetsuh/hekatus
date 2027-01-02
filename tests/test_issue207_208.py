@@ -73,16 +73,26 @@ def test_full_normalized_request_comparison(tmp_path):
     assert positive == negative
     second["HostConfig"]["MaskedPaths"].append(controls.LIBRARY)
     negative = controls.normalize_request(second, "second", tmp_path / "second")
-    assert controls.request_differences(positive, negative) == ["/HostConfig/MaskedPaths"]
+    assert controls.request_differences(positive, negative) == ["/HostConfig/MaskedPaths/13"]
     second["Env"].append("LEAK=1")
     negative = controls.normalize_request(second, "second", tmp_path / "second")
-    assert controls.request_differences(positive, negative) == ["/Env", "/HostConfig/MaskedPaths"]
+    assert controls.request_differences(positive, negative) == ["/Env/9", "/HostConfig/MaskedPaths/13"]
+
+
+def test_control_normalization_only_rewrites_the_profile_attempt_slot(tmp_path):
+    payload = rtt.base.request("B", "compile-positive", tmp_path / "assets", tmp_path / "positive", uid=1000, gid=1000)
+    payload["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
+    payload["Env"] += ["ISSUE199_COMPILE_ATTEMPT=compile-positive", "ISSUE199_ATTEMPT=compile-positive"]
+    normalized = controls.normalize_request(payload, "compile-positive", tmp_path / "positive")
+    assert "ISSUE199_COMPILE_ATTEMPT={attempt}" in normalized["Env"]
+    assert "ISSUE199_ATTEMPT=compile-positive" in normalized["Env"]
 
 
 def test_snapshot_request_normalization_does_not_hide_an_extra_mount(tmp_path):
     identity = "compile-positive"
     output = tmp_path / identity
     original = rtt.base.request("B", identity, tmp_path / "assets", output, uid=1000, gid=1000)
+    original["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
     original["Env"].append("ISSUE199_COMPILE_ATTEMPT=" + identity)
     original["HostConfig"]["Binds"] = [f"{output}:/capture:rw",
         f"{output}-inputs/source:/source:ro", f"{output}-inputs/harness:/harness:ro",
@@ -92,11 +102,13 @@ def test_snapshot_request_normalization_does_not_hide_an_extra_mount(tmp_path):
         negative_output, "source", tmp_path / "changed-source")
     positive = controls.normalize_request(original, identity, output)
     negative = controls.normalize_request(payload, "compile-negative", negative_output)
-    assert controls.comparison(positive, negative, factor)["differences"] == ["/HostConfig/Binds/1"]
+    expected = deepcopy(positive)
+    expected["HostConfig"]["Binds"][1] = f"{tmp_path}/changed-source:/source:ro"
+    assert controls.comparison(positive, negative, factor, expected)["differences"] == ["/HostConfig/Binds/1"]
     payload["HostConfig"]["Binds"][2] = f"{tmp_path}/foreign-harness:/harness:ro"
     negative = controls.normalize_request(payload, "compile-negative", negative_output)
     with pytest.raises(ValueError, match="^rtt_control_not_single_mutation$"):
-        controls.comparison(positive, negative, factor)
+        controls.comparison(positive, negative, factor, expected)
 
 
 @pytest.mark.parametrize("factor", ["generic-init", "missing-role", "wrong-key", "wrong-include"])
@@ -137,7 +149,7 @@ def test_compile_id_exit_only_refuses_for_launcher_and_receipt(tmp_path, group):
     path.write_text(json.dumps(proof))
     for check in (lambda: rtt.compile_inventory(proof),
                   lambda: launcher.validate_completion(state, 0, tmp_path, "test")):
-        with pytest.raises(ValueError, match="^rtt_compile_case_evidence$"):
+        with pytest.raises(ValueError, match="^rtt_compile_inventory$"):
             check()
 
 
@@ -180,7 +192,7 @@ def test_compile_each_evidence_field_is_mandatory(field):
     rtt.compile_inventory(good)
     bad = deepcopy(good)
     del bad["echo_cases"][0][field]
-    with pytest.raises(ValueError, match="^rtt_compile_case_evidence$"):
+    with pytest.raises(ValueError, match="^rtt_compile_inventory$"):
         rtt.compile_inventory(bad)
 
 
@@ -188,10 +200,13 @@ def test_echo_build_keys_remain_ascii_only():
     name = "cache/build/kernels/kernel_args.csv"
     line = '/capture/cache/build/kernels/echo/123/brisc/, FULL_KERNEL_NAME="echo/123/", ARGS=0'
     assert rtt._echo_csv_identity(line, name) == (0, "cache/build/kernels/echo/123/brisc")
-    # A non-ASCII decimal key is not a pinned JIT identity.
-    assert rtt._echo_csv_identity(line.replace("123", "\u0661\u0662\u0663"), name) is None
+    # A non-ASCII decimal key is a malformed named echo identity.
+    malformed = line.replace("123", "\u0661\u0662\u0663")
     with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
-        rtt._echo_csv_identity(line + ", 3", name)
+        rtt._echo_csv_identity(malformed, name)
+    extra_field = line + ", 3"
+    with pytest.raises(ValueError, match="^rtt_generated_echo_identity$"):
+        rtt._echo_csv_identity(extra_field, name)
 
 
 def test_compiler_control_refuses_second_request_factor():
@@ -218,7 +233,7 @@ def test_clock_legacy_and_ambiguity_refuse():
 
 @pytest.mark.parametrize("first,second", [(True, 1), (1, 1.0)])
 def test_final_control_metadata_is_type_sensitive(first, second):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     positive = deepcopy(proof["echo_cases"][0]["normalized_request"])
     negative = deepcopy(proof["single_mutation"]["normalized_request"])
     positive["environment"]["PROBE"] = first
@@ -269,7 +284,7 @@ def test_final_snapshot_unlistable_directory_refuses(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("group", ["echo_cases", "single_mutation"])
 def test_final_recorded_and_normalized_argv_are_bound(group):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     row = proof[group][0] if group == "echo_cases" else proof[group]
     row["argv"][row["argv"].index("-O2")] = "-O0"
@@ -278,7 +293,7 @@ def test_final_recorded_and_normalized_argv_are_bound(group):
 
 
 def test_final_echo_role_matches_recorded_compile_argument():
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     row = next(row for row in proof["echo_cases"] if row["id"] == "echo-role-1")
     for argv in (row["argv"], row["normalized_request"]["argv"]):
@@ -289,7 +304,7 @@ def test_final_echo_role_matches_recorded_compile_argument():
 
 @pytest.mark.parametrize("role,other", [("host_configure", "host_build"), ("host_build", "host_configure")])
 def test_final_host_step_matches_its_role(role, other):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v8.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     proof[role]["argv"] = proof[other]["argv"].copy()
     with pytest.raises(ValueError, match="^rtt_host_compile_role$"):
@@ -300,6 +315,7 @@ def test_final_host_step_matches_its_role(role, other):
 def test_final_attempt_replacement_is_exact_marker_only(tmp_path, identity):
     output = tmp_path / identity
     original = rtt.base.request("B", identity, tmp_path / "assets", output, uid=1000, gid=1000)
+    original["Cmd"] = ["python3", "/harness/tools/check_issue199.py"]
     original["Env"].append("ISSUE199_COMPILE_ATTEMPT=" + identity)
     positive, _ = controls._build_control_request(original, identity, identity, output,
                                                  "source", rtt.base.SOURCE_ROOT)
@@ -309,7 +325,9 @@ def test_final_attempt_replacement_is_exact_marker_only(tmp_path, identity):
                                                       "source", tmp_path / "mutated-source")
     left = controls.normalize_request(original, identity, output)
     right = controls.normalize_request(negative, "negative", negative_output)
-    assert controls.comparison(left, right, factor)["differences"] == ["/HostConfig/Binds/3"]
+    intended = deepcopy(left)
+    intended["HostConfig"]["Binds"][3] = f"{tmp_path}/mutated-source:/source:ro"
+    assert controls.comparison(left, right, factor, intended)["differences"] == ["/HostConfig/Binds/3"]
     expected = ["ISSUE199_COMPILE_ATTEMPT=negative" if entry == "ISSUE199_COMPILE_ATTEMPT=" + identity
                 else entry for entry in original["Env"]]
     assert negative["Env"] == expected

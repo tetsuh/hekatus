@@ -1,0 +1,45 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v10.json",
+    "sha256": "2f2bd94bd6bb9edc1f9cd3c3d6c27728b582619870aeba68a4a11192384f7d19"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v4.json",
+      "sha256": "026e7bebf530e7cd18c5013d676aab202287d5583f55a0e881019e54402fe582"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 4,
+      "path": "docs/measurements/issue199/snapshot-controls-v4.json",
+      "sha256": "c6d700f7828b0e3f360b40b8133cc9eb5eb2c047e05135c147eee231e2758e6e"
+    }
+  },
+  "cpu": {
+    "command": "uv run pytest -q tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue203.py tests/test_issue207_208.py tests/test_issue218.py",
+    "passed": 280
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208,
+    218
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "v9 proof, controls-v3 and receipt-v20 remain immutable; this successor renews the Issue #218 teardown, native-stop, current-source and qualification guards",
+  "red": {
+    "classification": "Seven Issue #218 counterexamples failed before implementation: missing native stop classifier, barrier ordering, scoped request normalization, sibling-safe argv normalization, manifest-bound compile identity, and echo-role identity.",
+    "command": "uv run pytest -q tests/test_issue218.py tests/test_issue199.py tests/test_issue199_fix.py tests/test_issue199_fix2.py tests/test_issue207_208.py tests/test_issue203.py",
+    "failed": 7
+  },
+  "schema": "issue199-host-qualification-v6",
+  "scope": "board-free RTT teardown, native-stop and evidence-guard renewal; no physical device, timing or execution authority"
+}

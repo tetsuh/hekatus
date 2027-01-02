@@ -233,13 +233,32 @@ def test_historical_receipt_source_count_is_47():
     assert len(changed['current_wrapper_sources']) != 47
 
 
+def _declared_current_source_count(documentation):
+    paragraph = next(
+        paragraph for paragraph in documentation.split("\n\n")
+        if "Current host admission selects" in paragraph
+    )
+    match = re.search(r'\band([0-9]+) source hashes\.', paragraph)
+    assert match is not None
+    return int(match.group(1))
+
+
 def test_successor_source_count_matches_documentation_and_sources():
     receipt = m._load(m.CURRENT_RECEIPT, m.ROOT)
     sources = receipt['current_wrapper_sources']
     assert sources == m.program_sources()
     assert len(sources) == len(m.PROGRAM_FILES)
     current_documentation = (m.ROOT / 'docs/measurements/issue30-g0/README.md').read_text()
-    assert f'and{len(sources)} source hashes.' in current_documentation
+    assert _declared_current_source_count(current_documentation) == len(sources)
+    mutated_documentation = current_documentation.replace(
+        f'and{len(sources)} source hashes.', f'and{len(sources) + 1} source hashes.', 1)
+    assert _declared_current_source_count(mutated_documentation) != len(sources)
+
+
+def test_current_source_count_ignores_stale_historical_text():
+    documentation = """Historical note: and66 source hashes.\n\nCurrent host admission selects the receipt and66 source hashes."""
+    changed = documentation.replace("Current host admission selects the receipt and66", "Current host admission selects the receipt and67")
+    assert _declared_current_source_count(changed) == 67
     historical = m._load(m.CURRENT_RECEIPT.with_name('receipt-v17.json'), m.ROOT)
     assert len(historical['current_wrapper_sources']) == 48
     documentation = (m.ROOT / 'docs/issue203-validation.md').read_text()

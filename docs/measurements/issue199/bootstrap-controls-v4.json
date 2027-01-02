@@ -1,0 +1,509 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "comparison": {},
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue218-controls-v1-boot-positive"
+        ],
+        "artifacts": [
+          {
+            "bytes": 393,
+            "path": "capture-clock.json",
+            "sha256": "c0cec618cb5762d9cea55e9d1b37ceb4114f81b8526ae53665fe0ec4b7c40d83"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 691,
+            "path": "native/gtest.xml",
+            "sha256": "8540c69308c04c732493136f00077fbe10b5a1f350a58a4a6bdb566f4dcf79dd"
+          },
+          {
+            "bytes": 337,
+            "path": "runtime-layout.json",
+            "sha256": "445d54ac6c12b51f3a0f0a2d36ec25fa6330a7e6998118691f32a53471a6a526"
+          },
+          {
+            "bytes": 0,
+            "path": "stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 5960,
+            "path": "stdout.bin",
+            "sha256": "57269b79f11a8a3b3be94c1b2610e68fa9c40c4dcc9cda06b66cea1ebce6ba98"
+          }
+        ],
+        "attempt": "issue218-controls-v1-boot-positive",
+        "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.47741395799675956,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue218-controls-v1-boot-positive"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "positive",
+      "qualified": true,
+      "reason": "actual native zero-chip refusal after successful production bootstrap",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "57269b79f11a8a3b3be94c1b2610e68fa9c40c4dcc9cda06b66cea1ebce6ba98"
+    },
+    {
+      "comparison": {
+        "differences": [
+          "/HostConfig/MaskedPaths"
+        ],
+        "negative_request": {
+          "Cmd": [
+            "timeout",
+            "--signal=KILL",
+            "40s",
+            "python3",
+            "/harness/enodia/tt/bench/issue199/runtime.py",
+            "{attempt}"
+          ],
+          "Env": [
+            "TT_METAL_WATCHER=1",
+            "HOME=/scratch",
+            "LD_BIND_NOW=1",
+            "TMPDIR=/scratch",
+            "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+            "TT_METAL_KERNEL_PATH=/source",
+            "TT_METAL_CACHE=/capture/cache",
+            "TT_METAL_LOGS_PATH=/capture/logs",
+            "ISSUE199_ATTEMPT={attempt}"
+          ],
+          "HostConfig": {
+            "Binds": [
+              "{worktree}/out/issue30/g0/assets:/assets:ro",
+              "{capture}:/capture:rw",
+              "{worktree}:/harness:ro",
+              "{worktree}/out/issue30/tt-metal:/source:ro"
+            ],
+            "CapDrop": [
+              "ALL"
+            ],
+            "Devices": [],
+            "MaskedPaths": [
+              "/sys",
+              "/proc/bus",
+              "/proc/driver",
+              "/proc/acpi",
+              "/proc/asound",
+              "/proc/interrupts",
+              "/proc/kcore",
+              "/proc/keys",
+              "/proc/latency_stats",
+              "/proc/timer_list",
+              "/proc/timer_stats",
+              "/proc/sched_debug",
+              "/proc/scsi",
+              "/opt/venv/lib/python3.12/site-packages/ttnn/build/lib/libtt_metal.so"
+            ],
+            "NetworkMode": "none",
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+              "no-new-privileges"
+            ],
+            "Tmpfs": {
+              "/scratch": "rw,nosuid,nodev,noexec,size=256m,mode=0700,uid=1000,gid=1000"
+            }
+          },
+          "Image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+          "User": "1000:1000",
+          "WorkingDir": "/capture"
+        },
+        "positive_request": {
+          "Cmd": [
+            "timeout",
+            "--signal=KILL",
+            "40s",
+            "python3",
+            "/harness/enodia/tt/bench/issue199/runtime.py",
+            "{attempt}"
+          ],
+          "Env": [
+            "TT_METAL_WATCHER=1",
+            "HOME=/scratch",
+            "LD_BIND_NOW=1",
+            "TMPDIR=/scratch",
+            "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+            "TT_METAL_KERNEL_PATH=/source",
+            "TT_METAL_CACHE=/capture/cache",
+            "TT_METAL_LOGS_PATH=/capture/logs",
+            "ISSUE199_ATTEMPT={attempt}"
+          ],
+          "HostConfig": {
+            "Binds": [
+              "{worktree}/out/issue30/g0/assets:/assets:ro",
+              "{capture}:/capture:rw",
+              "{worktree}:/harness:ro",
+              "{worktree}/out/issue30/tt-metal:/source:ro"
+            ],
+            "CapDrop": [
+              "ALL"
+            ],
+            "Devices": [],
+            "MaskedPaths": [
+              "/sys",
+              "/proc/bus",
+              "/proc/driver",
+              "/proc/acpi",
+              "/proc/asound",
+              "/proc/interrupts",
+              "/proc/kcore",
+              "/proc/keys",
+              "/proc/latency_stats",
+              "/proc/timer_list",
+              "/proc/timer_stats",
+              "/proc/sched_debug",
+              "/proc/scsi"
+            ],
+            "NetworkMode": "none",
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+              "no-new-privileges"
+            ],
+            "Tmpfs": {
+              "/scratch": "rw,nosuid,nodev,noexec,size=256m,mode=0700,uid=1000,gid=1000"
+            }
+          },
+          "Image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+          "User": "1000:1000",
+          "WorkingDir": "/capture"
+        },
+        "single_factor": "/HostConfig/MaskedPaths"
+      },
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue218-controls-v1-boot-missing-library"
+        ],
+        "artifacts": [
+          {
+            "bytes": 399,
+            "path": "capture-clock.json",
+            "sha256": "052b66b393e2e255e01f48fe26f8211211b48ff83ba20f8d9a8fcf9d53c887b1"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1417,
+            "path": "stderr.bin",
+            "sha256": "ec14055193f38c652adec3bfe7b34a91fa71d6db7d534fb4533dc3b22cad214d"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue218-controls-v1-boot-missing-library",
+        "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.47539961599977687,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue218-controls-v1-boot-missing-library"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "missing-library",
+      "qualified": true,
+      "reason": "rtt_runtime_dependency",
+      "stderr_sha256": "ec14055193f38c652adec3bfe7b34a91fa71d6db7d534fb4533dc3b22cad214d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "comparison": {
+        "differences": [
+          "/Cmd/5"
+        ],
+        "negative_request": {
+          "Cmd": [
+            "timeout",
+            "--signal=KILL",
+            "40s",
+            "python3",
+            "/harness/enodia/tt/bench/issue199/runtime.py",
+            "{attempt}-foreign"
+          ],
+          "Env": [
+            "TT_METAL_WATCHER=1",
+            "HOME=/scratch",
+            "LD_BIND_NOW=1",
+            "TMPDIR=/scratch",
+            "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+            "TT_METAL_KERNEL_PATH=/source",
+            "TT_METAL_CACHE=/capture/cache",
+            "TT_METAL_LOGS_PATH=/capture/logs",
+            "ISSUE199_ATTEMPT={attempt}"
+          ],
+          "HostConfig": {
+            "Binds": [
+              "{worktree}/out/issue30/g0/assets:/assets:ro",
+              "{capture}:/capture:rw",
+              "{worktree}:/harness:ro",
+              "{worktree}/out/issue30/tt-metal:/source:ro"
+            ],
+            "CapDrop": [
+              "ALL"
+            ],
+            "Devices": [],
+            "MaskedPaths": [
+              "/sys",
+              "/proc/bus",
+              "/proc/driver",
+              "/proc/acpi",
+              "/proc/asound",
+              "/proc/interrupts",
+              "/proc/kcore",
+              "/proc/keys",
+              "/proc/latency_stats",
+              "/proc/timer_list",
+              "/proc/timer_stats",
+              "/proc/sched_debug",
+              "/proc/scsi"
+            ],
+            "NetworkMode": "none",
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+              "no-new-privileges"
+            ],
+            "Tmpfs": {
+              "/scratch": "rw,nosuid,nodev,noexec,size=256m,mode=0700,uid=1000,gid=1000"
+            }
+          },
+          "Image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+          "User": "1000:1000",
+          "WorkingDir": "/capture"
+        },
+        "positive_request": {
+          "Cmd": [
+            "timeout",
+            "--signal=KILL",
+            "40s",
+            "python3",
+            "/harness/enodia/tt/bench/issue199/runtime.py",
+            "{attempt}"
+          ],
+          "Env": [
+            "TT_METAL_WATCHER=1",
+            "HOME=/scratch",
+            "LD_BIND_NOW=1",
+            "TMPDIR=/scratch",
+            "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+            "TT_METAL_KERNEL_PATH=/source",
+            "TT_METAL_CACHE=/capture/cache",
+            "TT_METAL_LOGS_PATH=/capture/logs",
+            "ISSUE199_ATTEMPT={attempt}"
+          ],
+          "HostConfig": {
+            "Binds": [
+              "{worktree}/out/issue30/g0/assets:/assets:ro",
+              "{capture}:/capture:rw",
+              "{worktree}:/harness:ro",
+              "{worktree}/out/issue30/tt-metal:/source:ro"
+            ],
+            "CapDrop": [
+              "ALL"
+            ],
+            "Devices": [],
+            "MaskedPaths": [
+              "/sys",
+              "/proc/bus",
+              "/proc/driver",
+              "/proc/acpi",
+              "/proc/asound",
+              "/proc/interrupts",
+              "/proc/kcore",
+              "/proc/keys",
+              "/proc/latency_stats",
+              "/proc/timer_list",
+              "/proc/timer_stats",
+              "/proc/sched_debug",
+              "/proc/scsi"
+            ],
+            "NetworkMode": "none",
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+              "no-new-privileges"
+            ],
+            "Tmpfs": {
+              "/scratch": "rw,nosuid,nodev,noexec,size=256m,mode=0700,uid=1000,gid=1000"
+            }
+          },
+          "Image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+          "User": "1000:1000",
+          "WorkingDir": "/capture"
+        },
+        "single_factor": "/Cmd/5"
+      },
+      "execution": {
+        "argv": [
+          "timeout",
+          "--signal=KILL",
+          "40s",
+          "python3",
+          "/harness/enodia/tt/bench/issue199/runtime.py",
+          "issue218-controls-v1-boot-identity-mismatch-foreign"
+        ],
+        "artifacts": [
+          {
+            "bytes": 401,
+            "path": "capture-clock.json",
+            "sha256": "88f9ceffdb8fd482031dd25ded58ec7c611b75bb996842198d9d4eade8b58a2f"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-after.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-after.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 23,
+            "path": "docker-before.json",
+            "sha256": "134dbe285e684ecea9a473281192f5b6aa31a6c3c01c1a2a9a1bc4917d02d626"
+          },
+          {
+            "bytes": 0,
+            "path": "docker-before.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 569,
+            "path": "stderr.bin",
+            "sha256": "9efcbce28435b1783b6f1d9cb1701cce3c477a4c9f681c661302832a982d949d"
+          },
+          {
+            "bytes": 0,
+            "path": "stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "attempt": "issue218-controls-v1-boot-identity-mismatch",
+        "binary_sha256": "76a53088e1399895aa0851ecefe8265ac9e78ef1e574a51aa44b497d15aeea9e",
+        "client_exit": 1,
+        "containers_clean": true,
+        "create_status": "identified",
+        "device_free": true,
+        "elapsed_seconds": 0.27412713901139796,
+        "environment": [
+          "TT_METAL_WATCHER=1",
+          "HOME=/scratch",
+          "LD_BIND_NOW=1",
+          "TMPDIR=/scratch",
+          "TT_METAL_RUNTIME_ROOT=/capture/runtime",
+          "TT_METAL_KERNEL_PATH=/source",
+          "TT_METAL_CACHE=/capture/cache",
+          "TT_METAL_LOGS_PATH=/capture/logs",
+          "ISSUE199_ATTEMPT=issue218-controls-v1-boot-identity-mismatch"
+        ],
+        "exit": 1,
+        "image": "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-24.04-release-amd64@sha256:5215587b1e3887f22f7dcd890c3ff4e23a58cd8e0beeb7569528b8ac2ccae621",
+        "inner_deadline_status": "not_indicated",
+        "schema": "issue30-execution-v1",
+        "started": true,
+        "terminated": true,
+        "timed_out": false,
+        "watcher_clean": null
+      },
+      "kind": "identity-mismatch",
+      "qualified": true,
+      "reason": "rtt_runtime_identity",
+      "stderr_sha256": "9efcbce28435b1783b6f1d9cb1701cce3c477a4c9f681c661302832a982d949d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "private_original_sha256": "facd87a0f4d8b3a2c16a9b5542e6a9748cf6f436c269c98bb841c7dc29c2ac5d",
+  "public_copy_policy": "Complete normalized request pairs retained with checkout root replaced by {worktree}; full raw controls retained under out/",
+  "schema": "issue199-production-bootstrap-controls-v2",
+  "scope": "exact production argv/environment; no mapped devices/discovery, no dispatch or timing"
+}
