@@ -33,7 +33,7 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
-COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v12.json"
+COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v13.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
 
@@ -246,14 +246,66 @@ def compile_inventory(proof):
     for row in rows + echo:
         _compile_case_evidence(row)
     _validate_official_compile_rows(rows)
+    _validate_dependencies(rows + echo)
     for row in echo:
         _compile_echo_identity(row, int(row["id"][-1]))
     _validate_compile_negative(proof, echo)
     source_rows = [*echo, proof["single_mutation"]]
-    if len({row["descriptor_sha256"] for row in source_rows}) != 1:
+    descriptor = _compile_manifest()["support_sha256"]["captured-rx/chlkc_descriptors.h"]
+    if any(row["descriptor_sha256"] != descriptor for row in source_rows):
         raise ValueError("rtt_compile_descriptor_binding")
     _validate_compile_environment(proof, source_rows)
     _validate_host_compile(proof)
+
+
+PINNED_BENCHMARK = "tests/tt_metal/tt_metal/perf_microbenchmark/"
+# Headers the two fabric test kernels include from the pinned source tree.
+PINNED_TEST_HEADERS = {
+    "/source/" + PINNED_BENCHMARK + "common/kernel_utils.hpp":
+        "e784e6dcb9f496745c9c732e5ae036edaa18b7dbb4a08054cebb207b02db4313",
+    "/source/" + PINNED_BENCHMARK + "routing/kernels/tt_fabric_traffic_gen.hpp":
+        "1d0ef9df8f7f7b56361ad5b980fc3880cd71c99e06b551351e83673d876fe0f3"}
+TRISC_ENTRY = {"trisc0": "chlkc_unpack.cpp", "trisc1": "chlkc_math.cpp", "trisc2": "chlkc_pack.cpp"}
+IMAGE_PREFIX = "/opt/"
+
+
+def _generated_include(identity):
+    return '#include "/capture/offline-inputs/' + identity + '/echo.cpp"\n'
+
+
+def pinned_dependencies(manifest, identity):
+    """Every file outside the container image that this compile row must have read."""
+    directory = "/capture/offline-inputs/" + identity + "/"
+    support = manifest["support_sha256"]
+    if identity.startswith("echo-"):
+        source = base.ROOT / KERNEL
+        return {directory + "chlkc_descriptors.h": support["captured-rx/chlkc_descriptors.h"],
+                directory + "kernel_includes.hpp": base.digest(_generated_include(identity).encode()),
+                directory + "clock.hpp": base.digest(source.with_name("clock.hpp").read_bytes()),
+                directory + "echo.cpp": base.digest(source.read_bytes())}
+    case = next(case for case in manifest["cases"] if case["id"] == identity)
+    entry = TRISC_ENTRY.get(case["processor"])
+    names = ["chlkc_descriptors.h"] + (["kernel_includes.hpp"] if entry is None else [entry, "defines_generated.h"])
+    result = {directory + name: support[identity + "/" + name] for name in names}
+    result["/source/" + case["kernel"]] = manifest["kernel_source_sha256"][case["kernel"]]
+    return result | (PINNED_TEST_HEADERS if case["kernel"].startswith(PINNED_BENCHMARK) else {})
+
+
+def _validate_dependencies(rows):
+    """Derive what pinned inputs fix; image headers only have to agree between rows."""
+    from enodia.tt.bench import issue30_runtime, issue196_compile
+
+    manifest, image = _compile_manifest(), {}
+    for row in rows:
+        recorded = {entry["path"]: entry["sha256"] for entry in row["input_dependencies"]}
+        pinned = {path: digest for path, digest in recorded.items() if not path.startswith(IMAGE_PREFIX)}
+        processor = row.get("processor", "brisc")
+        driver = str(issue30_runtime.IMAGE_ROOT / issue196_compile.driver({"processor": processor}))
+        if pinned != pinned_dependencies(manifest, row["id"]) or driver not in recorded:
+            raise ValueError("rtt_compile_pinned_dependency")
+        for path in recorded.keys() - pinned.keys():
+            if image.setdefault(path, recorded[path]) != recorded[path]:
+                raise ValueError("rtt_compile_image_dependency")
 
 
 COMPILE_PROOF_FIELDS = frozenset({
@@ -377,7 +429,7 @@ def _compile_echo_identity(row, role):
         raise ValueError("rtt_compile_argv_binding")
     request = row.get("normalized_request")
     normalized = build_sources.normalized_compile_argv(expected, row["id"])
-    expected_include = '#include "/capture/offline-inputs/' + row["id"] + '/echo.cpp"' + "\n"
+    expected_include = _generated_include(row["id"])
     if (type(request) is not dict or set(request) != REQUEST_FIELDS
             or request.get("argv") != normalized
             or request.get("cwd") != "{case}/brisc"
@@ -436,14 +488,21 @@ def _compile_case_evidence(row, *, success=True):
         build_sources.require_dependency_path(entry["path"])
 
 
+ANSI_SEQUENCE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
 def native_stop_reason(exit_code, stdout, stderr):
-    """Classify native failures without changing or discarding their raw streams."""
+    """Classify native failures without changing or discarding their raw streams.
+
+    The pinned logger colours the level field on a terminal or in CI, so terminal
+    sequences are removed from the compared text only.
+    """
     if type(exit_code) is int and exit_code != 0:
         return "native_exit"
     def text_value(stream):
         if type(stream) is bytes:
-            return stream.decode("utf-8", "replace")
-        return stream if type(stream) is str else ""
+            stream = stream.decode("utf-8", "replace")
+        return ANSI_SEQUENCE.sub("", stream) if type(stream) is str else ""
 
     stdout_text, stderr_text = text_value(stdout), text_value(stderr)
     text = stdout_text + "\n" + stderr_text

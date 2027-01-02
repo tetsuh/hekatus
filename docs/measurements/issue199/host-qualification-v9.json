@@ -1,0 +1,45 @@
+{
+  "compile": {
+    "all_passed": true,
+    "echo_roles": 2,
+    "harness_inputs": 17,
+    "host_link": true,
+    "missing_api_single_factor": true,
+    "official_cases": 24,
+    "path": "docs/measurements/issue199/compile-proof-v13.json",
+    "sha256": "764882561db96c7ab82a1c1e78bbebadce44b975801b454f05dfced0017c5379"
+  },
+  "controls": {
+    "bootstrap": {
+      "all_passed": true,
+      "cases": 3,
+      "path": "docs/measurements/issue199/bootstrap-controls-v7.json",
+      "sha256": "4057db7d1c45d40c2bde4992b0fdfb6dbd6106fdc6091a4e4fc3beab609ae75e"
+    },
+    "snapshot": {
+      "all_passed": true,
+      "cases": 6,
+      "path": "docs/measurements/issue199/snapshot-controls-v7.json",
+      "sha256": "3cfc2a34a1247ff0e9a5ab70c5bad37bd33e62e332dc902ffdab812385b2e45f"
+    }
+  },
+  "cpu": {
+    "command": "Parallel pytest file groups: env -u LD_LIBRARY_PATH OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider",
+    "passed": 7731
+  },
+  "execution_authorized": false,
+  "issues": [
+    207,
+    208,
+    218
+  ],
+  "no_hardware_operation": true,
+  "prior_qualification": "v12 compile proof, controls-v6 and receipt-v25 remain immutable; this successor renews terminal-colour handling in the native stop classifier, pinned compile dependencies and the missing-API diagnostic",
+  "red": {
+    "classification": "Formal review 3 counterexamples: a coloured critical line on either stream passed the stop classifier, pinned compile dependencies could be edited or removed, rows could disagree on one image header, the echo descriptor was not derived, and a source excerpt satisfied the missing-API control.",
+    "command": "env -u LD_LIBRARY_PATH PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_issue218.py",
+    "failed": 8
+  },
+  "schema": "issue199-host-qualification-v9",
+  "scope": "board-free RTT teardown, native-stop and evidence-guard renewal; no physical device, timing or execution authority"
+}

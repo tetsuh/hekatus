@@ -120,6 +120,13 @@ def compiler_control(positive, negative):
             "differences": ["/source"], "single_factor": "one missing API token"}
 
 
+def missing_api_refused(stderr, kernel):
+    """True only for the compiler's own undeclared-name error, not a source excerpt."""
+    pattern = (rb"^" + re.escape(os.fsencode(kernel))
+               + rb":\d+:\d+: error: 'issue199_missing_api' was not declared in this scope$")
+    return re.search(pattern, stderr, re.MULTILINE) is not None
+
+
 def echo_case(value, role):
     from copy import deepcopy
 

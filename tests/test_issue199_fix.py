@@ -170,7 +170,12 @@ def compile_report(identity):
     echo_source = (rtt.base.ROOT / "enodia/tt/bench/issue199/echo.cpp").read_bytes()
     echo_text = echo_source.decode()
     echo_clock = rtt.base.digest((rtt.base.ROOT / "enodia/tt/bench/issue199/clock.hpp").read_bytes())
-    descriptor_hash = rtt.base.digest(b"descriptor")
+    descriptor_hash = manifest["support_sha256"]["captured-rx/chlkc_descriptors.h"]
+
+    def dependencies(key, case):
+        driver = "/opt/venv/lib/python3.12/site-packages/ttnn/" + old.driver(case)
+        files = rtt.pinned_dependencies(manifest, key) | {driver: rtt.base.digest(b"driver")}
+        return [{"path": path, "sha256": digest} for path, digest in files.items()]
 
     def row(key):
         role = 1 if key == "echo-role-1" else 0
@@ -190,7 +195,7 @@ def compile_report(identity):
                   "stdout_sha256": rtt.base.digest(b""), "stderr_sha256": rtt.base.digest(b""),
                   "object_sha256": rtt.base.digest(b"object"),
                   "dependency_sha256": rtt.base.digest(b"kernel.o: driver.cc"),
-                  "input_dependencies": [{"path": "/capture/runtime/driver.cc", "sha256": rtt.base.digest(b"driver")}],
+                  "input_dependencies": dependencies(key, case),
                   "source": echo_text if key.startswith("echo-") else None,
                   "kernel_sha256": rtt.base.digest(echo_source) if key.startswith("echo-") else None,
                   "clock_header_sha256": echo_clock if key.startswith("echo-") else None,

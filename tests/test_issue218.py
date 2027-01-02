@@ -25,7 +25,8 @@ OBSERVED_CHANGES = {
     r"(official_cases|echo_cases)\.\d+\.(stdout|stderr|object|dependency)_sha256": "compiler output",
     r"(single_mutation|host_configure|host_build)\.(stdout|stderr)_sha256": "compiler output",
     r"single_mutation\.exit": "any non-zero diagnostic exit",
-    r"(official_cases|echo_cases)\.\d+\.input_dependencies\.\d+\.(path|sha256)": "compiler dependency output",
+    r"(official_cases|echo_cases)\.\d+\.input_dependencies\.\d+\.(path|sha256)":
+        "header inside the pinned container image",
     r"(source|dependency)_verification\.[\w-]+\.verified_files": "count behind the pinned tree hash",
 }
 
@@ -73,6 +74,25 @@ def test_native_stop_classifier_has_clean_positive_and_one_factor_critical_negat
     assert rtt.native_stop_reason(0, stdout, mutated) == "teardown_critical"
     with pytest.raises(ValueError, match="^rtt_native_stop_teardown_critical$"):
         rtt.require_native_stop(0, stdout, mutated)
+
+
+@pytest.mark.parametrize("stream", ["stdout", "stderr"])
+def test_coloured_critical_line_stops_before_fake_observer(stream):
+    # The pinned logger colours the level field on a terminal or when CI is set.
+    _, recorded, _ = recorded_failure()
+    line = next(row for row in recorded.splitlines() if b"| critical |" in row and b"Timed out" not in row)
+    coloured = line.replace(b"critical", b"\x1b[1m\x1b[41mcritical\x1b[m", 1)
+    for raw in (line, coloured, coloured.decode()):
+        streams = {"stdout": b"", "stderr": b""} | {stream: raw}
+        with pytest.raises(ValueError, match="^rtt_native_stop_teardown_critical$"):
+            rtt.postflight_observation(0, streams["stdout"], streams["stderr"],
+                                       lambda: pytest.fail("observed after a critical line"))
+
+
+def test_coloured_heartbeat_timeout_keeps_its_reason():
+    raw = b"Timed out while waiting for \x1b[31mactive Ethernet\x1b[0m core 24-25 to become active again\n"
+    assert rtt.native_stop_reason(0, b"", raw) == "native_ethernet_heartbeat_timeout"
+    assert rtt.native_stop_reason(0, b"\x1b[32m[  PASSED  ]\x1b[0m 1 test.\n", b"") is None
 
 
 def test_echo_has_one_post_open_close_and_official_barrier():
@@ -348,13 +368,18 @@ def _accepted_edits(proof):
 
 def test_every_single_edit_of_a_compile_proof_is_refused_or_listed_as_observed(monkeypatch):
     proof = compile_report("mutation")
-    driver = {"path": "/source/second.h", "sha256": rtt.base.digest(b"second")}
+    header = {"path": "/opt/tenstorrent/sfpi/include/second.h", "sha256": rtt.base.digest(b"second")}
     for row in proof["official_cases"] + proof["echo_cases"]:
-        row["input_dependencies"].append(dict(driver))
+        row["input_dependencies"].append(dict(header))
     manifest = rtt._compile_manifest()
     monkeypatch.setattr(rtt, "_compile_manifest", lambda: manifest)
     rtt.validate_compile_proof(proof)
     accepted = _accepted_edits(proof)
+    for _, path in accepted:
+        match = re.match(r"(\w+)\.(\d+)\.input_dependencies\.(\d+)", path)
+        if match:
+            dependency = proof[match[1]][int(match[2])]["input_dependencies"][int(match[3])]
+            assert dependency["path"].startswith("/opt/"), path
     dependency_row = re.compile(r"(official_cases|echo_cases)\.\d+\.input_dependencies\.\d+")
     image_entry = re.compile(r"(echo_cases|single_mutation)\..*environment")
     unlisted = [(kind, path) for kind, path in accepted
@@ -364,6 +389,67 @@ def test_every_single_edit_of_a_compile_proof_is_refused_or_listed_as_observed(m
     assert not any(image_entry.match(path) for _, path in accepted)
     used = {rule for rule in OBSERVED_CHANGES for kind, path in accepted if re.fullmatch(rule, path)}
     assert used == set(OBSERVED_CHANGES)  # No stale exception.
+
+
+def test_recorded_proof_binds_every_pinned_dependency(monkeypatch):
+    proof = json.loads((ROOT / rtt.COMPILE_PROOF).read_bytes())
+    manifest = rtt._compile_manifest()
+    monkeypatch.setattr(rtt, "_compile_manifest", lambda: manifest)
+    rtt.compile_inventory(proof)
+    edits = 0
+    for row in proof["official_cases"] + proof["echo_cases"]:
+        recorded = row["input_dependencies"]
+        for index, entry in enumerate(recorded):
+            driver = entry["path"].endswith("k.cc")
+            if entry["path"].startswith("/opt/") and not driver:
+                continue
+            changes = [[], [entry | {"path": "/source/unrelated.cpp"}]]
+            changes += [] if driver else [[entry | {"sha256": "0" * 64}]]
+            for change in changes:
+                row["input_dependencies"] = recorded[:index] + change + recorded[index + 1:]
+                with pytest.raises(ValueError, match="^rtt_compile_pinned_dependency$"):
+                    rtt.compile_inventory(proof)
+                edits += 1
+        row["input_dependencies"] = recorded
+    rtt.compile_inventory(proof)
+    assert edits == 3 * 87 + 2 * 26  # Every pinned file, and the driver of each of the 26 rows.
+
+
+def test_one_image_header_cannot_have_two_digests():
+    proof = json.loads((ROOT / rtt.COMPILE_PROOF).read_bytes())
+    shared = next(entry for entry in proof["echo_cases"][1]["input_dependencies"] if entry["path"].startswith("/opt/"))
+    shared["sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="^rtt_compile_image_dependency$"):
+        rtt.compile_inventory(proof)
+
+
+def test_echo_descriptor_is_the_pinned_offline_input():
+    proof = compile_report("descriptor")
+    for row in [*proof["echo_cases"], proof["single_mutation"]]:
+        row["descriptor_sha256"] = row["normalized_request"]["descriptor_sha256"] = "0" * 64
+    proof["single_mutation"]["comparison"] = sources.compiler_control(
+        proof["echo_cases"][0]["normalized_request"], proof["single_mutation"]["normalized_request"])
+    with pytest.raises(ValueError, match="^rtt_compile_descriptor_binding$"):
+        rtt.compile_inventory(proof)
+
+
+MISSING_API_STDERR = b"""/case/echo.cpp: In function 'void kernel_main()':
+/case/echo.cpp:75:5: error: 'issue199_missing_api' was not declared in this scope
+   75 |     issue199_missing_api<false>(header, 1);
+      |     ^~~~~~~~~~~~~~~~~~~~
+/case/echo.cpp:75:33: error: left operand of comma operator has no effect [-Werror=unused-value]
+   75 |     issue199_missing_api<false>(header, 1);
+"""
+
+
+def test_missing_api_control_needs_the_named_diagnostic():
+    lines = MISSING_API_STDERR.splitlines(keepends=True)
+    assert sources.missing_api_refused(MISSING_API_STDERR, "/case/echo.cpp") is True
+    for raw, kernel in ((b"".join(lines[:1] + lines[4:]), "/case/echo.cpp"),  # Only source excerpts name the API.
+                        (MISSING_API_STDERR.replace(b"5: error: 'issue", b"5: warning: 'issue"), "/case/echo.cpp"),
+                        (MISSING_API_STDERR.replace(b"error: 'issue199_missing_api'", b"error: 'other'"), "/case/echo.cpp"),
+                        (MISSING_API_STDERR, "/other/echo.cpp"), (b"", "/case/echo.cpp")):
+        assert sources.missing_api_refused(raw, kernel) is False
 
 
 @pytest.mark.parametrize("path", ["/elsewhere/x.h", "/source/../etc/x.h", "relative.h", "/source//x.h",
@@ -514,7 +600,7 @@ def test_public_controls_are_derived_from_raw_records(tmp_path):
 
 
 def test_public_snapshot_controls_are_compact_and_private_bound():
-    public = ROOT / "docs/measurements/issue199/snapshot-controls-v6.json"
+    public = ROOT / "docs/measurements/issue199/snapshot-controls-v7.json"
     value = json.loads(public.read_bytes())
     assert public.stat().st_size < 100_000
     assert isinstance(value.get("private_original_sha256"), str)
@@ -533,13 +619,13 @@ def test_public_snapshot_controls_are_compact_and_private_bound():
         return False
 
     assert not contains_inventory(value)
-    bootstrap = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v6.json").read_bytes())
+    bootstrap = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v7.json").read_bytes())
     historical = json.loads((ROOT / "docs/measurements/issue199/bootstrap-controls-v4.json").read_bytes())
     assert set(historical) - {"private_original_sha256", "public_copy_policy"} <= set(bootstrap)
 
 
 def test_include_binding_rejects_other_case_and_wrong_cwd():
-    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
+    proof = json.loads((ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     bad = copy.deepcopy(proof)
     bad["single_mutation"]["normalized_request"]["generated_include"] = (
         bad["echo_cases"][0]["normalized_request"]["generated_include"])

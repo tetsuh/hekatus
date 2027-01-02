@@ -233,7 +233,7 @@ def test_clock_legacy_and_ambiguity_refuse():
 
 @pytest.mark.parametrize("first,second", [(True, 1), (1, 1.0)])
 def test_final_control_metadata_is_type_sensitive(first, second):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     positive = deepcopy(proof["echo_cases"][0]["normalized_request"])
     negative = deepcopy(proof["single_mutation"]["normalized_request"])
     positive["environment"]["PROBE"] = first
@@ -284,7 +284,7 @@ def test_final_snapshot_unlistable_directory_refuses(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("group", ["echo_cases", "single_mutation"])
 def test_final_recorded_and_normalized_argv_are_bound(group):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     row = proof[group][0] if group == "echo_cases" else proof[group]
     row["argv"][row["argv"].index("-O2")] = "-O0"
@@ -293,7 +293,7 @@ def test_final_recorded_and_normalized_argv_are_bound(group):
 
 
 def test_final_echo_role_matches_recorded_compile_argument():
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     row = next(row for row in proof["echo_cases"] if row["id"] == "echo-role-1")
     for argv in (row["argv"], row["normalized_request"]["argv"]):
@@ -304,7 +304,7 @@ def test_final_echo_role_matches_recorded_compile_argument():
 
 @pytest.mark.parametrize("role,other", [("host_configure", "host_build"), ("host_build", "host_configure")])
 def test_final_host_step_matches_its_role(role, other):
-    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v12.json").read_bytes())
+    proof = json.loads((rtt.base.ROOT / "docs/measurements/issue199/compile-proof-v13.json").read_bytes())
     rtt.compile_inventory(proof)
     proof[role]["argv"] = proof[other]["argv"].copy()
     with pytest.raises(ValueError, match="^rtt_host_compile_role$"):

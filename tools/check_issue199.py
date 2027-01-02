@@ -70,7 +70,8 @@ def new_compile(value, case, root, inputs, *, negative=False):
         result["object_sha256"] = old.sha((working / KERNEL_OBJECT).read_bytes())
         result["dependency_sha256"] = old.sha((working / KERNEL_DEPENDENCY).read_bytes())
     else:
-        result["missing_api_control"] = b"issue199_missing_api" in (working / "compile.stderr").read_bytes()
+        result["missing_api_control"] = sources.missing_api_refused(
+            (working / "compile.stderr").read_bytes(), kernel)
     return result
 
 
