@@ -19,7 +19,7 @@ probes exited 1 at `No chips detected in the cluster` (T tt_cluster.cpp:122),
 with empty local chip/PCIe enumeration. The wrapper returned 2, not acceptance.
 The original [build receipt](build-receipt.json) / [historical G0 receipt](receipt.json)
 remain immutable evidence for their original head. **Current host admission selects
-[G0 receipt v26](receipt-v26.json)** for the separately approved Issue199 phase
+[G0 receipt v27](receipt-v27.json)** for the separately approved Issue199 phase
 and66 source hashes. The Issue #218 successor records are [compile-proof-v13](../issue199/compile-proof-v13.json), [bootstrap-controls-v7](../issue199/bootstrap-controls-v7.json), [snapshot-controls-v7](../issue199/snapshot-controls-v7.json), and [host-qualification-v9](../issue199/host-qualification-v9.json); they keep `execution_authorized=false` and add no hardware authority. V18 and the #205 attempt remain historical, unchanged;
 [v9 qualification](../issue199/host-qualification-v9.json) binds the final #207/#208/#218
 board-free clock, teardown, and evidence-guard correction. V19 remains immutable. Its new echo objects/host link were checked in a no-device
@@ -166,7 +166,7 @@ There are **no arbitrary path CLI flags**. Assets are fixed at
 hardware outputs at `out/issue30/runs/<attempt>`. Owner inputs have fixed slots
 under `out/issue30/observations/<attempt>`: `before.json`, `after.json`,
 `approval.json`, `review.json`, and B's `discovery.json`. The selected G0 receipt is fixed
-at this document's current `receipt-v26.json`; historical receipts are never overwritten. Paths must remain canonical, beneath their
+at this document's current `receipt-v27.json`; historical receipts are never overwritten. Paths must remain canonical, beneath their
 program-owned roots; identity is validated before any file/process operation.
 
 `capture` defaults to device-free; **`--approved-board`** additionally requires

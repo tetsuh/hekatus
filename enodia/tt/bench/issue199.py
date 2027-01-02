@@ -33,6 +33,9 @@ ROUTE_REASON = "rtt_route"
 UNIT_REASON = "rtt_owner_unit"
 RESULT_FILE = "rtt-result.json"
 KERNEL = "enodia/tt/bench/issue199/echo.cpp"
+CLOCK_HEADER = "clock.hpp"
+SOURCE_PREFIX = "/source/"
+OFFLINE_INPUTS = "/capture/offline-inputs/"
 COMPILE_PROOF = "docs/measurements/issue199/compile-proof-v13.json"
 COMPILE_INPUTS = build_sources.COMPILE_INPUTS
 
@@ -261,33 +264,33 @@ def compile_inventory(proof):
 PINNED_BENCHMARK = "tests/tt_metal/tt_metal/perf_microbenchmark/"
 # Headers the two fabric test kernels include from the pinned source tree.
 PINNED_TEST_HEADERS = {
-    "/source/" + PINNED_BENCHMARK + "common/kernel_utils.hpp":
+    SOURCE_PREFIX + PINNED_BENCHMARK + "common/kernel_utils.hpp":
         "e784e6dcb9f496745c9c732e5ae036edaa18b7dbb4a08054cebb207b02db4313",
-    "/source/" + PINNED_BENCHMARK + "routing/kernels/tt_fabric_traffic_gen.hpp":
+    SOURCE_PREFIX + PINNED_BENCHMARK + "routing/kernels/tt_fabric_traffic_gen.hpp":
         "1d0ef9df8f7f7b56361ad5b980fc3880cd71c99e06b551351e83673d876fe0f3"}
 TRISC_ENTRY = {"trisc0": "chlkc_unpack.cpp", "trisc1": "chlkc_math.cpp", "trisc2": "chlkc_pack.cpp"}
 IMAGE_PREFIX = "/opt/"
 
 
 def _generated_include(identity):
-    return '#include "/capture/offline-inputs/' + identity + '/echo.cpp"\n'
+    return '#include "' + OFFLINE_INPUTS + identity + '/echo.cpp"\n'
 
 
 def pinned_dependencies(manifest, identity):
     """Every file outside the container image that this compile row must have read."""
-    directory = "/capture/offline-inputs/" + identity + "/"
+    directory = OFFLINE_INPUTS + identity + "/"
     support = manifest["support_sha256"]
     if identity.startswith("echo-"):
         source = base.ROOT / KERNEL
         return {directory + "chlkc_descriptors.h": support["captured-rx/chlkc_descriptors.h"],
                 directory + "kernel_includes.hpp": base.digest(_generated_include(identity).encode()),
-                directory + "clock.hpp": base.digest(source.with_name("clock.hpp").read_bytes()),
+                directory + CLOCK_HEADER: base.digest(source.with_name(CLOCK_HEADER).read_bytes()),
                 directory + "echo.cpp": base.digest(source.read_bytes())}
     case = next(case for case in manifest["cases"] if case["id"] == identity)
     entry = TRISC_ENTRY.get(case["processor"])
     names = ["chlkc_descriptors.h"] + (["kernel_includes.hpp"] if entry is None else [entry, "defines_generated.h"])
     result = {directory + name: support[identity + "/" + name] for name in names}
-    result["/source/" + case["kernel"]] = manifest["kernel_source_sha256"][case["kernel"]]
+    result[SOURCE_PREFIX + case["kernel"]] = manifest["kernel_source_sha256"][case["kernel"]]
     return result | (PINNED_TEST_HEADERS if case["kernel"].startswith(PINNED_BENCHMARK) else {})
 
 
@@ -365,8 +368,8 @@ def _validate_official_compile_rows(rows):
 
 def _validate_compile_case(row, case, reason):
     expected = build_sources.compile_argv(
-        _compile_manifest(), case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
-    expected_cwd = "/capture/offline-inputs/" + case["id"] + "/" + case["processor"]
+        _compile_manifest(), case, Path("/capture/runtime"), Path(OFFLINE_INPUTS))
+    expected_cwd = OFFLINE_INPUTS + case["id"] + "/" + case["processor"]
     if (any(row.get(field) != case[field] for field in ("kernel", "processor", "origin"))
             or row.get("argv") != expected or row.get("cwd") != expected_cwd):
         raise ValueError(reason)
@@ -418,7 +421,7 @@ def _compile_echo_identity(row, role):
     else:
         raise ValueError("rtt_compile_role")
     expected = build_sources.compile_argv(
-        _compile_manifest(), case, Path("/capture/runtime"), Path("/capture/offline-inputs"))
+        _compile_manifest(), case, Path("/capture/runtime"), Path(OFFLINE_INPUTS))
     role_arguments = [arg for arg in row.get("argv", [])
                       if arg.startswith(("-DKERNEL_COMPILE_TIME_ARGS", "-UKERNEL_COMPILE_TIME_ARGS"))
                       or arg in ("-D", "-U", "KERNEL_COMPILE_TIME_ARGS=0", "KERNEL_COMPILE_TIME_ARGS=1")]
@@ -434,7 +437,7 @@ def _compile_echo_identity(row, role):
             or request.get("argv") != normalized
             or request.get("cwd") != "{case}/brisc"
             or request.get("generated_include") != expected_include
-            or row.get("cwd") != "/capture/offline-inputs/" + row["id"] + "/brisc"):
+            or row.get("cwd") != OFFLINE_INPUTS + row["id"] + "/brisc"):
         raise ValueError("rtt_compile_argv_binding")
     _validate_echo_bytes(row, row.get("id") == "echo-missing-api")
 
@@ -450,7 +453,7 @@ def _validate_echo_bytes(row, negative):
         source = source.replace(b"fabric_set_unicast_route<false>", b"issue199_missing_api<false>")
     if (row.get("source") != source.decode()
             or row.get("kernel_sha256") != base.digest(source)
-            or row.get("clock_header_sha256") != base.digest((source_path.with_name("clock.hpp")).read_bytes())
+            or row.get("clock_header_sha256") != base.digest((source_path.with_name(CLOCK_HEADER)).read_bytes())
             or any(row["normalized_request"].get(key) != row[key]
                    for key in ("source", "clock_header_sha256", "descriptor_sha256"))):
         raise ValueError("rtt_compile_source_binding")
